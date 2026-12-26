@@ -13,7 +13,7 @@ const BIOMES = {
   verdant: {
     label: 'Verdant', T: { bias: 0.0, spire: 270, spireW: 430, river: 1, moist: 0.12, forest: 0.12, mtn: 4300, mLo: -0.02, mHi: 0.42, ocean: 900 }, sea: 1, wind: 0.6,
     pals: [
-      { g: ['#4d7a2a', '#86a13a', '#b7a94c'], rock: ['#6d675c', '#9a8f7c'], sand: '#d9c79b', soil: '#5a4630', snow: '#f2f6fa', leaf: ['#3f7d2c', '#c9563c', '#e2a83a'], bark: '#4b3a2c', sea: ['#0b4a5a', '#1f9c94'], sky: [1, 2.35, 5.4] },
+      { g: ['#4d7a2a', '#86a13a', '#b7a94c'], rock: ['#6d675c', '#9a8f7c'], sand: '#d9c79b', soil: '#5a4630', snow: '#f2f6fa', leaf: ['#3f7d2c', '#c9563c', '#e2a83a'], bark: '#8a7765', sea: ['#0b4a5a', '#1f9c94'], sky: [1, 2.35, 5.4] },
       { g: ['#2f7a68', '#5aa184', '#a9b765'], rock: ['#5b5a66', '#8c8594'], sand: '#e4d3b8', soil: '#4a3b3a', snow: '#f4f4fb', leaf: ['#1e8b7a', '#e27b9c', '#f0c0c8'], bark: '#574250', sea: ['#0c3a66', '#2aa0b8'], sky: [1.2, 2.2, 5] },
       { g: ['#a33d2e', '#cf6b35', '#d99a4a'], rock: ['#5d5552', '#8f8078'], sand: '#e8cfa4', soil: '#59382c', snow: '#fbf4ef', leaf: ['#b3272b', '#e0762c', '#f0b545'], bark: '#3a2b2a', sea: ['#0d4650', '#2c9d8c'], sky: [1.1, 2.4, 4.8] }],
     trees: ['bloom', 'umbrella', 'spire', 'frond'], plants: ['fern', 'flower', 'tuft', 'pad'], grass: 1, atm: { d: 1, mie: 1, fog: 1 }, cloud: [0.44, 0.54], fauna: 1
@@ -65,6 +65,12 @@ const GAS = [
   ['#e8d5b0', '#c98f5a', '#f5ead2', '#9a5a3a'], ['#a8c8d8', '#5a88b0', '#e0eef2', '#38588c'],
   ['#e0b8a8', '#b0687a', '#f8e0d0', '#70405c'], ['#c8d8b8', '#6fa08c', '#eef4dc', '#3c6c64']];
 
+// Per slot: leaf atlas layer, share of trees in autumn colour, how much instances differ in shape, scale of the surface detail.
+function leafKinds(w, r) {
+  const K = Array.from({ length: 16 }, () => [6, 0, 0, 0]), L = { bloom: [0, 1, 3], umbrella: [7, 0, 1], spire: [4], frond: [6] };
+  for (const f of w.flora) K[f.slot] = [r.pick(L[f.kind] || [6]), f.kind === 'bloom' || f.kind === 'umbrella' ? r.range(0.5, 1) : 0, f.type === 'tree' ? (f.kind === 'spire' ? 0.35 : 1) : 0, 0];
+  return K;
+}
 function makeWorld(seed, kind, r, F, o = {}) {
   const B = BIOMES[kind], R = F * 2 / Math.PI, k = R / 417000, pal = o.pal != null ? B.pals[o.pal] : r.pick(B.pals), P = {};
   for (const q in pal) P[q] = q === 'sky' ? pal[q] : Array.isArray(pal[q]) ? pal[q].map(hex) : hex(pal[q]);
@@ -82,6 +88,7 @@ function makeWorld(seed, kind, r, F, o = {}) {
   w.flora = []; const rr = rng(hash(seed, 77));
   const tk = [...B.trees]; for (let i = 0; i < 3 && tk.length; i++) w.flora.push({ slot: i, type: 'tree', kind: tk.splice(rr.int(0, tk.length - 1), 1)[0], seed: hash(seed, i, 5), name: speciesName(rr) });
   const pk = [...B.plants]; for (let i = 0; i < 3 && pk.length; i++) w.flora.push({ slot: 3 + i, type: 'plant', kind: pk.splice(rr.int(0, pk.length - 1), 1)[0], seed: hash(seed, i, 6), name: speciesName(rr) });
+  w.leafK = leafKinds(w, rng(hash(seed, 61)));
   w.animals = B.fauna ? [{ kind: 'grazer', seed: hash(seed, 1, 9), name: speciesName(rr) }, { kind: 'flyer', seed: hash(seed, 2, 9), name: speciesName(rr) }, { kind: 'drifter', seed: hash(seed, 3, 9), name: speciesName(rr) }] : [];
   return w;
 }
@@ -139,9 +146,9 @@ function makeSystemLite(seed) { const s = makeSystem(seed); return { seed, name:
 export function scatterRules(w) {
   const big = [], small = [], B = w.kind, tree = w.flora.filter(f => f.type === 'tree'), plant = w.flora.filter(f => f.type === 'plant');
   const lush = { verdant: 1, archipelago: 0.9, lumen: 0.8, dune: 0.05, glacial: 0.45, ember: 0.12 }[B] || 0;
-  const S = { bloom: [5, 11], umbrella: [6, 13], spire: [6, 15], frond: [5, 11], cap: [5, 17], coil: [4, 11], coral: [3, 8], column: [3, 8], bubble: [4, 10], shard: [3, 9] };
+  const S = { bloom: [5, 17], umbrella: [6, 18], spire: [5, 24], frond: [5, 13], cap: [5, 17], coil: [4, 11], coral: [3, 8], column: [3, 8], bubble: [4, 10], shard: [3, 9] };
   const lone = w.dry || B === 'ember' || B === 'glacial';
-  tree.forEach((f, i) => big.push({ slot: f.slot, dens: (i ? 0.2 : 0.5) * lush * (w.dry ? 2.2 : 1), forest: lone ? 0 : 0.985, mo0: 0, mo1: 1.3, h0: f.kind === 'frond' ? 1 : 4, h1: w.T.treeLine, slope: 0.75, s0: S[f.kind][0], s1: S[f.kind][1], sink: 0.02, clump: i === 1 ? 1 : 0 }));
+  tree.forEach((f, i) => big.push({ slot: f.slot, dens: (i ? 0.2 : 0.5) * lush * (w.dry ? 2.2 : 1), forest: lone ? 0 : 0.985, mo0: 0, mo1: 1.3, h0: f.kind === 'frond' ? 1 : 4, h1: w.T.treeLine, slope: 0.75, s0: S[f.kind][0], s1: S[f.kind][1], sink: 0.02, age: 1, zone: 230, zo: i * 17 }));
   big.push({ slot: 6, dens: B === 'barren' ? 0.05 : 0.018, forest: 0, mo0: -1, mo1: 2, h0: -1e4, h1: 1e5, slope: 1.6, s0: 0.8, s1: B === 'barren' ? 8 : 6, sink: 0.28 });
   plant.forEach((f, i) => small.push({ slot: f.slot, dens: [0.3, 0.2, 0.12][i] * (w.dry ? 0.2 : lone ? 0.25 : 1), forest: lone ? 0 : 0.5, mo0: 0, mo1: 1.3, h0: 1.2, h1: 2200, slope: 0.8, s0: 0.35, s1: 1.25, sink: 0.03, clump: 1 }));
   small.push({ slot: 7, dens: 0.05, forest: 0, mo0: -1, mo1: 2, h0: -1e4, h1: 1e5, slope: 1.8, s0: 0.12, s1: 0.75, sink: 0.25 });

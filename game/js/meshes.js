@@ -2,6 +2,7 @@
 // Vertex: pos 3f, normal 3f, colour 4ub (a = glow), ext 4ub (flex | bone, translucency, roughness, metal).
 import { rng, norm, cross, add, sub, mul, mad, dot, mix, mix3, TAU, hex, clamp, ss, rotAxis, anyPerp, hash } from './math.js';
 
+const BARK = 1 / 255, LEAF = 2 / 255, PUFF = 3 / 255; // glow values that mark what a surface is; its texture coordinates then travel in roughness and metal
 export class MB {
   constructor() { this.p = []; this.n = []; this.c = []; this.e = []; this.i = []; this.mat = { c: [1, 1, 1], glow: 0, flex: 0, tr: 0, ro: 0.8, me: 0 }; }
   m(o) { this.mat = { ...this.mat, ...o }; return this; }
@@ -13,16 +14,18 @@ export class MB {
   q(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
   // Sweep a circle along points. fn(t,a) may scale the radius.
   tube(pts, rad, seg, o = {}) {
-    let ref = anyPerp(norm(sub(pts[1], pts[0]))); const start = this.p.length / 3, n = pts.length;
+    let ref = anyPerp(norm(sub(pts[1], pts[0]))), run = o.bark || 0; const start = this.p.length / 3, n = pts.length, M = this.mat; if (o.bark !== undefined) this.mat = { ...M, glow: BARK };
     for (let k = 0; k < n; k++) {
-      const t = norm(sub(pts[Math.min(k + 1, n - 1)], pts[Math.max(k - 1, 0)])); ref = norm(mad(ref, t, -dot(ref, t))); const b = cross(t, ref), r = rad[k];
+      const t = norm(sub(pts[Math.min(k + 1, n - 1)], pts[Math.max(k - 1, 0)])); ref = norm(mad(ref, t, -dot(ref, t))); const b = cross(t, ref), r = rad[k]; if (k && o.bark !== undefined) { run += Math.hypot(...sub(pts[k], pts[k - 1])); this.mat.me = Math.min(1, run / 1.28); }
       for (let s = 0; s <= seg; s++) {
         const a = s / seg * TAU, rr = r * (o.fn ? o.fn(k / (n - 1), a) : 1), d = add(mul(ref, Math.cos(a)), mul(b, Math.sin(a)));
+        if (o.bark !== undefined) this.mat.ro = s / seg;
         this.v(mad(pts[k], d, rr), d, o.col ? o.col(k / (n - 1), a) : null, o.flex ? o.flex(k / (n - 1)) : undefined);
       }
     }
     for (let k = 0; k < n - 1; k++) for (let s = 0; s < seg; s++) { const a = start + k * (seg + 1) + s; this.q(a, a + 1, a + seg + 2, a + seg + 1); }
     if (o.cap) { const t = norm(sub(pts[n - 1], pts[n - 2])), c = this.v(mad(pts[n - 1], t, rad[n - 1] * 0.5), t); for (let s = 0; s < seg; s++) this.t(start + (n - 1) * (seg + 1) + s, start + (n - 1) * (seg + 1) + s + 1, c); }
+    this.mat = M;
   }
   // Lat-long ellipsoid, optionally displaced along its normal.
   ball(c, r, seg = 12, o = {}) {
@@ -38,11 +41,14 @@ export class MB {
     const a = this.v(p, n, mul(c, 0.72)), m = mad(p, dir, L * 0.5), b = this.v(mad(m, side, W), n, c), d = this.v(mad(m, side, -W), n, c), e = this.v(mad(mad(p, dir, L), nn, -L * 0.16), n, mul(c, 1.1));
     this.t(a, b, d); this.t(b, e, d);
   }
-  card(p, dir, side, L, W, n, c) {
-    const g = this.mat.glow, ro = this.mat.ro, me = this.mat.me, up = norm(cross(side, dir)), f = this.mat.flex, row = []; this.mat.glow = 0.0085; const fl = (this.cards = (this.cards || 0) + 1) & 1, lift = mul(up, dot(up, n) < 0 ? -L * 0.16 : L * 0.16);
-    for (const v of [0, 1]) for (const u of [0, 0.5, 1]) { this.mat.ro = fl ? u : 1 - u; this.mat.me = v; const q = add(mad(mad(p, dir, L * v), side, (u - 0.5) * 2 * W), u === 0.5 ? lift : [0, 0, 0]); row.push(this.v(mad(q, up, -L * 0.1 * v * v), norm(mad(n, side, (u - 0.5) * 0.7)), mul(c, 0.86 + 0.2 * v), f * (0.8 + 0.4 * v))); }
-    this.q(row[0], row[1], row[4], row[3]); this.q(row[1], row[2], row[5], row[4]); Object.assign(this.mat, { glow: g, ro, me });
+  // A twig of the leaf atlas, bent along its length and folded across it. uv: [u0, v0, u1, v1].
+  card(p, dir, side, L, W, n, c, uv = [0, 0, 1, 1], o = {}) {
+    const M = this.mat, up = norm(cross(side, dir)), row = [], fl = (this.cards = (this.cards || 0) + 1) & 1, sg = dot(up, n) < 0 ? -1 : 1, K = o.k || 1, sag = o.sag ?? 0.14, U = o.flat ? [0, 1] : [0, 0.5, 1], m = U.length; this.mat = { ...M, glow: LEAF };
+    for (let k = 0; k <= K; k++) for (const u of U) { const v = k / K; this.mat.ro = mix(uv[0], uv[2], fl ? u : 1 - u); this.mat.me = mix(uv[1], uv[3], v); const q = mad(mad(mad(p, dir, L * v), side, (u - 0.5) * 2 * W), up, sg * (u === 0.5 ? L * (o.fold ?? 0.14) : 0) - sg * L * sag * v * v); row.push(this.v(q, norm(mad(n, side, (u - 0.5) * 0.7)), mul(c, 0.84 + 0.22 * v), M.flex * (0.75 + 0.45 * v))); }
+    for (let k = 0; k < K; k++) for (let h = 0; h < m - 1; h++) { const a = k * m + h; this.q(row[a], row[a + 1], row[a + m + 1], row[a + m]); } this.mat = M;
   }
+  // A clump of leaves that always faces the viewer: for trees too far away to show twigs. r in model units, up to 0.5.
+  puff(p, r, n, c) { const M = this.mat, row = []; this.mat = { ...M, glow: PUFF }; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { this.mat.ro = u; this.mat.me = v; row.push(this.v(p, n, c, r * 2)); } this.q(...row); this.mat = M; }
   // Recompute smooth normals over a vertex range.
   smooth(from = 0, i0 = 0) {
     const n = this.n, p = this.p, map = new Map(), key = i => (p[i * 3] * 500 | 0) + ',' + (p[i * 3 + 1] * 500 | 0) + ',' + (p[i * 3 + 2] * 500 | 0);
@@ -63,54 +69,83 @@ export class MB {
 }
 // Smooth curve through a few points; radii follow along.
 const curve = (pts, rad, n) => { const P = [], R = [], m = pts.length - 1, g = j => pts[clamp(j, 0, m)]; for (let i = 0; i <= n; i++) { const f = i / n * m, k = Math.min(m - 1, Math.floor(f)), t = f - k; P.push([0, 1, 2].map(a => { const p0 = g(k - 1)[a], p1 = g(k)[a], p2 = g(k + 1)[a], p3 = g(k + 2)[a]; return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t); })); R.push(mix(rad[k], rad[k + 1], t)); } return [P, R]; };
-// Trunk with a flared, buttressed foot.
-const trunk = (b, r, q, pts, rad, flare = 1) => { const [p, w] = curve(pts, rad, [14, 7, 3][q.l]), k = r.int(4, 6), ph = r() * 6, wb = r() * 6; b.tube(p, w, q.seg(12), { fn: (t, a) => 1 + flare * Math.pow(1 - t, 9) * (0.9 + 0.75 * Math.sin(a * k + ph)) + 0.07 * Math.sin(a * 3 + t * 7 + wb) + 0.05 * Math.sin(a * 7 - t * 11) }); };
-const limb = (b, q, pts, rad, sg = 5) => { const [p, w] = curve(pts, rad, [6, 3, 2][q.l]); b.tube(p, w, q.seg(sg)); };
 const vnoise = seed => { // cheap smooth noise for displacing models
   const r = rng(seed), W = Array.from({ length: 7 }, () => [mul(r.dir(), r.range(1.2, 5)), r() * 6.28, r.range(0.4, 1)]);
   return p => W.reduce((s, [k, o, a]) => s + a * Math.sin(dot(p, k) + o), 0) / 4;
 };
 
 /* ---------- flora: unit height, base at the origin ---------- */
+// Branching skeleton. Every level of detail reuses it, so a tree keeps its shape as you walk up to it.
+function grow(r, o) {
+  const limbs = [], tips = [], go = (p, d, L, R, k) => {
+    const n = k > 1 ? 5 : 3, P = [p], W = [R]; let q = p, v = d;
+    for (let i = 1; i <= n; i++) { v = norm(add(add(v, mul(r.dir(), o.wob)), [0, o.lift[k] || 0, 0])); q = mad(q, v, L / n); P.push(q); W.push(R * mix(1, k ? o.thin : 0.22, i / n)); }
+    limbs.push({ P, W, k }); if (!k) { tips.push({ p: q, d: v }); return; }
+    const c = r.int(o.fork[0], o.fork[1]), ph = r() * TAU, e = anyPerp(v), f = cross(v, e);
+    for (let i = 0; i < c; i++) { const a = ph + (i + r() * 0.5) / c * TAU, s = o.spread[k] * r.range(0.75, 1.25), j = i && r() < 0.6 ? n - 1 : n; go(P[j], norm(add(mul(v, Math.cos(s)), mul(add(mul(e, Math.cos(a)), mul(f, Math.sin(a))), Math.sin(s)))), L * r.range(o.len[0], o.len[1]), W[j] * (i ? 0.72 : 0.9), k - 1); }
+  };
+  go([0, -0.05, 0], norm(o.dir || [r.range(-0.12, 0.12), 1, r.range(-0.12, 0.12)]), o.L, o.R, o.k);
+  const s = 1 / (Math.max(...tips.map(t => t.p[1])) + o.room); for (const l of limbs) { l.P = l.P.map(p => mul(p, s)); l.W = l.W.map(w => w * s); } for (const t of tips) t.p = mul(t.p, s);
+  return { limbs, tips, k: o.k, flare: o.flare ?? 1, ph: r() * TAU, rt: r.int(4, 6) };
+}
+// Bark tubes along a skeleton: buttressed foot, moss on one side, shade where limbs meet the crown.
+function wood(b, q, T, P, bark, moss) {
+  b.m({ flex: 0, tr: 0, glow: 0 });
+  T.limbs.forEach(({ P: p, W, k }, i) => {
+    const root = k === T.k; if (q.l === 1 && k < 1 || q.l === 2 && k < T.k - 1) return; const n = p.length - 1; if (q.l) { const ix = q.l === 2 && !root ? [0, n] : [0, n >> 1, n]; p = ix.map(j => p[j]); W = ix.map(j => W[j]); }
+    const mo = (t, a) => moss ? moss[3] * clamp((root ? 1.05 - t * 1.1 : 0.35 - 0.2 * (T.k - k)) * (0.75 + 0.75 * Math.sin(a + T.ph)) - 0.2, 0, 0.85) : 0; b.mat.flex = root ? 0 : 0.03 * (T.k - k);
+    if (root && !q.l) { const [c, w] = curve(p, W, 13); p = c; W = w; }
+    b.tube(p, W, q.l === 2 ? 3 : Math.max(3, [root ? 14 : 9, root ? 6 : 4][q.l] - (T.k - k) * (q.l ? 1 : 2)), { bark: i * 0.131 % 0.4, fn: root ? (t, a) => 1 + T.flare * Math.pow(1 - t, 7) * (0.8 + 0.7 * Math.sin(a * T.rt + T.ph)) + 0.07 * Math.sin(a * 3 + t * 7 + T.ph) : null, col: (t, a) => { const c = mul(bark, root ? 0.55 + 0.45 * ss(0, 0.25, t) : 0.95 - 0.12 * (T.k - k)), m = mo(t, a); return m > 0 ? mix3(c, moss, m) : c; } });
+  });
+}
+// Foliage at the branch tips. Each tip carries its own clump, lit and shaded as a small volume, with gaps between clumps.
+// o: c0, c1 colours, R clump radius, sq flatness, n twigs per tip, L twig length, far how many clumps the last level keeps, droop
+function crown(b, r, q, tips, o) {
+  const m = mul(tips.reduce((s, t) => add(s, t.p), [0, 0, 0]), 1 / tips.length), c = [m[0], m[1] - (o.low ?? 0.1), m[2]], ext = Math.max(...tips.map(t => Math.hypot(...sub(t.p, c)))), ht = tips.map(t => t.p[1]), lo = Math.min(...ht), hi = Math.max(...ht) + 1e-3, sq = o.sq ?? 0.8; b.m({ tr: 0.6 });
+  tips.forEach((t, i) => {
+    const h1 = r(), h2 = r(), R = o.R * mix(0.72, 1.25, h1), k = mad(t.p, t.d, R * 0.25), v = sub(k, c), dp = Math.hypot(...v) / ext, out = norm([v[0], v[1] * (o.up ?? 1.2), v[2]]), top = (t.p[1] - lo) / (hi - lo), col = mul(mix3(o.c0, o.c1, clamp(h2 * h2 * 0.75 + top * (o.sun ?? 0.25), 0, 1)), mix(0.78, 1.18, h1) * mix(0.62, 1.08, clamp(dp * 0.6 + top * 0.5, 0, 1)));
+    if (!q.l) for (let j = 0; j < o.n; j++) {
+      const d = r.dir(); if (d[1] < -0.35) d[1] *= -0.5; const f = Math.pow(r(), 0.42), n0 = norm(add(add(mul(d, 0.75), mul(out, 0.55)), [0, 0.3, 0])), sd = norm(cross(r.dir(), n0)), dir = norm(add(add(mul(d, 0.8), mul(cross(n0, sd), 0.7)), [0, -(o.droop ?? 0.15), 0])), L = o.L * r.range(0.7, 1.25), p = mad([k[0] + d[0] * R * f, k[1] + d[1] * R * f * sq, k[2] + d[2] * R * f], dir, -L * 0.5);
+      b.mat.flex = 0.2 + 0.3 * f; b.card(p, dir, norm(cross(dir, cross(sd, dir))), L, L * 0.5, n0, mul(col, (0.42 + 0.58 * clamp(0.55 + 0.55 * d[1] + 0.25 * (f - 0.5), 0, 1)) * r.range(0.86, 1.14)));
+    } else if (q.l === 1) for (let j = 0; j < 2; j++) { const d = j ? norm([out[0] * 0.6 + r.range(-0.8, 0.8), -0.25, out[2] * 0.6 + r.range(-0.8, 0.8)]) : [out[0] * 0.25, 0.45, out[2] * 0.25]; b.puff([k[0] + d[0] * R * 0.7, k[1] + d[1] * R * 0.7 * sq, k[2] + d[2] * R * 0.7], R * (j ? 0.95 : 1.12) * (o.fat ?? 1), norm(add(out, [0, j ? 0.05 : 0.7, 0])), mul(col, j ? 0.72 : 1.05)); }
+    else if (i * o.far % tips.length < o.far) b.puff(add(k, [0, R * 0.15, 0]), Math.min(0.5, R * Math.sqrt(tips.length / o.far) * 1.02 * (o.fat ?? 1)), norm(add(out, [0, 0.45, 0])), col);
+  });
+}
+// A long arching frond from the fern sprite: palms, ferns, hanging plumes.
+function frond(b, p, dir, L, W, o) {
+  const sd = norm(cross(dir, [0, 1, 0])), K = o.k, M = b.mat, pt = t => add(p, add(mul(dir, L * t * (1 - 0.18 * t)), [0, L * (o.rise * t - o.fall * t * t), 0])); b.mat = { ...M, glow: LEAF }; let l = null;
+  for (let k = 0; k <= K; k++) { const t = k / K, a = pt(t), d = norm(sub(pt(t + 0.03), pt(t - 0.03))), n = norm(cross(sd, d)), nn = n[1] < 0 ? mul(n, -1) : n, row = []; for (const s of [-1, 0, 1]) { b.mat.ro = 0.25 + s * 0.24; b.mat.me = 0.005 + 0.485 * t; row.push(b.v(mad(mad(a, sd, s * W), nn, s ? -W * o.vee : 0), norm(mad(nn, sd, s * 0.55)), mul(o.c, (s ? 1 : 0.8) * mix(0.55, 1.12, t)), (o.flex ?? 0.5) * t)); } if (l) for (let s = 0; s < 2; s++) b.q(l[s], l[s + 1], row[s + 1], row[s]); l = row; }
+  b.mat = M;
+}
+const mossOf = P => P.dry || !P.g ? null : [...mul(mix3(P.g[0], P.g[1], 0.35), 0.62), 1];
 const TREES = {
+  // Broad, knotted shade tree with a deep crown.
   bloom(b, r, P, q) {
-    const lean = r.range(-0.12, 0.12), top = [lean, 0.62, r.range(-0.1, 0.1)], N = q.leaf(1500), col = P.leaf[r.int(0, 2)], c2 = P.leaf[r.int(0, 2)];
-    b.m({ c: P.bark, flex: 0, ro: 0.95 }); trunk(b, r, q, [[0, -0.05, 0], [lean * 0.1 - 0.02, 0.1, 0.02], [lean * 0.8, 0.36, top[2] * 0.6], top], [0.04, 0.03, 0.023, 0.01]);
-    const blobs = Array.from({ length: 6 }, (_, i) => ({ c: i ? [top[0] + r.range(-0.24, 0.24), r.range(0.48, 0.84), top[2] + r.range(-0.24, 0.24)] : [top[0], 0.72, top[2]], r: i ? r.range(0.13, 0.21) : 0.25 }));
-    if (q.l < 2) for (const k of blobs.slice(1)) { b.m({ flex: 0.05 }); const o = [lean * 0.6, r.range(0.28, 0.4), top[2] * 0.5]; limb(b, q, [o, add(mix3(o, k.c, 0.5), [0, -0.05, 0]), mix3(o, k.c, 0.95)], [0.017, 0.011, 0.004]); }
-    leaves(b, r, blobs, N, 0.05 * q.s, col, c2);
+    const T = grow(r, { L: 0.3, R: 0.026, k: 3, fork: [3, 4], spread: [0, 0.55, 0.62, 0.7], len: [0.62, 0.86], lift: [0.05, 0.12, 0.1, 0], wob: 0.17, thin: 0.74, room: 0.07 });
+    wood(b, q, T, P, P.bark, mossOf(P)); crown(b, r, q, T.tips, { c0: P.leaf[0], c1: mix3(P.leaf[0], P.g[1], 0.6), R: 0.1, sq: 0.8, n: 20, L: 0.095, far: 11, low: 0.12 });
   },
+  // Clean stem, long rising arms, foliage in flat floating shelves.
   umbrella(b, r, P, q) {
-    const col = P.leaf[r.int(0, 2)], c2 = P.leaf[r.int(0, 2)], N = q.leaf(1400), n = r.int(4, 6), blobs = [];
-    b.m({ c: P.bark, flex: 0, ro: 0.95 }); trunk(b, r, q, [[0, -0.05, 0], [0.035, 0.14, 0.01], [0.01, 0.3, -0.02], [-0.02, 0.47, 0.02]], [0.03, 0.024, 0.02, 0.018]);
-    for (let i = 0; i < n; i++) {
-      const a = i / n * TAU + r(), d = r.range(0.2, 0.36), y = r.range(0.76, 0.94), e = [Math.cos(a) * d, y, Math.sin(a) * d];
-      b.m({ c: P.bark, flex: 0.05 }); limb(b, q, [[-0.02, 0.44, 0.02], [e[0] * 0.3 - 0.01, 0.58, e[2] * 0.3], [e[0] * 0.72, 0.72, e[2] * 0.72], e], [0.016, 0.012, 0.008, 0.003], 6);
-      if (q.l < 2) for (let k = 0; k < 3; k++) { const o = mix3([e[0] * 0.3, 0.58, e[2] * 0.3], e, r.range(0.3, 0.8)); limb(b, q, [o, add(mix3(o, e, 0.6), [r.range(-0.06, 0.06), 0.02, r.range(-0.06, 0.06)]), add(e, [r.range(-0.16, 0.16), r.range(-0.03, 0.03), r.range(-0.16, 0.16)])], [0.007, 0.005, 0.002], 4); }
-      blobs.push({ c: e, r: r.range(0.17, 0.26), sq: 0.26 });
-    }
-    blobs.push({ c: [0, 0.95, 0], r: 0.24, sq: 0.24 }); leaves(b, r, blobs, N, 0.045 * q.s, col, c2);
+    const i = r.int(1, 2), T = grow(r, { L: 0.42, R: 0.022, k: 3, fork: [3, 4], spread: [0, 0.75, 0.62, 0.62], len: [0.5, 0.74], lift: [0.0, 0.05, 0.16, 0.02], wob: 0.15, thin: 0.7, room: 0.05, flare: 0.8 });
+    wood(b, q, T, P, P.bark, mossOf(P)); crown(b, r, q, T.tips, { c0: mul(P.leaf[i], 0.92), c1: P.leaf[i].map((v, k) => mix(v, P.g[2][k], 0.45)), R: 0.11, sq: 0.36, n: 19, L: 0.092, far: 12, up: 2.6, low: 0.25, sun: 0.4, droop: 0.05, fat: 0.95 });
   },
+  // Tall conifer: whorls of drooping sprays, ragged gaps, a few bare lower limbs.
   spire(b, r, P, q) {
-    const col = P.leaf[0], c2 = P.leaf[1], N = q.leaf(1500), w = r.range(0.16, 0.24);
-    b.m({ c: P.bark, flex: 0, ro: 0.95 }).tube([[0, -0.05, 0], [0, 0.4, 0], [0, 0.98, 0]], [0.025, 0.015, 0.002], q.seg(6)); b.m({ c: col, tr: 0.45 });
-    for (let i = 0, M = Math.round(N * 0.42); i < M; i++) {
-      const t = Math.pow((i + r()) / M, 0.8), lay = (Math.floor(t * 13) + Math.pow(r(), 0.5) * 0.7) / 13, y = 0.1 + lay * 0.86, R = w * Math.pow(1 - lay, 0.8) * (0.7 + 0.45 * (1 - (t * 13 % 1))) + 0.012, a = i * 2.39996 + r() * 0.5, k = 0.25 + 0.75 * Math.sqrt(r());
-      const o = [Math.cos(a), 0, Math.sin(a)], l = Math.min(0.3, Math.max(0.05, R * 0.95) * (0.8 + r() * 0.45) * Math.sqrt(q.s)), p = [o[0] * Math.max(0, R * k - l * 0.8), y + 0.02 - k * R * 0.22, o[2] * Math.max(0, R * k - l * 0.8)], n = norm([o[0], 0.75, o[2]]);
-      b.mat.flex = 0.08 + 0.25 * k; b.card(p, norm([o[0], -0.32 + r() * 0.2, o[2]]), [-o[2], 0, o[0]], l, l * 0.5, n, mul(mix3(col, c2, r() * 0.35), 0.4 + 0.72 * k));
+    const w = r.range(0.15, 0.21), N = [92, 34, 16][q.l], gap = Array.from({ length: 9 }, () => r()), cold = P.leaf[0], c0 = mul(cold, 0.72), c1 = mix3(cold, P.leaf[1], P.icy ? 0.35 : 0.06), lean = r.range(-0.02, 0.02);
+    b.m({ flex: 0, tr: 0 }).tube([[0, -0.05, 0], [lean, 0.35, 0], [lean * 0.5, 0.7, 0], [0, 0.985, 0]].slice(0, q.l > 1 ? 4 : 4), [0.021, 0.015, 0.008, 0.0015], [9, 5, 3][q.l], { bark: 0, col: t => mul(P.bark, 0.6 + 0.4 * t), fn: (t, a) => 1 + 0.7 * Math.pow(1 - t, 12) * (1 + 0.5 * Math.sin(a * 5)) });
+    if (!q.l) for (let i = 0; i < 9; i++) { const a = i * 2.4 + r(), y = 0.06 + i * 0.016, l = r.range(0.04, 0.09); b.tube([[lean * y * 3, y, 0], [Math.cos(a) * l, y - 0.012, Math.sin(a) * l]], [0.004, 0.0012], 3, { bark: 0, col: () => mul(P.bark, 0.7) }); }
+    b.m({ tr: 0.42 });
+    for (let i = 0; i < N; i++) {
+      const u = (i + 0.5) / N, h1 = r(), h2 = r(), h3 = r(), t = Math.pow(u, 0.86), y = 0.13 + 0.85 * t, R = (w * Math.pow(1 - t, 0.82) + 0.012) * (0.72 + 0.42 * h1) * (gap[Math.floor(t * 8.99)] < 0.22 ? 0.62 : 1), a = i * 2.39996 + h2 * 0.5, o = [Math.cos(a), 0, Math.sin(a)], sd = [-o[2], 0, o[0]], dr = -0.42 + 0.75 * t + (h3 - 0.5) * 0.24, d = norm([o[0], dr, o[2]]), S = [1, 1.5, 2.1][q.l], n = norm([o[0], 0.85, o[2]]), snow = P.icy ? ss(0.35, 0.9, h3 + t * 0.2) : 0, c = mix3(mul(mix3(c0, c1, h2 * 0.6 + t * 0.3), 0.55 + 0.5 * h1), P.icy ? [0.75, 0.84, 0.95] : c1, snow * 0.7), at = [lean * (1 - t), y, 0];
+      b.mat.flex = 0.1 + 0.2 * (1 - t); const L = R * 1.18, W = Math.min(L * 0.5, 0.075 * S); b.card(mad(at, d, -L * 0.04), d, sd, L, Math.max(W, L * 0.3 * S), n, c, undefined, { sag: 0.16, fold: 0.1, flat: q.l > 1 });
+      if (!q.l && t < 0.9) for (const s of [-1, 1]) { const p = mad(at, d, L * r.range(0.3, 0.5)), e = norm(add(add(mul(d, 0.75), mul(sd, s * 0.75)), [0, -0.1, 0])); b.card(p, e, norm(cross(e, cross([0, 1, 0], e))), L * 0.62, L * 0.26, n, mul(c, 0.8 + 0.3 * r()), undefined, { sag: 0.2, fold: 0.1, flat: 1 }); }
     }
   },
+  // Slender leaning palm.
   frond(b, r, P, q) {
-    const bend = r.range(0.1, 0.3), n = r.int(9, 13), col = P.leaf[0], top = [bend, 0.86, 0];
-    b.m({ c: P.bark, flex: 0, ro: 0.95 }).tube([[0, -0.05, 0], [bend * 0.2, 0.25, 0], [bend * 0.55, 0.56, 0], top], [0.03, 0.02, 0.017, 0.016], q.seg(7), { fn: t => 1 + 0.12 * Math.sin(t * 90) });
-    b.m({ tr: 0.5, ro: 0.55 });
-    for (let i = 0; i < n; i++) {
-      const a = i / n * TAU + r() * 0.4, up = r.range(0.1, 0.75), L = r.range(0.32, 0.46), dir = [Math.cos(a), 0, Math.sin(a)], sd = [-dir[2], 0, dir[0]], K = q.l ? (q.l > 1 ? 4 : 7) : 14, pt = t => add(top, [dir[0] * L * t, L * (up * t - (0.75 + up * 0.6) * t * t), dir[2] * L * t]);
-      for (let k = 1; k <= K; k++) for (const s of [-1, 1]) {
-        const t = k / K, p = pt(t), d = norm(sub(pt(t + 0.05), pt(t - 0.05))), w = 0.13 * Math.sin(Math.min(1, t * 1.15) * 2.8) + 0.02; b.mat.flex = 0.1 + 0.5 * t;
-        b.leaf(p, norm(add(mul(sd, s), add(mul(d, 0.7), [0, -0.35, 0]))), d, w, L / K * 0.62, norm(add([0, 1, 0], mul(dir, 0.4))), mul(mix3(col, P.leaf[1], t * 0.3), 0.75 + r() * 0.4));
-      }
-    }
+    const bend = r.range(0.12, 0.34), n = [17, 13, 9][q.l], top = [bend, 0.84, 0], c = P.leaf[0]; b.m({ flex: 0, tr: 0 }).tube(...curve([[0, -0.05, 0], [bend * 0.12, 0.25, 0], [bend * 0.45, 0.56, 0.01], top], [0.021, 0.015, 0.0125, 0.012], [12, 5, 2][q.l]), [10, 5, 3][q.l], { bark: 0, col: t => mul(P.bark, 0.6 + 0.5 * t), fn: (t, a) => 1 + 0.9 * Math.pow(1 - t, 14) + 0.05 * Math.sin(t * 150) });
+    b.m({ tr: 0.55, ro: 0.5 }); if (!q.l) for (let i = 0; i < 5; i++) { const a = i * 1.3; b.m({ c: mul(P.leaf[2], 0.55), glow: 0 }).ball([top[0] + Math.cos(a) * 0.022, 0.815, Math.sin(a) * 0.022], 0.014, 7); }
+    for (let i = 0; i < n; i++) { const a = i * 2.39996 + r() * 0.3, u = i / n, L = r.range(0.34, 0.44) * (0.85 + 0.3 * u), dir = [Math.cos(a), 0, Math.sin(a)]; frond(b, top, dir, L, L * 0.23, { k: [9, 5, 3][q.l], rise: mix(1.05, 0.05, u), fall: mix(1.15, 0.95, u), vee: 0.45, flex: 0.45, c: mul(mix3(c, P.leaf[1], u * 0.25 + 0.15 * r()), mix(1.1, 0.62, u) * r.range(0.85, 1.15)) }); }
   },
   cap(b, r, P, q) {
     const h = r.range(0.7, 0.9), lean = r.range(-0.1, 0.1), w = r.range(0.24, 0.38), col = P.leaf[r.int(0, 2)], g = P.glow || P.leaf[1], sg = q.seg(20), sp = vnoise(r() * 1e6);
@@ -144,15 +179,6 @@ const TREES = {
   },
   shard(b, r, P, q) { crystal(b, r, P.leaf[1], 7, 0.12, 0.05); }
 };
-// Canopy: twig cards spread over a few squashed spheres, darker towards the middle.
-function leaves(b, r, blobs, N, L, col, c2) {
-  const W = blobs.reduce((s, k) => s + k.r * k.r, 0); b.m({ tr: 0.55 }); L = Math.min(L * 2.75, 0.4);
-  for (const k of blobs) for (let i = 0, n = Math.ceil(N * 0.5 * k.r * k.r / W); i < n; i++) {
-    const d = r.dir(), t = Math.pow(r(), 0.3), sq = k.sq || 0.8; if (d[1] < -0.4) d[1] *= -0.6; const n0 = norm([d[0], d[1] / sq + 0.3, d[2]]), s = norm(cross(r.dir(), n0)), out = norm(add(mul(n0, 0.35), add(cross(n0, s), [0, -0.12, 0]))), l = L * r.range(0.75, 1.25);
-    const p = mad([k.c[0] + d[0] * k.r * t, k.c[1] + d[1] * k.r * t * sq, k.c[2] + d[2] * k.r * t], out, -l * 0.45); b.mat.flex = 0.2 + 0.35 * t; const ao = 0.3 + 0.7 * t * t * (0.74 + 0.26 * d[1]);
-    b.card(p, out, norm(cross(out, cross(s, out))), l, l * 0.5, n0, mul(mix3(col, c2, r() * r() * 0.6), ao * r.range(0.82, 1.18)));
-  }
-}
 const PLANTS = {
   fern(b, r, P, q) { const n = r.int(7, 11); b.m({ tr: 0.55, ro: 0.6 }); for (let i = 0; i < n; i++) { const a = i / n * TAU + r() * 0.5, L = r.range(0.6, 1), d = [Math.cos(a), 0, Math.sin(a)], sd = [-d[2], 0, d[0]], K = q.l ? 5 : 10, pt = t => [d[0] * L * t * 0.8, L * (1.25 * t - 0.95 * t * t), d[2] * L * t * 0.8]; for (let k = 1; k <= K; k++) for (const s of [-1, 1]) { const t = k / K, dd = norm(sub(pt(t + 0.05), pt(t - 0.05))); b.mat.flex = 0.6 * t; b.leaf(pt(t), norm(add(mul(sd, s), mul(dd, 0.5))), dd, 0.26 * Math.sin(Math.min(1, t * 1.1) * 2.7) + 0.03, L / K * 0.4, norm([d[0] * 0.4, 1, d[2] * 0.4]), mul(P.leaf[0], 0.6 + 0.6 * t)); } } },
   flower(b, r, P, q) { const c = P.leaf[r.int(1, 2)], np = r.int(5, 8); for (let i = 0; i < (q.l ? 3 : 7); i++) { const x = r.range(-0.4, 0.4), z = r.range(-0.4, 0.4), h = r.range(0.45, 1), t = [x * 1.25, h, z * 1.25]; b.m({ c: mul(P.g[0], 0.8), tr: 0.4, glow: 0, flex: 0.3 }).tube([[x, -0.05, z], [x * 1.1, h * 0.6, z * 1.1], t], [0.018, 0.013, 0.01], 4); b.leaf([x, h * 0.2, z], norm([x + 0.1, 0.7, z]), norm([z, 0, -x - 0.1]), 0.3, 0.05, [0, 1, 0], P.g[0]); b.m({ tr: 0.7, flex: 0.5 }); for (let k = 0; k < np; k++) { const a = k / np * TAU, d = norm([Math.cos(a), 0.45, Math.sin(a)]); b.leaf(t, d, [-Math.sin(a), 0, Math.cos(a)], 0.17, 0.055, [0, 1, 0], c); } b.m({ c: P.leaf[2], glow: P.glow ? 0.5 : 0 }).ball(add(t, [0, 0.02, 0]), 0.03, 6); } b.mat.glow = 0; },
@@ -176,7 +202,7 @@ function rock(b, seed, c1, c2, seg, flatT) {
 const Q = l => ({ l, s: [1, 1.95, 3.7][l], leaf: n => Math.round(n * [1, 0.27, 0.075][l]), seg: n => Math.max(3, Math.round(n * [1, 0.6, 0.42][l])) });
 // Returns, per slot, up to three levels of detail.
 export function floraMeshes(w) {
-  const out = [], P = w.pal; if (w.gas) return out;
+  const out = [], P = { ...w.pal, icy: w.kind === 'glacial', dry: w.dry || w.kind === 'ember' || w.kind === 'glacial' }; if (w.gas) return out;
   for (const f of w.flora) out[f.slot] = [0, 1, 2].map(l => { const b = new MB(), r = rng(f.seed); (f.type === 'tree' ? TREES : PLANTS)[f.kind](b, r, P, Q(l)); return b.build(); });
   const rk = (s, big) => [28, 14, 8].map(g => { const b = new MB(); rock(b, hash(w.seed, s), P.rock[0], P.rock[1], g, false); return b.build(); });
   out[6] = rk(1); out[7] = rk(2); const g = P.glow || (w.kind === 'ember' ? hex('#ff9a40') : hex('#7fe0ff'));

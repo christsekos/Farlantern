@@ -203,6 +203,10 @@ export function makeTerrain(T) {
     return { pos, nrm, msk, c: [cx, cy, cz], r: Math.sqrt(rad), lo, hi };
   }
 
+  // Trees of one grove share an age: old stands are tall, forest edges and clearings are young, and one in forty is a veteran.
+  const size = (a, b, grove, fo) => Math.pow(a, 3.2 - 2.2 * sat(0.5 + 1.1 * grove + 0.5 * (fo - 0.5))) * (0.55 + 0.45 * fo) * (fract(b * 41) < 0.025 ? 1.5 : 1);
+  const fract = x => x - Math.floor(x);
+
   // Plants, trees, rocks and crystals for one square tile. rules: list of {slot,dens,...}.
   function scatter(f, l, px, py, rules, count) {
     const n = 2 / (1 << l), arc = (T.F * n) / 2, res = rules.map(() => []);
@@ -213,11 +217,11 @@ export function makeTerrain(T) {
       const a = (i + rnd()) / count, b = (j + rnd()) / count, r1 = rnd(), r2 = rnd(), r3 = rnd(), r4 = rnd();
       faceDir(f, -1 + n * (px + a), -1 + n * (py + b), tmp); const x = tmp[0], y = tmp[1], z = tmp[2];
       const h = sample(x, y, z, 2, true); if (h < 0.6 && !T.dry) continue;
-      const fo = out.forest, mo = out.moist, te = out.temp, clump = n0(x * R / 46, y * R / 46, z * R / 46);
+      const fo = out.forest, mo = out.moist, te = out.temp, clump = n0(x * R / 46, y * R / 46, z * R / 46), grove = rules[0] && rules[0].age ? n0(x * R / 150 + 9, y * R / 150, z * R / 150) : 0, thick = 0.12 + 1.75 * ss(-0.3, 0.38, clump * 0.75 + 0.55 * n0(x * R / 19, y * R / 19 + 5, z * R / 19));
       let acc = r1, k = -1;
       for (let q = 0; q < rules.length; q++) {
         const u = rules[q]; let d = u.dens * (u.forest ? fo * u.forest + (1 - u.forest) : 1) * ss(u.mo0, u.mo0 + 0.15, mo) * (1 - ss(u.mo1 - 0.15, u.mo1, mo));
-        d *= ss(u.h0, u.h0 + 3, h) * (1 - ss(u.h1 * 0.8, u.h1, h)); if (u.clump) d *= ss(0.05, 0.35, clump * u.clump + (q % 2 ? 0.1 : -0.02)); if (u.cold) d *= ss(0.05, 0.2, te);
+        d *= ss(u.h0, u.h0 + 3, h) * (1 - ss(u.h1 * 0.8, u.h1, h)); if (u.clump) d *= ss(0.05, 0.35, clump * u.clump + (q % 2 ? 0.1 : -0.02)); if (u.cold) d *= ss(0.05, 0.2, te); if (u.age) d *= thick; if (u.zone) d *= 0.12 + 1.7 * ss(-0.12, 0.3, n0(x * R / u.zone + u.zo, y * R / u.zone, z * R / u.zone));
         if (acc < d) { k = q; break; } acc -= d;
       }
       if (k < 0) continue; const u = rules[k];
@@ -225,7 +229,7 @@ export function makeTerrain(T) {
       const h1 = sample(x + e1, y + e2, z + e3, 2, false), gx = y * e3 - z * e2, gy = z * e1 - x * e3, gz = x * e2 - y * e1, h2 = sample(x + gx, y + gy, z + gz, 2, false);
       const sl = Math.hypot(h1 - h, h2 - h) / 1.5; if (sl > u.slope) continue;
       const rr = R + Math.min(h, h1, h2) - (u.sink || 0) * u.s1;
-      res[k].push(x * rr - cx, y * rr - cy, z * rr - cz, u.s0 + (u.s1 - u.s0) * r2 * r2, r3 * 6.2831853, r4);
+      res[k].push(x * rr - cx, y * rr - cy, z * rr - cz, u.s0 + (u.s1 - u.s0) * (u.age ? size(r2, r4, grove, fo) : r2 * r2), r3 * 6.2831853, r4);
     }
     return { c: [cx, cy, cz], lists: res.map(a => new Float32Array(a)), arc };
   }
