@@ -2,6 +2,8 @@
 import * as G from './shaders.js';
 import { Surface } from './planet.js';
 import { floraMeshes, islandMesh } from './meshes.js';
+import { CREATURE_VS, CREATURE_FS } from './creatures/skin.js';
+import { Zoo } from './creatures/zoo.js';
 import { hex, rng, hash, norm, dot, cross, sub, mul, mad, len, anyPerp, clamp, ss, TAU, m4model, frame } from './math.js';
 
 export const QUALITY = {
@@ -18,8 +20,8 @@ const BASE = [22, 105, 680, 9000];
 export class Renderer {
   constructor(g, canvas, quality) {
     this.g = g; this.canvas = canvas; this.qName = quality; this.q = { ...QUALITY[quality] }; this.dyn = 1; this.frame = 0; this.time = 0; this.reset = 2; this.exp = 0; this.lights = []; this.beams = []; this.bodies = []; this.bloomK = 0.075; this.warp = 0; this.fade = 1; this.hurt = 0; this.vig = 0.3; this.pulse = null; this.cas = [];
-    this.surf = new Surface(g, { layers: this.q.layers }); this.surf.K = this.q.K; this.surf.treeR = this.q.treeR; this.P = {}; const SM = this.q.shadow, F = G.FSV;
-    const list = { noise3: [F, G.NOISE3], detail: [F, G.DETAIL], leaves: [F, G.LEAVES], lutT: [F, G.LUT_T], lutM: [F, G.LUT_M], lutE: [F, G.LUT_E], cloudMap: [F, G.CLOUDMAP], sky: [F, G.SKYBOX], terrain: [G.TERRAIN_VS(false), G.TERRAIN_FS], terrainS: [G.TERRAIN_VS(true), G.DEPTH_FS], prop: [G.PROP_VS(false, true), G.PROP_FS], propS: [G.PROP_VS(true, true), G.PROP_DEPTH_FS], body: [G.PROP_VS(false, false), G.PROP_FS], bodyS: [G.PROP_VS(true, false), G.PROP_DEPTH_FS], grass: [G.GRASS_VS, G.GRASS_FS], ssao: [F, G.SSAO], clouds: [F, G.CLOUDS], light: [F, G.LIGHT(SM)], air: [F, G.AIR(SM)], comp: [F, G.COMPOSITE(SM)], far: [F, G.FARATM], ring: [G.RING_VS, G.RING_FS], star: [G.STAR_VS, G.STAR_FS], part: [G.PART_VS, G.PART_FS], beam: [G.BEAM_VS, G.BEAM_FS], taa: [F, G.TAA], down: [F, G.DOWN], up: [F, G.UP], expo: [F, G.EXPO], final: [F, G.FINAL] };
+    this.surf = new Surface(g, { layers: this.q.layers }); this.surf.K = this.q.K; this.surf.treeR = this.q.treeR; this.P = {}; this.zoo = new Zoo(g, 192); const SM = this.q.shadow, F = G.FSV;
+    const list = { noise3: [F, G.NOISE3], detail: [F, G.DETAIL], leaves: [F, G.LEAVES], lutT: [F, G.LUT_T], lutM: [F, G.LUT_M], lutE: [F, G.LUT_E], cloudMap: [F, G.CLOUDMAP], sky: [F, G.SKYBOX], terrain: [G.TERRAIN_VS(false), G.TERRAIN_FS], terrainS: [G.TERRAIN_VS(true), G.DEPTH_FS], prop: [G.PROP_VS(false, true), G.PROP_FS], propS: [G.PROP_VS(true, true), G.PROP_DEPTH_FS], body: [G.PROP_VS(false, false), G.PROP_FS], bodyS: [G.PROP_VS(true, false), G.PROP_DEPTH_FS], grass: [G.GRASS_VS, G.GRASS_FS], crea: [CREATURE_VS(G.HEAD, false), CREATURE_FS(G.HEAD)], creaS: [CREATURE_VS(G.HEAD, true), G.HEAD + 'void main(){}'], ssao: [F, G.SSAO], clouds: [F, G.CLOUDS], light: [F, G.LIGHT(SM)], air: [F, G.AIR(SM)], comp: [F, G.COMPOSITE(SM)], far: [F, G.FARATM], ring: [G.RING_VS, G.RING_FS], star: [G.STAR_VS, G.STAR_FS], part: [G.PART_VS, G.PART_FS], beam: [G.BEAM_VS, G.BEAM_FS], taa: [F, G.TAA], down: [F, G.DOWN], up: [F, G.UP], expo: [F, G.EXPO], final: [F, G.FINAL] };
     for (const k in list) this.P[k] = g.program(k, ...list[k]);
   }
   async init(progress) {
@@ -79,7 +81,7 @@ export class Renderer {
     const vp = (jx, jy) => [0, 1, 2].flatMap(i => [ax[i] + az[i] * jx, ay[i] + az[i] * jy, az[i] * zz, az[i]]).concat([0, 0, g.z01 ? near : 2 * near, 0]);
     const camD = this.pCam ? sub(cam.pos, this.pCam) : [0, 0, 0]; if (len(camD) > 4000 + alt * 0.3) this.reset = Math.max(this.reset, 1);
     Object.assign(C, { uVP: vp(...J), uPVP: this.pVP || vp(0, 0), uCX: cx, uCY: cy, uCZ: F.f, uSun: sun, uSunCol: sunCol, uTime: this.time, uNear: near, uRes: [w, h], uJit: J, uFrame: this.frame % 1024, uN3: this.n3, uDet: this.det, uSky: this.sky, uSkyRot: sunRot.inv, uSkyInv: sunRot.m, uCamD: camD, uDepth: this.dep, uStar: act.atm ? Math.max(1 - ss(-0.24, -0.02, dot(norm(sub(cam.pos, act.pos)), sun)), ss(0.22, 0.75, alt / act.atm.H)) : 1, uI: act.id, uCamPosD: [0, 0, 0] });
-    this.packPlanets(cam.pos); this.pVP = vp(0, 0); this.pCam = cam.pos; const wT = this.time * (act.wind || 0) * 16; C.uWind = [wT, wT * 0.12, wT * 0.5]; C.uCloudRot = this.cloudRot(act); C.uCloudCube = this.cubes[act.id] || this.noCube; C.uReset = this.reset > 0 ? 1 : 0;
+    this.zoo.upload(); this.packPlanets(cam.pos); this.pVP = vp(0, 0); this.pCam = cam.pos; const wT = this.time * (act.wind || 0) * 16; C.uWind = [wT, wT * 0.12, wT * 0.5]; C.uCloudRot = this.cloudRot(act); C.uCloudCube = this.cubes[act.id] || this.noCube; C.uReset = this.reset > 0 ? 1 : 0;
     // frustum planes through the camera
     const e = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => norm(a ? sub(mul(F.f, tan * asp), mul(F.r, a)) : sub(mul(F.f, tan), mul(F.u, b)))), planes = e;
     surf.begin(); surf.drain(this.loading ? 14 : 4); surf.stats.patches = surf.stats.tris = 0; const lists = bs.map(b => { const l = [], d = len(sub(cam.pos, b.pos)); if (b.R / d / tan * h > 0.7) surf.select(b, sub(cam.pos, b.pos), planes, l); return l; }); const eye = sub(cam.pos, act.pos); this.loadFlora(act); const tiles = surf.scatter(act, eye, alt); surf.dispatch();
@@ -93,12 +95,12 @@ export class Renderer {
       const tr = [(dot(cam.pos, c.X) - c.a) / c.r, (dot(cam.pos, c.Y) - c.b) / c.r, -(dot(cam.pos, c.L) - c.d) / c.z], col = (sx, sy, sz, ox, oy, oz) => [0, 1, 2].flatMap(k => [c.X[k] / c.r * sx, c.Y[k] / c.r * sy, -c.L[k] / c.z * sz, 0]).concat([tr[0] * sx + ox, tr[1] * sy + oy, tr[2] * sz + oz, 1]); sm.push(...col(0.5, 0.5, 0.5, 0.5, 0.5, 0.5)); sr.push(2 * c.r / SM);
       if (!due) continue; const U = { uSMat: g.z01 ? col(1, 1, 0.5, 0, 0, 0.5) : col(1, 1, 1, 0, 0, 0), uPC: pc }; g.bind(this.smF[i], SM, SM); gl.clear(gl.DEPTH_BUFFER_BIT); if (!low && i > 1) continue;
       if (low) { const L = lists[act.id].filter(t => { const p = [t.x, t.y, t.z], cr = [c.a - dot(cam.pos, c.X), c.b - dot(cam.pos, c.Y)]; return Math.abs(dot(p, c.X) - cr[0]) < c.r + t.n.r && Math.abs(dot(p, c.Y) - cr[1]) < c.r + t.n.r; }); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); g.use(P.terrainS, { ...U, uPos: surf.pos, uMorph: 0.75, uStep: i > 1 ? 2 : 1 }); surf.draw(surf.fill(L, surf.K), i > 1); gl.disable(gl.POLYGON_OFFSET_FILL); }
-      if (i < 3) { this.drawBodies(P.bodyS, U, true); if (alt < 1500) { for (const [sl, ls] of this.models[act.id].entries()) { if (ls) g.use(P.propS, { ...U, uFade: q.treeR, uWindS: act.wind * 0.8, uPush: [0, 0, 0, 0], uLeafK: act.leafK[sl] }); if (!ls || (i === 2 && sl > 2 && sl !== 6) || (i === 0 && sl === 99)) continue; const k = i === 0 ? [0, 1] : i === 1 ? [0, 1, 2] : [1, 2]; for (const l of k) this.drawInst(ls[l]); } } }
+      if (i < 3) { this.drawBodies(P.bodyS, U, true); this.zoo.draw(P.creaS, U, true); if (alt < 1500) { for (const [sl, ls] of this.models[act.id].entries()) { if (ls) g.use(P.propS, { ...U, uFade: q.treeR, uWindS: act.wind * 0.8, uPush: [0, 0, 0, 0], uLeafK: act.leafK[sl] }); if (!ls || (i === 2 && sl > 2 && sl !== 6) || (i === 0 && sl === 99)) continue; const k = i === 0 ? [0, 1] : i === 1 ? [0, 1, 2] : [1, 2]; for (const l of k) this.drawInst(ls[l]); } } }
     }
     Object.assign(C, { uShadow: this.smTex, uSM: sm, uSR: sr, uSOn: 1, uFarK: 1 - 0.86 * S.night, uShineC: S.shineC });
     // ---- g-buffer
     g.mark('gbuffer');
-    g.bind(this.gF, w, h); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [0.5, 0.5, 1, 0]); gl.clearBufferfv(gl.COLOR, 2, [0, 0, 1, 0]); gl.clearDepth(0); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthFunc(gl.GREATER); this.drawBodies(P.body, { uId: (100 + act.id) / 255, uPC: pc });
+    g.bind(this.gF, w, h); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [0.5, 0.5, 1, 0]); gl.clearBufferfv(gl.COLOR, 2, [0, 0, 1, 0]); gl.clearDepth(0); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthFunc(gl.GREATER); this.drawBodies(P.body, { uId: (100 + act.id) / 255, uPC: pc }); g.mark('creatures'); this.zoo.draw(P.crea, { uId: (100 + act.id) / 255 }, false);
     g.mark('props');
     if (alt < 1500) { gl.disable(gl.CULL_FACE); const U = { uPC: pc, uFade: q.treeR, uWindS: act.wind * 0.8, uPush: [0, 0, 0, 0], uId: (100 + act.id) / 255, uGlow: 1, uPanel: 0, uNight: S.night, uTint: [1, 1, 1, 0] }; for (const [sl, ls] of this.models[act.id].entries()) if (ls) { g.use(P.prop, { ...U, uLeafK: act.leafK[sl], uDetS: sl < 3 ? 2.4 : sl === 6 ? 0.55 : sl === 7 ? 0.4 : 0, uFade: sl === 6 ? q.treeR * 0.75 : sl > 2 ? 185 : q.treeR }); for (const l of ls) this.drawInst(l); } g.mark('grass'); if (act.grass && alt < 120) this.drawGrass(act, lists[act.id], pc, planes, S); }
     g.mark('terrain'); gl.enable(gl.CULL_FACE); const shown = bs.map((b, i) => i).filter(i => lists[i].length).sort((a, b) => len(sub(bs[a].pos, cam.pos)) - len(sub(bs[b].pos, cam.pos)));
