@@ -68,6 +68,10 @@ export function createGL(canvas) {
     gl.bindVertexArray(null); return r;
   };
   g.upload = r => { gl.bindBuffer(gl.ARRAY_BUFFER, r.ib); if (r.data.length * 4 > r.cap) { r.cap = r.data.length * 4; gl.bufferData(gl.ARRAY_BUFFER, r.cap, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, r.data, 0, r.cnt * 8); };
+  // GPU timing per named pass. Off unless g.profile(frames) is called; resolves to milliseconds per pass.
+  const tq = gl.getExtension('EXT_disjoint_timer_query_webgl2'); let prof = null, open = null;
+  g.mark = name => { if (!prof) return; if (open) { gl.endQuery(tq.TIME_ELAPSED_EXT); open = null; } if (name) { const q = gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT, q); open = q; prof.q.push([name, q]); } else if (--prof.left <= 0) { const P = prof; prof = null; const poll = () => { if (P.q.some(([, q]) => !gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE))) return setTimeout(poll, 20); const o = {}; for (const [n, q] of P.q) { o[n] = (o[n] || 0) + gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6 / P.n; gl.deleteQuery(q); } let t = 0; for (const k in o) { t += o[k]; o[k] = +o[k].toFixed(2); } P.ok({ ...o, total: +t.toFixed(2) }); }; setTimeout(poll, 50); } };
+  g.profile = (n = 30) => new Promise(ok => { if (!tq) ok({ total: -1 }); else prof = { n, left: n, q: [], ok }; });
   g.free = r => { gl.deleteVertexArray(r.v); if (r.ib) gl.deleteBuffer(r.ib); };
   return g;
 }

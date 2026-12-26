@@ -38,6 +38,11 @@ export class MB {
     const a = this.v(p, n, mul(c, 0.72)), m = mad(p, dir, L * 0.5), b = this.v(mad(m, side, W), n, c), d = this.v(mad(m, side, -W), n, c), e = this.v(mad(mad(p, dir, L), nn, -L * 0.16), n, mul(c, 1.1));
     this.t(a, b, d); this.t(b, e, d);
   }
+  card(p, dir, side, L, W, n, c) {
+    const g = this.mat.glow, ro = this.mat.ro, me = this.mat.me, up = norm(cross(side, dir)), f = this.mat.flex, row = []; this.mat.glow = 0.0085; const fl = (this.cards = (this.cards || 0) + 1) & 1, lift = mul(up, dot(up, n) < 0 ? -L * 0.16 : L * 0.16);
+    for (const v of [0, 1]) for (const u of [0, 0.5, 1]) { this.mat.ro = fl ? u : 1 - u; this.mat.me = v; const q = add(mad(mad(p, dir, L * v), side, (u - 0.5) * 2 * W), u === 0.5 ? lift : [0, 0, 0]); row.push(this.v(mad(q, up, -L * 0.1 * v * v), norm(mad(n, side, (u - 0.5) * 0.7)), mul(c, 0.86 + 0.2 * v), f * (0.8 + 0.4 * v))); }
+    this.q(row[0], row[1], row[4], row[3]); this.q(row[1], row[2], row[5], row[4]); Object.assign(this.mat, { glow: g, ro, me });
+  }
   // Recompute smooth normals over a vertex range.
   smooth(from = 0, i0 = 0) {
     const n = this.n, p = this.p, map = new Map(), key = i => (p[i * 3] * 500 | 0) + ',' + (p[i * 3 + 1] * 500 | 0) + ',' + (p[i * 3 + 2] * 500 | 0);
@@ -56,6 +61,11 @@ export class MB {
     return { vtx: buf, idx: n > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), n: this.i.length };
   }
 }
+// Smooth curve through a few points; radii follow along.
+const curve = (pts, rad, n) => { const P = [], R = [], m = pts.length - 1, g = j => pts[clamp(j, 0, m)]; for (let i = 0; i <= n; i++) { const f = i / n * m, k = Math.min(m - 1, Math.floor(f)), t = f - k; P.push([0, 1, 2].map(a => { const p0 = g(k - 1)[a], p1 = g(k)[a], p2 = g(k + 1)[a], p3 = g(k + 2)[a]; return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t); })); R.push(mix(rad[k], rad[k + 1], t)); } return [P, R]; };
+// Trunk with a flared, buttressed foot.
+const trunk = (b, r, q, pts, rad, flare = 1) => { const [p, w] = curve(pts, rad, [14, 7, 3][q.l]), k = r.int(4, 6), ph = r() * 6, wb = r() * 6; b.tube(p, w, q.seg(12), { fn: (t, a) => 1 + flare * Math.pow(1 - t, 9) * (0.9 + 0.75 * Math.sin(a * k + ph)) + 0.07 * Math.sin(a * 3 + t * 7 + wb) + 0.05 * Math.sin(a * 7 - t * 11) }); };
+const limb = (b, q, pts, rad, sg = 5) => { const [p, w] = curve(pts, rad, [6, 3, 2][q.l]); b.tube(p, w, q.seg(sg)); };
 const vnoise = seed => { // cheap smooth noise for displacing models
   const r = rng(seed), W = Array.from({ length: 7 }, () => [mul(r.dir(), r.range(1.2, 5)), r() * 6.28, r.range(0.4, 1)]);
   return p => W.reduce((s, [k, o, a]) => s + a * Math.sin(dot(p, k) + o), 0) / 4;
@@ -65,28 +75,29 @@ const vnoise = seed => { // cheap smooth noise for displacing models
 const TREES = {
   bloom(b, r, P, q) {
     const lean = r.range(-0.12, 0.12), top = [lean, 0.62, r.range(-0.1, 0.1)], N = q.leaf(1500), col = P.leaf[r.int(0, 2)], c2 = P.leaf[r.int(0, 2)];
-    b.m({ c: P.bark, flex: 0, ro: 0.95 }).tube([[0, -0.05, 0], [lean * 0.3, 0.16, 0], [lean * 0.7, 0.38, top[2] * 0.6], top], [0.045, 0.03, 0.024, 0.012], q.seg(7), { fn: (t, a) => 1 + (1 - t) * 0.25 * Math.sin(a * 5) });
+    b.m({ c: P.bark, flex: 0, ro: 0.95 }); trunk(b, r, q, [[0, -0.05, 0], [lean * 0.1 - 0.02, 0.1, 0.02], [lean * 0.8, 0.36, top[2] * 0.6], top], [0.04, 0.03, 0.023, 0.01]);
     const blobs = Array.from({ length: 6 }, (_, i) => ({ c: i ? [top[0] + r.range(-0.24, 0.24), r.range(0.48, 0.84), top[2] + r.range(-0.24, 0.24)] : [top[0], 0.72, top[2]], r: i ? r.range(0.13, 0.21) : 0.25 }));
-    if (q.l < 2) for (const k of blobs.slice(1)) b.m({ flex: 0.05 }).tube([[lean * 0.6, 0.34, top[2] * 0.5], mix3([lean * 0.6, 0.4, top[2] * 0.5], k.c, 0.6), k.c], [0.014, 0.009, 0.004], 4);
+    if (q.l < 2) for (const k of blobs.slice(1)) { b.m({ flex: 0.05 }); const o = [lean * 0.6, r.range(0.28, 0.4), top[2] * 0.5]; limb(b, q, [o, add(mix3(o, k.c, 0.5), [0, -0.05, 0]), mix3(o, k.c, 0.95)], [0.017, 0.011, 0.004]); }
     leaves(b, r, blobs, N, 0.05 * q.s, col, c2);
   },
   umbrella(b, r, P, q) {
     const col = P.leaf[r.int(0, 2)], c2 = P.leaf[r.int(0, 2)], N = q.leaf(1400), n = r.int(4, 6), blobs = [];
-    b.m({ c: P.bark, flex: 0, ro: 0.95 }).tube([[0, -0.05, 0], [0.03, 0.2, 0.01], [-0.02, 0.45, 0.02]], [0.034, 0.022, 0.018], q.seg(7));
+    b.m({ c: P.bark, flex: 0, ro: 0.95 }); trunk(b, r, q, [[0, -0.05, 0], [0.035, 0.14, 0.01], [0.01, 0.3, -0.02], [-0.02, 0.47, 0.02]], [0.03, 0.024, 0.02, 0.018]);
     for (let i = 0; i < n; i++) {
       const a = i / n * TAU + r(), d = r.range(0.2, 0.36), y = r.range(0.76, 0.94), e = [Math.cos(a) * d, y, Math.sin(a) * d];
-      b.m({ c: P.bark, flex: 0.05 }).tube([[-0.02, 0.43, 0.02], [e[0] * 0.45, 0.62, e[2] * 0.45], e], [0.015, 0.009, 0.004], q.seg(5));
+      b.m({ c: P.bark, flex: 0.05 }); limb(b, q, [[-0.02, 0.44, 0.02], [e[0] * 0.3 - 0.01, 0.58, e[2] * 0.3], [e[0] * 0.72, 0.72, e[2] * 0.72], e], [0.016, 0.012, 0.008, 0.003], 6);
+      if (q.l < 2) for (let k = 0; k < 3; k++) { const o = mix3([e[0] * 0.3, 0.58, e[2] * 0.3], e, r.range(0.3, 0.8)); limb(b, q, [o, add(mix3(o, e, 0.6), [r.range(-0.06, 0.06), 0.02, r.range(-0.06, 0.06)]), add(e, [r.range(-0.16, 0.16), r.range(-0.03, 0.03), r.range(-0.16, 0.16)])], [0.007, 0.005, 0.002], 4); }
       blobs.push({ c: e, r: r.range(0.17, 0.26), sq: 0.26 });
     }
     blobs.push({ c: [0, 0.95, 0], r: 0.24, sq: 0.24 }); leaves(b, r, blobs, N, 0.045 * q.s, col, c2);
   },
   spire(b, r, P, q) {
     const col = P.leaf[0], c2 = P.leaf[1], N = q.leaf(1500), w = r.range(0.16, 0.24);
-    b.m({ c: P.bark, flex: 0, ro: 0.95 }).tube([[0, -0.05, 0], [0, 0.4, 0], [0, 0.98, 0]], [0.025, 0.015, 0.002], q.seg(6)); b.m({ c: col, tr: 0.45, ro: 0.7 });
-    for (let i = 0; i < N; i++) {
-      const t = Math.pow(r(), 0.72), lay = (Math.floor(t * 11) + Math.pow(r(), 0.5)) / 11, y = 0.12 + lay * 0.86, R = w * Math.pow(1 - lay, 0.85) * (0.55 + 0.45 * (1 - (t * 11 % 1))), a = r() * TAU, k = Math.sqrt(r());
-      const o = [Math.cos(a), 0, Math.sin(a)], p = [o[0] * R * k, y - k * R * 0.35, o[2] * R * k], n = norm([o[0], 0.55, o[2]]);
-      b.mat.flex = 0.1 + 0.3 * k; b.leaf(p, norm([o[0], -0.35, o[2]]), [-o[2], 0, o[0]], 0.075 * q.s, 0.017 * q.s, n, mul(mix3(col, c2, r() * 0.35), 0.45 + 0.7 * k));
+    b.m({ c: P.bark, flex: 0, ro: 0.95 }).tube([[0, -0.05, 0], [0, 0.4, 0], [0, 0.98, 0]], [0.025, 0.015, 0.002], q.seg(6)); b.m({ c: col, tr: 0.45 });
+    for (let i = 0, M = Math.round(N * 0.42); i < M; i++) {
+      const t = Math.pow((i + r()) / M, 0.8), lay = (Math.floor(t * 13) + Math.pow(r(), 0.5) * 0.7) / 13, y = 0.1 + lay * 0.86, R = w * Math.pow(1 - lay, 0.8) * (0.7 + 0.45 * (1 - (t * 13 % 1))) + 0.012, a = i * 2.39996 + r() * 0.5, k = 0.25 + 0.75 * Math.sqrt(r());
+      const o = [Math.cos(a), 0, Math.sin(a)], l = Math.min(0.3, Math.max(0.05, R * 0.95) * (0.8 + r() * 0.45) * Math.sqrt(q.s)), p = [o[0] * Math.max(0, R * k - l * 0.8), y + 0.02 - k * R * 0.22, o[2] * Math.max(0, R * k - l * 0.8)], n = norm([o[0], 0.75, o[2]]);
+      b.mat.flex = 0.08 + 0.25 * k; b.card(p, norm([o[0], -0.32 + r() * 0.2, o[2]]), [-o[2], 0, o[0]], l, l * 0.5, n, mul(mix3(col, c2, r() * 0.35), 0.4 + 0.72 * k));
     }
   },
   frond(b, r, P, q) {
@@ -133,11 +144,13 @@ const TREES = {
   },
   shard(b, r, P, q) { crystal(b, r, P.leaf[1], 7, 0.12, 0.05); }
 };
+// Canopy: twig cards spread over a few squashed spheres, darker towards the middle.
 function leaves(b, r, blobs, N, L, col, c2) {
-  const W = blobs.reduce((s, k) => s + k.r * k.r, 0); b.m({ tr: 0.55, ro: 0.65 });
-  for (const k of blobs) for (let i = 0, n = Math.ceil(N * k.r * k.r / W); i < n; i++) {
-    const d = r.dir(), t = Math.pow(r(), 0.32), sq = k.sq || 0.8; if (d[1] < -0.45) d[1] *= -0.6; const p = [k.c[0] + d[0] * k.r * t, k.c[1] + d[1] * k.r * t * sq, k.c[2] + d[2] * k.r * t], n0 = norm([d[0], d[1] / sq + 0.25, d[2]]), s = norm(cross(r.dir(), n0));
-    b.mat.flex = 0.25 + 0.35 * t; const ao = 0.34 + 0.6 * t * (0.72 + 0.28 * d[1]); b.leaf(p, norm(add(mul(n0, 0.55), cross(n0, s))), s, L * r.range(0.8, 1.35), L * 0.36, n0, mul(mix3(col, c2, r() * r() * 0.55), ao * r.range(0.8, 1.2)));
+  const W = blobs.reduce((s, k) => s + k.r * k.r, 0); b.m({ tr: 0.55 }); L = Math.min(L * 2.75, 0.4);
+  for (const k of blobs) for (let i = 0, n = Math.ceil(N * 0.5 * k.r * k.r / W); i < n; i++) {
+    const d = r.dir(), t = Math.pow(r(), 0.3), sq = k.sq || 0.8; if (d[1] < -0.4) d[1] *= -0.6; const n0 = norm([d[0], d[1] / sq + 0.3, d[2]]), s = norm(cross(r.dir(), n0)), out = norm(add(mul(n0, 0.35), add(cross(n0, s), [0, -0.12, 0]))), l = L * r.range(0.75, 1.25);
+    const p = mad([k.c[0] + d[0] * k.r * t, k.c[1] + d[1] * k.r * t * sq, k.c[2] + d[2] * k.r * t], out, -l * 0.45); b.mat.flex = 0.2 + 0.35 * t; const ao = 0.3 + 0.7 * t * t * (0.74 + 0.26 * d[1]);
+    b.card(p, out, norm(cross(out, cross(s, out))), l, l * 0.5, n0, mul(mix3(col, c2, r() * r() * 0.6), ao * r.range(0.82, 1.18)));
   }
 }
 const PLANTS = {

@@ -11,12 +11,12 @@ const base = { warpW: 70000, warpA: 9000, contW: 190000, bias: 0.12, ocean: 1300
 // Each biome: look of ground, sky, sea, flora. Colours are the surface colour in daylight.
 const BIOMES = {
   verdant: {
-    label: 'Verdant', T: { spire: 270, spireW: 430, river: 1, moist: 0.12, forest: 0.12 }, sea: 1, wind: 0.6,
+    label: 'Verdant', T: { bias: 0.0, spire: 270, spireW: 430, river: 1, moist: 0.12, forest: 0.12, mtn: 4300, mLo: -0.02, mHi: 0.42, ocean: 900 }, sea: 1, wind: 0.6,
     pals: [
       { g: ['#4d7a2a', '#86a13a', '#b7a94c'], rock: ['#6d675c', '#9a8f7c'], sand: '#d9c79b', soil: '#5a4630', snow: '#f2f6fa', leaf: ['#3f7d2c', '#c9563c', '#e2a83a'], bark: '#4b3a2c', sea: ['#0b4a5a', '#1f9c94'], sky: [1, 2.35, 5.4] },
       { g: ['#2f7a68', '#5aa184', '#a9b765'], rock: ['#5b5a66', '#8c8594'], sand: '#e4d3b8', soil: '#4a3b3a', snow: '#f4f4fb', leaf: ['#1e8b7a', '#e27b9c', '#f0c0c8'], bark: '#574250', sea: ['#0c3a66', '#2aa0b8'], sky: [1.2, 2.2, 5] },
       { g: ['#a33d2e', '#cf6b35', '#d99a4a'], rock: ['#5d5552', '#8f8078'], sand: '#e8cfa4', soil: '#59382c', snow: '#fbf4ef', leaf: ['#b3272b', '#e0762c', '#f0b545'], bark: '#3a2b2a', sea: ['#0d4650', '#2c9d8c'], sky: [1.1, 2.4, 4.8] }],
-    trees: ['bloom', 'umbrella', 'spire', 'frond'], plants: ['fern', 'flower', 'tuft', 'pad'], grass: 1, atm: { d: 1, mie: 1, fog: 1 }, cloud: [0.42, 0.56], fauna: 1
+    trees: ['bloom', 'umbrella', 'spire', 'frond'], plants: ['fern', 'flower', 'tuft', 'pad'], grass: 1, atm: { d: 1, mie: 1, fog: 1 }, cloud: [0.44, 0.54], fauna: 1
   },
   archipelago: {
     label: 'Tidal', T: { bias: -0.03, contW: 60000, ocean: 420, plain: 700, mtn: 2300, mtnW: 9000, mMaskW: 24000, coastMtn: 0.05, moist: 0.2, forest: 0.18, spire: 190, spireW: 520, temp: 0.8 }, sea: 1, wind: 0.8,
@@ -74,9 +74,9 @@ function makeWorld(seed, kind, r, F, o = {}) {
   };
   w.T.bias += r.range(-0.04, 0.06) * (B.sea ? 1 : 0); w.T.mtn *= r.range(0.85, 1.15);
   if (B.atm) {
-    const H = 30000 * Math.sqrt(k), HR = 3900 * Math.sqrt(k), a = B.atm, sc = 0.062 * a.d / HR, sk = pal.sky;
-    const mie = 0.0085 * a.mie / 900;
-    w.atm = { H, HR, HM: 850, bR: sk.map(v => v * sc), bM: mie, g: 0.78, bA: [0.65e-5, 1.5e-5, 0.1e-5].map(v => v * (sk[2] > sk[0] ? 0.8 : 0.15)), fog: 0.00006 * a.fog, fogH: 130, dens: a.d };
+    const H = 36000 * Math.sqrt(k), HR = 6000 * Math.sqrt(k), a = B.atm, sc = 0.076 * a.d / HR, sk = pal.sky;
+    const mie = 0.0065 * a.mie / 900;
+    w.atm = { H, HR, HM: 850, bR: sk.map(v => v * sc), bM: mie, g: 0.78, bA: [0.65e-5, 1.3e-5, 0.1e-5].map(v => v * (sk[2] > sk[0] ? 0.42 : 0.12)), fog: 0.00004 * a.fog, fogH: 110, dens: a.d };
     const c = B.cloud; w.cloud = c ? { cov: r.range(c[0], c[1]), b: 2100, t: 4700, seed: r() * 100 } : null;
   } else { w.atm = null; w.cloud = null; }
   w.flora = []; const rr = rng(hash(seed, 77));
@@ -108,7 +108,7 @@ export function makeSystem(seed) {
   let a = r() * 6.28; const e1 = anyPerp(gd), e2 = cross(gd, e1);
   moonKinds.forEach((k, i) => {
     const F = 8192 * (k === 'barren' ? r.int(28, 44) : r.int(68, 88)), w = makeWorld(hash(seed, i, 21), k, r, F, home ? { pal: 0 } : {});
-    const D = [7.7e6, 10.4e6, 14.5e6][i] * r.range(0.97, 1.05); a += 1.9 + r() * 0.7;
+    const D = [9.7e6, 13.2e6, 18e6][i] * r.range(0.97, 1.05); a += 1.9 + r() * 0.7;
     w.pos = mad(mad(mad(gp, e1, Math.cos(a) * D), e2, Math.sin(a) * D), gd, D * r.range(-0.15, 0.15)); w.moonOf = 0; bodies.push(w);
   });
   const outer = home ? ['dune', 'lumen', 'ember', 'archipelago'] : pool.slice(2, 6); if (!home && outer.length < 2) outer.push('dune', 'ember');

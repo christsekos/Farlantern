@@ -140,9 +140,9 @@ export function makeTerrain(T) {
       const st = T.terrH * (1 + 0.25 * n0(x / 9000, y / 9000, z / 9000)), k = h / st + 0.35 * n0(x / 700, y / 700, z / 700), f = Math.floor(k), t = k - f;
       const w = T.terr * land; h = h * (1 - w) + w * (f + ss(0.62, 0.97, t) + t * 0.12 - 0.35 * n0(x / 700, y / 700, z / 700)) * st;
     }
-    if (T.spire) {
+    if (T.spire && minW < T.spireW * 0.5) {
       const w = ss(0.02, 0.3, n0(qx / 16000 + 13, qy / 16000, qz / 16000)) * ss(-0.05, 0.04, c) * (1 - ss(0.2, 0.6, mm));
-      if (w > 0.01) for (let o = 0; o < 2; o++) {
+      if (w > 0.01) for (let o = 0; o < (minW < T.spireW * 0.12 ? 2 : 1); o++) {
         const cs = T.spireW * (o ? 0.45 : 1), wob = 0.1 * n0(x / cs * 3, y / cs * 3, z / cs * 3) + (cs / 14 > minW ? 0.035 * n0(x / cs * 11, y / cs * 11, z / cs * 11) : 0);
         cell(x / cs, y / cs, z / cs, 0.8);
         const rad = 0.24 + 0.17 * cJ, e = 1 - ss(rad * 0.62, rad * 1.12, cD + wob);
@@ -166,7 +166,7 @@ export function makeTerrain(T) {
     if (wantMasks) {
       const mo = sat(0.5 + T.moist + 0.75 * n0(x / 34000, y / 34000 + 30, z / 34000) + 0.3 * n0(x / 5200, y / 5200, z / 5200) - ss(200, 2600, h) * 0.25);
       const lat = Math.abs(uy); out.moist = mo;
-      out.temp = sat(T.temp + 0.35 - 0.75 * lat * lat - h / 9000 + 0.1 * n0(x / 9000, y / 9000, z / 9000));
+      out.temp = sat(T.temp + 0.35 - 0.75 * lat * lat - h / 3900 + 0.1 * n0(x / 9000, y / 9000, z / 9000));
       const f = 0.55 * n0(x / 1500, y / 1500, z / 1500) + 0.4 * n0(x / 360, y / 360, z / 360) + (minW < 60 ? 0.2 * n0(x / 90, y / 90, z / 90) : 0);
       out.forest = sat(ss(0.12, 0.62, f + (mo - 0.5) * 1.3 + T.forest) * ss(3, 14, h) * (1 - ss(T.treeLine * 0.8, T.treeLine, h)));
     }
