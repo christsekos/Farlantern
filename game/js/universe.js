@@ -155,8 +155,8 @@ export function scatterRules(w) {
   tree.forEach((f, i) => big.push({ slot: f.slot, dens: (i ? 0.26 : 0.6) * lush * (w.dry ? 2.2 : 1), forest: lone ? 0 : 0.985, mo0: 0, mo1: 1.3, h0: f.kind === 'frond' ? 1 : 4, h1: w.T.treeLine, slope: 0.75, s0: S[f.kind][0], s1: S[f.kind][1], sink: 0.02, age: 1, zone: 230, zo: i * 17 + 9 }));
   // zone: size of the drifts in metres, z0..z1 where they fade in, zmin how much grows between them; open: keeps out of the forest; wet: may stand in shallow water
   const any = { mo0: -1, mo1: 2, h0: -1e4, h1: 1e5, forest: 0 }, damp = { mo0: 0, mo1: 1.3, h0: 1.2, h1: 2200 };
-  if (B === 'archipelago') big.push({ ...any, slot: 6, dens: 0.006, wet: 1, h0: -9, h1: 9, slope: 1.2, s0: 8, s1: 30, sink: 0.05, zone: 700, zo: 5, z0: 0.05, zmin: 0.05 });
-  else big.push({ ...any, slot: 6, dens: B === 'barren' ? 0.07 : B === 'dune' ? 0.02 : 0.024, wet: 1, slope: 1.6, s0: 0.8, s1: B === 'barren' ? 8 : B === 'dune' ? 17 : 6.5, sink: 0.12, zone: 320, zo: 5, zmin: 0.1 });
+  if (B === 'archipelago') big.push({ ...any, slot: 6, dens: 0.006, wet: 1, h0: -9, h1: 9, slope: 1.2, s0: 9, s1: 40, sink: 0.05, zone: 700, zo: 5, z0: 0.05, zmin: 0.05 });
+  else big.push({ ...any, slot: 6, dens: B === 'barren' ? 0.07 : B === 'dune' ? 0.02 : 0.024, wet: 1, slope: 1.6, s0: 0.8, s1: B === 'barren' ? 8 : B === 'dune' ? 17 : 6.5, sink: 0.12, zone: 320, zo: 5, z0: B === 'dune' ? 0.06 : -0.12, zmin: 0.06 });
   if (B === 'barren') big.push({ ...any, slot: 0, dens: 0.012, slope: 1.2, s0: 2, s1: 24, sink: 0.1, zone: 1400, zo: 9, z0: 0.08, zmin: 0.02 });
   const X = k => (w.extra.find(e => e.kind === k) || {}).slot, own = k => plant.some(p => p.kind === k);
   if (X('reeds')) small.push({ ...damp, slot: X('reeds'), dens: 0.95, forest: 0, h0: -0.75, h1: 1.9, wet: 1, slope: 0.3, s0: 0.9, s1: 2.3, sink: 0.02, zone: 55, zo: 3, z0: 0, zmin: 0 });

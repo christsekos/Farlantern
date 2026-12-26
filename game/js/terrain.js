@@ -163,7 +163,7 @@ export function makeTerrain(T) {
       h = h * (1 - 0.86 * v) + (4 + (h > 0 ? 0 : h)) * 0.86 * v; h -= b * v * 13 * T.river;
     }
     if (T.shelf) { // glaciers: a broken ice front at the sea, and crevasse fields inland
-      h += T.shelf * (0.7 + 0.5 * n0(x / 900, y / 900, z / 900)) * ss(0.0006, 0.0014, c + (minW < 40 ? 0.0004 * n0(x / 60, y / 60, z / 60) : 0));
+      h += T.shelf * (0.7 + 0.5 * n0(x / 900, y / 900, z / 900)) * ss(0.003, 0.0036, c + 0.0024 * n0(x / 620, y / 620, z / 620) + (minW < 60 ? 0.0011 * n0(x / 95, y / 95, z / 95) + (minW < 9 ? 0.00035 * n0(x / 17, y / 17, z / 17) : 0) : 0));
       if (minW < 24 && h > 12) { const k = ss(0.08, 0.3, n0(x / 2300, y / 2300 + 17, z / 2300)); if (k > 0) h -= 26 * k * (1 - ss(0.006, 0.045, Math.abs(n0(x / 260, y / 90, z / 260) + 0.25 * n0(x / 70, y / 70, z / 70)))); }
     }
     if (T.flats && h > -30 && h < 15) { const k = ss(-30, -9, h) * (1 - ss(5, 15, h)); h += k * (h * 0.05 + 1.1 * n0(x / 230 + 3, y / 230, z / 230) + (minW < 30 ? 0.55 * n0(x / 58, y / 58, z / 58) : 0) - 0.12 - h); } // tidal flats: sand bars a hand's breadth above the water
