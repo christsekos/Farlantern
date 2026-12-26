@@ -209,8 +209,13 @@ void gas(vec3 d,vec3 up){ vec3 ax=uGasP.xyz,e1=normalize(cross(ax,abs(ax.y)<.9?v
  float sh=.3+.7*pow(abs(cos(P.y*11.+.6)),3.),po=smoothstep(.85,1.25,abs(P.y)); float yy=P.y+n1*.13+n2*.085*sh+(n3*.04+n4*.016)*(.45+sh)+n5*.004;
  float b1=.5+.5*sin(yy*13.5+1.7*sin(yy*4.3+1.)),b2=textureLod(uN3,vec3(yy*1.35,.31,.77),0.).b-.5+.55*(textureLod(uN3,vec3(yy*4.9,.63,.12),0.).b-.5),b3=.5+.5*sin(yy*47.+n1*5.); float fi=n3*.6+n4*.6+n5*.7;
  float v=sat(.5+b2*1.9+(b1-.5)*.62+(b3-.5)*.16+n2*.4+fi*.34); vec3 c=mix(cR0,cG1,smoothstep(.06,.34,v)); c=mix(c,cG0,smoothstep(.36,.62,v)); c=mix(c,cG2,smoothstep(.68,.9,v)); c=mix(c,cG1*.85,smoothstep(.7,.95,b3+n3*.6)*.35*(1.-po));
- c=mix(c,mix(cR0*1.25,cG1,.3+.9*(n3+n4*.6)),spot*.86); c=mix(c,cG2*1.05,pale*(.55+.5*n3)*.85); c=mix(c,mix(cR0,cG1,.35)*.75,po*.7); float hg=n3*.7+n4*.22+n5*.03+.5*pale-.3*spot; c*=.95+.42*fi;
- vec3 dx=dFdx(d),dy=dFdy(d); float gx=dFdx(hg),gy=dFdy(hg); vec3 g=(gx*cross(dy,up)+gy*cross(up,dx))/(dot(cross(dx,dy),up)+sign(dot(cross(dx,dy),up))*1e-3); vec3 N=normalize(up-clamp(g*4200.,-.35,.35));
+ c=mix(c,mix(cR0*1.25,cG1,.3+.9*(n3+n4*.6)),spot*.86); c=mix(c,cG2*1.05,pale*(.55+.5*n3)*.85); c=mix(c,mix(cR0,cG1,.35)*.75,po*.7); float hg=n3*.7+n4*.22+n5*.03+.5*pale-.3*spot; c*=.95+.62*fi;
+ // Each belt has its own chemistry: slate, rose and straw drift through the bands, and the deep gaps glow warmer.
+ float hu=textureLod(uN3,vec3(yy*.9+.2,.87,.45),0.).b+n1*.35+n2*.2; c*=mix(vec3(.74,.9,1.12),vec3(1.12,.95,.84),smoothstep(.34,.62,hu)); c*=mix(vec3(1),vec3(1.06,.86,.92),smoothstep(.1,.3,n2+n3*.4)*.7);
+ // Cloud relief: only the slope towards the sun matters for the light, so one step that way is enough.
+ vec3 sT=uSun-up*dot(uSun,up); sT/=max(length(sT),.05); float sx=dot(sT,ax),st=max(fw*1.6,.0002); vec3 sB=sT-ax*sx,q4=B*17.+A*40.+(n3*.8+n2*.6+t*3.),q5=B*48.+A*130.+(n4*2.4+n3*2.2); float l4=clamp(log2(fw*128.*23.8),0.,7.),l5=clamp(log2(fw*128.*67.),0.,7.);
+ float s4=(textureLod(uN3,q4+(sB*17.+ax*sx*40.)*st,l4).b-.5-n4)/st*.0042*smoothstep(.007,.0012,fw); if(fw<.0016) s4+=(textureLod(uN3,q5+(sB*48.+ax*sx*130.)*st,l5).b-textureLod(uN3,q5,l5).b)/st*.0021*smoothstep(.0016,.0006,fw);
+ vec3 N=normalize(up-sT*.55*s4/(1.+abs(s4)));
  float mu=sat(dot(-normalize(d),up)); c*=mix(vec3(.62,.5,.42),vec3(1),pow(mu,.55)); o0=vec4(sqrt(sat(c)),.95); o1=vec4(N*.5+.5,.3334); o2=vec4(0,0,1.,uId); }
 void main(){ vec3 up=normalize(vRel-uPC); if(uGas>.5){ gas(vRel,up); return; }
  vec2 g=(vG+.5)/65.; vec3 N=texture(uNrm,vec3(g,vL)).xyz*2.-1.; if(vM>.01){ float e=1.2/65.*vM; N=N+.8*vM*((texture(uNrm,vec3(g+vec2(e,e),vL)).xyz+texture(uNrm,vec3(g-vec2(e,e),vL)).xyz+texture(uNrm,vec3(g+vec2(e,-e),vL)).xyz+texture(uNrm,vec3(g-vec2(e,-e),vL)).xyz)*2.-4.); } N=normalize(N);
@@ -283,7 +288,7 @@ void main(){ float z=textureLod(uDepth,vUV,0.).r; vec2 nd=vUV*2.-1.-uJit; vec3 r
  vec3 rel=rv*(uNear/z); vec4 g0=textureLod(uG0,vUV,0.),g1=textureLod(uG1,vUV,0.),g2=textureLod(uG2,vUV,0.); vec3 al=g0.rgb*g0.rgb,N=normalize(g1.xyz*2.-1.),V=-normalize(rel); float ro=max(g0.a,.06),me=g2.g,fl=g1.a,th=0.; if(fl>.9){ th=me; me=0.; } int id=int(g2.a*255.+.5); if(id>=200) id-=200; else if(id>=100) id-=100; Pl p=getP(id<MAXP?id:0); bool near=id==uI;
  vec3 q=rel-p.c; float r=length(q); vec3 up=q/r; float h=max(r-p.R,0.),ms=dot(up,uSun); float NL=dot(N,uSun),dist=length(rel); 
  vec3 Ts=p.on>.5?sunT(p,h,ms):vec3(horizon(p,h,ms)); float shd=near?shadow(rel,N,ign(gl_FragCoord.xy)):1.,sh=uShSel<.5?shd:1.; float cl=near&&p.on>.5?cloudShadow(p,rel,h):1.; 
- if(uRingR.w>.5&&id==int(uRingP.x+.5)){ float dn=dot(uSun,uRingN.xyz); float t=-dot(q,uRingN.xyz)/dn; if(t>0.){ float rr=length(q+uSun*t); float u=(rr-uRingR.x)/(uRingR.y-uRingR.x); if(u>0.&&u<1.) sh*=1.-.75*smoothstep(0.,.05,u)*smoothstep(1.,.93,u)*(.55+.45*sin(u*70.)*sin(u*23.)); } }
+ if(uRingR.w>.5&&id==int(uRingP.x+.5)){ float dn=dot(uSun,uRingN.xyz); float t=-dot(q,uRingN.xyz)/dn; if(t>0.){ float rr=length(q+uSun*t); float u=(rr-uRingR.x)/(uRingR.y-uRingR.x); if(u>0.&&u<1.) sh*=1.-.86*smoothstep(0.,.1,u)*smoothstep(1.,.9,u)*sat(.5+1.15*(textureLod(uN3,vec3(u*1.3,uRingP.y,.3),0.).b-.5)+.8*(textureLod(uN3,vec3(u*4.1,uRingP.y,.6),0.).b-.5)+.5*(textureLod(uN3,vec3(u*17.,uRingP.y,.1),1.).b-.5)); } }
  vec3 S=uSunCol*Ts*sh*cl; vec3 H=normalize(uSun+V); float nh=sat(dot(N,H)),nv=max(dot(N,V),.04),vh=sat(dot(V,H)); vec3 F0=mix(vec3(.04),al,me); vec3 F=F0+(1.-F0)*pow(1.-vh,5.); float k=(ro+1.)*(ro+1.)/8.; float nl=sat(NL); float G=.25/((nl*(1.-k)+k)*(nv*(1.-k)+k)); vec3 sp=min(ggx(nh,ro*ro)*G*F,vec3(30.));
  vec3 df=al*(1.-me)/PI; vec3 L=S*(nl*(df+sp)); if(fl>.2&&fl<.5){ float w=sat((NL+.22)/1.22),tr=pow(sat(dot(-V,uSun)),5.); L=S*(df*mix(nl,w,.7)*1.06+nl*sp*.4+al*vec3(1.05,1.08,.8)*tr*.2); } if(fl>.5&&fl<.9){ float w=sat((NL+.35)/1.35); L=S*(df*w*.85+nl*sp*.35); float tr=pow(sat(dot(-V,uSun)),5.); L+=S*al*mix(vec3(1),vec3(1.1,1.15,.55),.5)*(tr*.55+.09*sat(-NL+.3)); } if(fl>.9) L=skinLit(al,N,V,uSun,S,th,ro)+S*nl*sp;
  float ao=textureLod(uAO,vUV,0.).r*g2.b; if(near&&uSOn<.5) ao=g2.b;
@@ -409,16 +414,17 @@ float fb(vec3 p,int n){ float s=0.,a=.5; for(int i=0;i<n;i++){ s+=a*(n3(p)-.5)*2
 float cells(vec3 d,float n,float th,float w,out vec3 h){ vec3 q=d*n,i=floor(q),f=fract(q)-.5; h=h33(i+n); vec3 e=f-(h.yzx-.5)*.6; return step(th,h.x)*exp(-dot(e,e)*w); }
 void main(){ vec3 d=normalize(uFace*vec3(vUV*2.-1.,1.)),N=uN0,X=uN1,Y=cross(N,X),p=d*.21+uSeed*.17; vec3 w=vec3(fb(p,5),fb(p+.31,5),fb(p+.67,5));
  float cx=dot(d,X),b=dot(d,N)+w.x*.13+.05*sin(dot(d,Y)*3.+uSeed); float th=mix(.13,.3,smoothstep(-.3,1.,cx)),disc=exp(-b*b/(th*th)),halo=exp(-b*b*4.5),bulge=exp(-(1.-cx)*7.-b*b*16.);
- vec3 warm=vec3(1.,.7,.44),cool=vec3(.5,.66,1.),mid=mix(uC0,uC1,.5); float cl=.55+1.1*fb(p*3.1+w*.2,5)+.6*fb(p*8.3+w*.1,4);
+ vec3 warm=vec3(1.,.73,.54),cool=vec3(.5,.66,1.),mid=mix(uC0,uC1,.5); float cl=.55+1.1*fb(p*3.1+w*.2,5)+.6*fb(p*8.3+w*.1,4);
  vec3 c=vec3(.0016,.002,.0042)+mix(uC0,vec3(.3,.4,1.),.6)*.0035*(1.+w.y*2.); c+=halo*mix(cool,mid,.35)*.014; c+=disc*max(cl,.08)*mix(cool*.05,warm*.15,smoothstep(-.1,.95,cx+w.z*.5)); c+=bulge*warm*.24*(.7+.6*cl);
  for(int i=0;i<4;i++){ float k=float(i); vec3 q=p*(1.05+k*.5)+vec3(.37,.21,.13)*k+w*(.2+.07*k); float n=fb(q,6),rg=1.-abs(fb(q*1.7+.2+w*.12,5))*3.; float reg=smoothstep(-.2,.32,fb(p*.75+k*.61,3)+.16*halo)*(.16+.84*exp(-b*b*(2.2+1.4*k))); float gas=reg*smoothstep(-.32,.5,n),rim=pow(sat(rg),4.)*gas*smoothstep(-.1,.35,n);
   vec3 col=mix(uC0,uC1,smoothstep(-.16,.2,fb(p*.8+k*.53+w*.1,3))); c+=col*(gas*gas*.05+rim*.075)+mix(col,vec3(1.),.45)*pow(gas,5.)*.16;
-  float du=smoothstep(-.02,.42,fb(q*1.5+w*.35+1.7,6)+.17*exp(-b*b*70.)-.06)*exp(-b*b*(9.+5.*k)); c*=exp(-du*vec3(1.15,1.55,2.1)*(k<.5?1.5:.85)); }
+  float du=smoothstep(-.02,.42,fb(q*1.5+w*.35+1.7,6)+.17*exp(-b*b*70.)-.06)*exp(-b*b*(9.+5.*k)); c*=exp(-du*vec3(1.3,1.55,1.75)*(k<.5?1.5:.85)); }
  // The great nebula: a bright hollow blown by young stars, with a glowing shell and dark fingers reaching in.
  vec3 H=normalize(-X*.35+N*.42+Y*.84),e=d-H; float a=length(e)+w.y*.22+fb(p*4.+w*.3,4)*.12; vec3 q=p*2.3+w*.4; float f1=fb(q,6),f2=1.-abs(fb(q*1.9+.4,5))*2.8; float body=exp(-a*a*7.)*smoothstep(-.35,.4,f1+.12),sh=exp(-pow((a-.34)*8.,2.))*sat(f2)*1.2,dk=smoothstep(.02,.34,fb(q*1.25+2.3,6))*smoothstep(.03,.3,a)*exp(-a*a*4.);
  c+=mix(uC1,uC0,smoothstep(.1,.5,a+f1*.3))*(body*.17+sh*.15)+mix(uC1,vec3(1.,.93,.86),.6)*exp(-a*a*46.)*.3*(.6+f1); c*=exp(-dk*vec3(1.4,1.7,2.)*1.1);
  // Far galaxies: tilted smudges with a hint of arms.
  for(int i=0;i<12;i++){ vec3 h=h33(vec3(uSeed+float(i)*3.7,1.9,5.3)),g=normalize(h*2.-1.),t=normalize(cross(g,h.zxy-.4)),u=cross(g,t); float sz=mix(.004,.016,h.x*h.x),fl=mix(.25,.9,h.y); vec2 r=vec2(dot(d-g,t),dot(d-g,u)/fl)/sz; float l=length(r); if(l<6.&&dot(d,g)>0.){ float an=atan(r.y,r.x); c+=mix(cool,warm,exp(-l))*(exp(-l*1.6)*.3+.1*exp(-l*.9)*(.5+.5*cos(an*2.-l*2.6)))*(1.-.8*disc); } }
+ { float l=lum(c); c=max(mix(vec3(l),c,1.45),0.)*(.82+.5*smoothstep(.03,.16,l)); }
  vec3 h; float s=cells(d,190.,.955-.05*disc,34.,h); c+=s*mix(vec3(1.,.72,.45),vec3(.6,.78,1.),h.y)*(.05+.4*h.z*h.z*h.z)*(1.+disc); s=cells(d,330.,.93-.22*disc-.1*bulge,20.,h); c+=s*mix(warm,cool,h.y)*(.03+.09*h.z)*(1.+1.5*disc);
  o=vec4(max(c,0.)*1.25,1); }`;
 
