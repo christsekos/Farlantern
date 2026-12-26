@@ -101,14 +101,14 @@ export function makeTerrain(T) {
     return sum;
   }
   // Nearest feature points in a jittered grid. Leaves distance, id and id2 in cD, cI, cJ, and the lead over the runner-up in cE.
-  let cD = 0, cI = 0, cJ = 0, cE = 0;
+  let cD = 0, cI = 0, cJ = 0, cE = 0, cX = 0, cY = 0, cZ = 0;
   function cell(x, y, z, jit) {
     const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z); let best = 9, sec = 9;
     for (let k = -1; k <= 1; k++) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
       const h = P[(P[(P[(xi + i) & 255] + yi + j) & 255] + zi + k) & 255], h2 = P[h ^ 91], h3 = P[h ^ 173];
       const ax = xi + i + 0.5 + (h / 255 - 0.5) * jit - x, ay = yi + j + 0.5 + (h2 / 255 - 0.5) * jit - y, az = zi + k + 0.5 + (h3 / 255 - 0.5) * jit - z;
       const d = ax * ax + ay * ay + az * az;
-      if (d < best) { sec = best; best = d; cI = h / 255; cJ = h2 / 255; } else if (d < sec) sec = d;
+      if (d < best) { sec = best; best = d; cI = h / 255; cJ = h2 / 255; cX = ax; cY = ay; cZ = az; } else if (d < sec) sec = d;
     }
     cE = Math.sqrt(sec); cD = Math.sqrt(best); cE -= cD; return cD;
   }
@@ -123,12 +123,24 @@ export function makeTerrain(T) {
     const c = T.bias + fbm(qx, qy, qz, T.contW, minW, 7);
     const land = ss(0, 0.1, c), m0 = n0(qx / T.mMaskW + 40, qy / T.mMaskW, qz / T.mMaskW) * 0.8 + n0(qx / T.mMaskW * 2.7, qy / T.mMaskW * 2.7 + 9, qz / T.mMaskW * 2.7) * 0.35;
     let h = c < 0 ? -T.ocean * ss(0, 0.75, -c) - 26 * ss(0, 0.06, -c) : T.plain * c + 5 * ss(0, 0.02, c);
-    const mm = ss(T.mLo, T.mHi, m0) * ss(0, 0.16, c + T.coastMtn);
+    let mm = ss(T.mLo, T.mHi, m0) * ss(0, 0.16, c + T.coastMtn), hot = 0;
     if (T.hill) h += T.hill * (0.12 + 0.88 * land) * (1 - 0.55 * mm) * erode(qx, qy, qz, T.hillW, minW, T.hillK);
     let rl = 0; // rolling downs a few hundred metres across: they catch low sun, and their hollows hold the water
     if (T.roll && c > 0.004) {
       const a = n0(x / 540 + 5, y / 540, z / 540), b = minW < 90 ? n0(x / 205 + a * 0.5, y / 205 + 8, z / 205) : 0; rl = 0.8 * a + 0.36 * b * (0.75 + 0.5 * a);
       h += T.roll * rl * (0.35 + 0.95 * ss(-0.25, 0.3, n0(x / 3300, y / 3300 + 21, z / 3300))) * ss(0.004, 0.03, c) * (1 - mm);
+    }
+    if (T.volc) { // lone fire mountains: concave flanks cut by gullies, a crater with a lake of lava, and streams that run down to the plain
+      const W = T.volcW; cell(x / W + 3, y / W, z / W, 0.75);
+      const o = cX * ux + cY * uy + cZ * uz, tx = cX - o * ux, ty = cY - o * uy, tz = cZ - o * uz, d = Math.sqrt(tx * tx + ty * ty + tz * tz), rad = 0.25 + 0.1 * cJ, q = d / rad, id = cI * 97, k = ss(0, 0.1, cE) * (1 - ss(0.3, 0.55, Math.abs(o)));
+      if (q < 1.25 && k > 0) {
+        const s = 1 / Math.max(d, 1e-5), ex = tx * s, ey = ty * s, ez = tz * s, e = Math.max(0, 1 - q), H = T.volc * (0.62 + 0.5 * cI) * k, rim = 0.075 + 0.02 * n0(ex * 1.7, ey * 1.7, ez * 1.7 + id);
+        const p = e * e * (0.55 + 0.45 * e), pr = (1 - rim) * (1 - rim) * (0.55 + 0.45 * (1 - rim)), la = d * W; let gl = -0.3, am = 1, fr = 4.6;
+        for (let i = 0; i < 6 && la / fr > minW * 2.2; i++) { const g = n0(ex * fr + i * 5 + q * 1.3, ey * fr + id, ez * fr + q * fr * 0.4); gl += am * Math.sqrt(g * g + 0.012); fr *= 2.1; am *= 0.55; } // gullies, finer ones between the wide ones
+        h = h * (1 - 0.7 * ss(0, 0.35, e)); h += H * (q < rim ? pr - 0.075 * ss(rim, rim * 0.62, q) : p) + H * 0.12 * gl * ss(rim, 0.24, q) * ss(1.1, 0.35, q); mm *= ss(0, 0.5, q - 0.75);
+        const wa = 0.75 * q * n0(x / 1900, y / 1900, z / 1900) + 0.1 * q * n0(x / 420, y / 420, z / 420), f = Math.abs(n0(ex * 2.1 + wa, ey * 2.1 + id, ez * 2.1 - wa + q * 0.25)) * la * 0.55, w = Math.max(8 + 40 * q, minW * 0.8), run = ss(1.15, 0.6, q + 0.5 * n0(ex * 2.6 + 9, ey * 2.6, ez * 2.6 + id));
+        hot = Math.max(1 - ss(rim * 0.6, rim * 0.68, q), Math.max((1 - ss(w * 0.4, w * 1.7, f)), 0.2 * (1 - ss(w, w * 5, f))) * run) * k; if (q > rim) h -= 9 * hot;
+      }
     }
     if (mm > 0.001) { const r = swiss(qx + 5000, qy, qz, T.mtnW, minW, T.mGain, T.mWarp); h += T.mtn * mm * (r * r * 0.42 + r * 0.12); }
     if (T.dune) {
@@ -154,11 +166,13 @@ export function makeTerrain(T) {
         if (cI < 0.75) h += T.spire * w * (o ? 0.4 : 1) * (0.35 + cI) * (e * 0.86 + 0.14 * e * (1 - sat(cD / rad)));
       }
     }
+    let ray = 0;
     if (T.crater) {
       let cw = T.craterW, a = T.crater;
       for (let o = 0; o < 5 && cw > minW * 3; o++, cw *= 0.36, a *= 0.4) {
         cell(x / cw + o * 31, y / cw, z / cw, 0.9); if (cI > 0.72) continue;
         const r = 0.2 + 0.26 * cJ, d = cD / r;
+        if (wantMasks && o < 2 && cI < 0.17 - 0.09 * o) { const s = 1 / Math.max(cD, 1e-5), a = n0(cX * s * 5.5 + o * 9, cY * s * 5.5, cZ * s * 5.5 + cJ * 60) + 0.6 * n0(cX * s * 13, cY * s * 13 + cJ * 40, cZ * s * 13); ray = Math.max(ray, (ss(1.7, 0.9, d) * 0.6 + ss(0.05, 0.6, a) * ss(5, 0.9, d)) * ss(0, 0.2, cE)); } // young craters lie in a star of pale dust
         if (d < 1.7) h += a * ss(0, 0.1, cE) * (d < 1 ? (d * d * d * 1.2 - 1) * (0.7 + 0.3 * ss(0, 0.35, d)) + 0.08 : 0.28 * Math.exp(-(d - 1) * 4.5) * (1 - ss(1.2, 1.7, d)));
       }
     }
@@ -179,6 +193,7 @@ export function makeTerrain(T) {
       out.temp = sat(T.temp + 0.35 - 0.75 * lat * lat - h / 3900 + 0.1 * n0(x / 9000, y / 9000, z / 9000));
       const f = 0.55 * n0(x / 1500, y / 1500, z / 1500) + 0.4 * n0(x / 360, y / 360, z / 360) + (minW < 60 ? 0.2 * n0(x / 90, y / 90, z / 90) : 0);
       out.forest = sat(ss(0.12, 0.62, f + (mo - 0.5) * 1.3 + T.forest) * ss(3, 14, h) * (1 - ss(T.treeLine * 0.8, T.treeLine, h)));
+      if (T.volc) out.forest = hot; else if (T.crater) out.forest = sat(ray);
     }
     return h;
   }
@@ -232,14 +247,16 @@ export function makeTerrain(T) {
       for (let q = 0; q < rules.length; q++) {
         const u = rules[q]; if (h < 0.6 && !u.wet && !T.dry) continue; let d = u.dens * (u.forest ? (u.age ? wood : fo) * u.forest + (1 - u.forest) : 1) * ss(u.mo0, u.mo0 + 0.15, mo) * (1 - ss(u.mo1 - 0.15, u.mo1, mo));
         d *= ss(u.h0, u.h0 + 3, h) * (1 - ss(u.h1 * 0.8, u.h1, h)); if (u.clump) d *= ss(0.05, 0.35, clump * u.clump + (q % 2 ? 0.1 : -0.02)); if (u.cold) d *= ss(0.05, 0.2, te); if (u.age) d *= thick; if (u.open) d *= 1 - u.open * fo; if (u.zone && d > 0) { const z0 = u.z0 ?? -0.12, zm = u.zmin ?? 0.12; d *= zm + (1.7 - zm) * ss(z0, z0 + 0.4, n0(x * R / u.zone + u.zo, y * R / u.zone, z * R / u.zone) + 0.12 * clump); }
+        if (u.row && d > 0) { const p = (x * u.dir[0] + y * u.dir[1] + z * u.dir[2]) * R / u.row + 0.5 * n0(x * R / 420, y * R / 420, z * R / 420); d *= ss(0.9, 0.985, Math.cos(p * 6.2831853)); }
         if (acc < d) { k = q; break; } acc -= d;
       }
-      if (k < 0) continue; const u = rules[k];
+      if (k < 0) continue; const u = rules[k]; let turn = r3 * 6.2831853;
       const ax = Math.abs(y) < 0.9 ? 0 : 1, tx = ax ? 0 : z, ty = ax ? -z : 0, tz = ax ? y : -x, tl = 1 / Math.hypot(tx, ty, tz), e1 = tx * tl * eps, e2 = ty * tl * eps, e3 = tz * tl * eps;
-      const h1 = sample(x + e1, y + e2, z + e3, 2, false), gx = y * e3 - z * e2, gy = z * e1 - x * e3, gz = x * e2 - y * e1, h2 = sample(x + gx, y + gy, z + gz, 2, false);
+      const h1 = sample(x + e1, y + e2, z + e3, 2, false), gx = y * e3 - z * e2, gy = z * e1 - x * e3, gz = x * e2 - y * e1; if (u.row) turn = Math.atan2(u.dir[0] * gx + u.dir[1] * gy + u.dir[2] * gz, u.dir[0] * e1 + u.dir[1] * e2 + u.dir[2] * e3) + (r3 - 0.5) * 0.5; // rows face one way
+      const h2 = sample(x + gx, y + gy, z + gz, 2, false);
       const sl = Math.hypot(h1 - h, h2 - h) / 1.5; if (sl > u.slope) continue;
       const rr = R + Math.min(h, h1, h2) - (u.sink || 0) * u.s1;
-      res[k].push(x * rr - cx, y * rr - cy, z * rr - cz, u.s0 + (u.s1 - u.s0) * (u.age ? size(r2, r4, grove, fo) : r2 * r2), r3 * 6.2831853, r4);
+      res[k].push(x * rr - cx, y * rr - cy, z * rr - cz, u.s0 + (u.s1 - u.s0) * (u.age ? size(r2, r4, grove, fo) : r2 * r2), turn, r4);
     }
     return { c: [cx, cy, cz], lists: res.map(a => new Float32Array(a)), arc };
   }
