@@ -19,7 +19,7 @@ export function createGL(canvas) {
     P.ready = true;
   };
   const T2 = gl.TEXTURE_2D, T3 = gl.TEXTURE_3D, TA = gl.TEXTURE_2D_ARRAY, TC = gl.TEXTURE_CUBE_MAP;
-  const TEX = { [gl.SAMPLER_2D]: T2, [gl.SAMPLER_3D]: T3, [gl.SAMPLER_CUBE]: TC, [gl.SAMPLER_2D_ARRAY]: TA, [gl.SAMPLER_2D_ARRAY_SHADOW]: TA };
+  const TEX = { [gl.SAMPLER_2D]: T2, [gl.SAMPLER_3D]: T3, [gl.SAMPLER_CUBE]: TC, [gl.SAMPLER_2D_ARRAY]: TA, [gl.SAMPLER_2D_ARRAY_SHADOW]: TA, [gl.SAMPLER_2D_SHADOW]: T2 };
   // Uniform values come from the call first, then from g.common.
   g.use = (P, U = {}) => {
     gl.useProgram(P.p); g.cur = P; const C = g.common;

@@ -76,11 +76,17 @@ export class Gait {
     this.y = mix(this.y, avg(() => 1), k); this.pit = mix(this.pit, Math.atan2(avg(x => x.l.tip[2] < 0) - avg(x => x.l.tip[2] >= 0), zs), k); const xs = 2 * Math.abs(this.legs[0].tip[0]) || 1; this.rol = mix(this.rol, Math.atan2(avg(x => x.l.tip[0] > 0) - avg(x => x.l.tip[0] < 0), xs), k);
     const w = c.phase * Math.PI * 2; this.bob = mov ? Math.sin(w * 2 + 0.6) * O.bounce * (1 + run * 2.4) : 0; this.sway = mov ? Math.sin(w) : 0; this.rock = mov ? Math.sin(w + 0.9) * run : 0;
   }
+  ankle(l, p, c) { const t = c.local(l.now); if (l.foot === undefined) return [t, null, l.tip]; const at = p.b[p.id(l.foot)].at, R = rotVec(-l.pitch * (l.heel ?? 1), 0, 0); return [add(t, mv(R, sub(at, l.tip))), R, at]; }
+  // How far the body must sink so that every planted foot stays within reach of its leg.
+  settle(p, c) {
+    let need = 0; for (const l of this.legs) { if (l.sw > 0) continue; const [t, , end] = this.ankle(l, p, c), A = p.P[p.id(l.upper)], ru = p.b[p.id(l.upper)].at, rl = p.b[p.id(l.lower)].at, m = (len(sub(rl, ru)) + len(sub(end, rl))) * 0.992, h2 = (A[0] - t[0]) ** 2 + (A[2] - t[2]) ** 2, dy = A[1] - t[1]; if (dy > 0 && h2 < m * m) need = Math.max(need, dy - Math.sqrt(m * m - h2)); }
+    this.drop = mix(this.drop || 0, need, damp(need > (this.drop || 0) ? 30 : 5, c.dt)); return Math.max(this.drop, need);
+  }
   // Call after p.fk(): solves every leg onto its planted foot.
   solve(p, c) {
     for (const l of this.legs) {
-      const t = c.local(l.now), pole = l.pole || [0, 0, 1];
-      if (l.foot !== undefined) { const f = p.id(l.foot), rest = sub(p.b[f].at, l.tip), a = l.pitch * (l.heel ?? 1), R = rotVec(-a, 0, 0), ank = add(t, mv(R, rest)), got = p.reach(l.upper, l.lower, p.b[f].at, ank, pole); p.P[f] = got; p.orient(f, R); if (l.toe !== undefined) p.orient(p.id(l.toe), ID); } else p.reach(l.upper, l.lower, l.tip, t, pole);
+      const [t, R] = this.ankle(l, p, c), pole = l.pole || [0, 0, 1];
+      if (l.foot !== undefined) { const f = p.id(l.foot), got = p.reach(l.upper, l.lower, p.b[f].at, t, pole); p.P[f] = got; p.orient(f, R); if (l.toe !== undefined) p.orient(p.id(l.toe), ID); } else p.reach(l.upper, l.lower, l.tip, t, pole);
     }
   }
 }

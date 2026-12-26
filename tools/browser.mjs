@@ -35,9 +35,18 @@ function profile() {
   throw new Error('no free browser profile');
 }
 
-export async function open({ size = [1600, 900], gpu = 'high' } = {}) {
+// Machine-wide limit, shared by every script: the game starts many terrain workers, the studio none.
+// kind 'game': 2 at once. kind 'studio': 3 at once. Others wait their turn.
+const LIMIT = { game: 2, studio: 3 };
+async function slot(kind) {
+  const n = LIMIT[kind] || 2, t0 = Date.now(); for (;;) {
+    for (let i = 0; i < n; i++) { const f = path.join(tmpdir(), `farlantern-slot-${kind}-${i}`); try { if (existsSync(f) && Date.now() - statSync(f).mtimeMs > 3e5) unlinkSync(f); closeSync(openSync(f, 'wx')); return () => { try { unlinkSync(f); } catch { /* gone */ } }; } catch { /* taken */ } }
+    if (Date.now() - t0 > 5.5e5) throw new Error('no free browser slot'); await new Promise(r => setTimeout(r, 250 + Math.random() * 250));
+  }
+}
+export async function open({ size = [1600, 900], gpu = 'high', kind = 'game' } = {}) {
   const exe = CHROME.find(existsSync); if (!exe) throw new Error('Chrome not found; set CHROME');
-  const { dir, release } = profile(), srv = await serve();
+  const free = await slot(kind), { dir, release: rel } = profile(), srv = await serve(), release = () => { rel(); free(); }; process.once('exit', release);
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required', `--window-size=${size[0]},${size[1]}`, 'about:blank'];
   if (gpu === 'high') args.unshift('--force_high_performance_gpu'); if (gpu === 'low') args.unshift('--force_low_power_gpu');
   const ch = spawn(exe, args, { stdio: ['ignore', 'ignore', 'pipe'] });
