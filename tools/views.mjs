@@ -32,6 +32,8 @@ Object.assign(VIEWS, {
   lava: { seek: 'shore', body: 6, alt: 3, sunEl: 18, sunAz: 90, pitch: -8, yaw: 25 },
   lavaNight: { seek: 'shore', body: 6, alt: 3, sunEl: -18, sunAz: 160, pitch: -3, yaw: 25 },
   ice: { seek: 'shore', body: 3, alt: 1.8, sunEl: 20, sunAz: 40, pitch: -10, yaw: 15 },
+  iceOn: { seek: 'under', body: 3, alt: 1.7, sunEl: 16, sunAz: 30, pitch: -12 },
+  lavaOn: { seek: 'under', body: 6, alt: 3.5, sunEl: 14, sunAz: 60, pitch: -10 },
   inCloud: { start: 1, abs: 3300, yaw: 120, sunEl: 25, sunAz: 60, pitch: 4 },
   cloudTop: { start: 1, abs: 6200, yaw: 100, sunEl: 12, sunAz: 80, pitch: -6 },
   highDusk: { start: 1, abs: 12000, yaw: 60, sunEl: 1, sunAz: 80, pitch: -9 },
