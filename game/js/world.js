@@ -32,6 +32,11 @@ export class World {
     let best = null, k = 0; const s = this.sun(); for (const b of this.sys.bodies) { if (b === act) continue; const v = sub(b.pos, p), d = len(v), a = (b.R / d) ** 2, ph = 0.5 - 0.5 * dot(mul(v, 1 / d), s) * 1; const q = a * ph; if (q > k) { k = q; best = [norm(v), b]; } }
     if (!best) return { shine: [0, 1, 0, 0], shineC: [0, 0, 0] }; const c = best[1].gas ? best[1].pal.bands[0] : best[1].pal.g[0], e = clamp(k * 1.5, 0, 0.16) * 15; return { shine: [...best[0], 1], shineC: c.map((v, i) => v * e * this.star.col[i]) };
   }
+  // Put a lantern within a short walk of a landing spot, so the first goal is always in sight.
+  nearLantern(b, d, f, dist = 620) {
+    let best = null, bs = -1e9; for (let i = 0; i < 90; i++) { const a = (i % 15 - 7) * 0.09, x = dist * (0.75 + 0.1 * Math.floor(i / 15)), q = norm(mad(d, rotAxis(f, d, a), x / b.R)), h = b.terrain.height(q); if (h < 4) continue; const n = this.normal(b, q, 14), s = dot(n, q) * 30 - Math.abs(a) * 1.5 + Math.min(h, 90) * 0.012; if (s > bs) { bs = s; best = [q, h]; } }
+    if (!best || !b.lanterns.length) return; const [q, h] = best, L = b.lanterns[0], g = flat(f, q); Object.assign(L, { d: q, h, p: this.at(b, q, h), f: { f: g, u: q, r: norm(cross(g, q)) } });
+  }
   // A first view worth waking up to: gentle ground, water ahead, peaks beyond, the giant above.
   findStart(b, target, el = 24) {
     const g = norm(sub(target.pos, b.pos)), e1 = anyPerp(g), e2 = cross(g, e1), r = rng(hash(b.seed, 99)); let best = null, bs = -1e9; const H = d => b.terrain.height(d);

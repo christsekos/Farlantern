@@ -85,7 +85,7 @@ export class Renderer {
     // frustum planes through the camera
     const e = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => norm(a ? sub(mul(F.f, tan * asp), mul(F.r, a)) : sub(mul(F.f, tan), mul(F.u, b)))), planes = e;
     surf.begin(); surf.drain(this.loading ? 14 : 4); surf.stats.patches = surf.stats.tris = 0; const lists = bs.map(b => { const l = [], d = len(sub(cam.pos, b.pos)); if (b.R / d / tan * h > 0.7) surf.select(b, sub(cam.pos, b.pos), planes, l); return l; }); const eye = sub(cam.pos, act.pos); this.loadFlora(act); const tiles = surf.scatter(act, eye, alt); surf.dispatch();
-    this.instances(act, eye, tiles, planes); this.tileN = tiles.length;
+    if (this.gone) for (const t of tiles) t.gone = this.gone.get(t.key); this.instances(act, eye, tiles, planes); this.tiles = tiles; this.tileN = tiles.length;
     // ---- shadows
     g.mark('shadow');
     const moon = S.night > 0.5 && S.shine[3] > 0, lamp = moon ? S.shine.slice(0, 3) : sun; if (moon !== this.moon) { this.moon = moon; this.cas = []; }

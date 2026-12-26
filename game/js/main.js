@@ -22,4 +22,5 @@ async function boot() {
   FL.step = dt => { const act = W.nearest(cam.pos), sun = W.sun(), up = W.dir(act, cam.pos), night = M.ss(0.05, -0.18, dot(up, sun)); R.render({ cam, act, sun, sunRot: W.sunRot(), sunCol: W.sunCol, night, ...W.shine(cam.pos, act), near: FL.near || 0.12, ...(FL.extra || {}) }, dt); FL.frames++; };
   const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; W.t += dt * FL.speed; try { FL.step(dt); } catch (e) { console.error(e.stack || e); return; } requestAnimationFrame(loop); }; requestAnimationFrame(loop); FL.booted = true;
 }
-boot().catch(e => { FL.error = String(e.stack || e); console.error(FL.error); });
+// The game proper lives in game.js. ?dev=1 opens this bare viewer, which the screenshot tools drive.
+(dev.get('dev') ? boot() : import('./game.js').then(m => m.start(canvas, FL, dev))).catch(e => { FL.error = String(e.stack || e); console.error(FL.error); });
