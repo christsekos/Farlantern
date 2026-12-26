@@ -30,7 +30,7 @@ const BIOMES = {
     pals: [
       { g: ['#c08a4a', '#c79a5c', '#b98348'], rock: ['#8e4527', '#d08a55'], sand: '#e0a765', soil: '#a4683a', snow: '#f4e3cf', leaf: ['#7f8f4d', '#a8a25a', '#d98a5a'], bark: '#6d5138', sea: ['#0f5a62', '#3cb0a2'], sky: [0.5, 2.5, 3.9] },
       { g: ['#c9a59a', '#d8b8a4', '#b98f8a'], rock: ['#6a3f4e', '#c98f86'], sand: '#f0d0b8', soil: '#94605c', snow: '#fff0ea', leaf: ['#5d8f86', '#90b8a4', '#e8b070'], bark: '#6d5560', sea: ['#0f5a62', '#3cb0a2'], sky: [1.5, 1.9, 4.1] }],
-    trees: ['column', 'umbrella', 'bubble'], plants: ['tuft', 'bulb'], grass: 0.12, atm: { d: 1, mie: 9, HM: 700, g: 0.68, fog: 3, fogH: 160, aur: 0.8, pal: [{ tint: [1, 0.66, 0.32] }, { tint: [1, 0.68, 0.62] }] }, cloudCol: [1, 0.93, 0.85], cirrus: 0.8, cloud: [0.14, 0.26], fauna: 1
+    trees: ['column', 'umbrella', 'bubble'], plants: ['tuft', 'bulb'], grass: 0.12, atm: { d: 1, mie: 10, HM: 760, g: 0.68, fog: 5.5, fogH: 230, aur: 0.8, pal: [{ tint: [1, 0.66, 0.32] }, { tint: [1, 0.68, 0.62] }] }, cloudCol: [1, 0.93, 0.85], cirrus: 0.8, cloud: [0.14, 0.26], fauna: 1
   },
   glacial: {
     label: 'Glacial', T: { bias: 0.1, contW: 120000, ocean: 700, plain: 500, mtn: 4300, mtnW: 13000, mLo: -0.1, mHi: 0.4, hill: 190, temp: 0.02, moist: 0, forest: -0.12, treeLine: 900, river: 1 }, sea: 3, wind: 1.1,
