@@ -43,7 +43,7 @@ Object.assign(VIEWS, {
   ring: { ring: 1, h: 90000, sunEl: 30, sunAz: 40, pitch: -14 },
   galaxy: { start: 1, alt: 900000, sunEl: -50, sunAz: 180, pitch: 25 }
 });
-const SEEK = `(o => { const M = FL.M, W = FL.W, b = W.sys.bodies[o.body], g = W.sys.bodies[0];
+export const SEEK = `(o => { const M = FL.M, W = FL.W, b = W.sys.bodies[o.body], g = W.sys.bodies[0];
   if (o.ring) { const n = g.ring.n, x = M.anyPerp(n), r = (g.ring.inner * 0.45 + g.ring.outer * 0.55), p = M.mad(M.mul(x, r), n, o.h), d = M.norm(p); return { ...o, body: 0, d, abs: M.len(p) - g.R, yaw: Math.atan2(M.dot(M.cross(n, x), M.cross(M.flat([0, 1, 0], d), d)), M.dot(M.cross(n, x), M.flat([0, 1, 0], d))) * 57.29578 + 20 }; }
   const H = d => b.terrain.height(d), r = M.rng(7), s = (FL.found ||= {})[o.body] ||= W.findStart(b, g, 24); let best = null, bs = -1e9;
   for (let i = 0; i < 9000; i++) { const t = M.norm(r.dir()), w = M.flat(t, s.d), a = Math.pow(r(), 1.5) * (i < 6000 ? 60000 : 400000) / b.R, d = M.norm(M.add(M.mul(s.d, Math.cos(a)), M.mul(w, Math.sin(a)))), h = H(d);
