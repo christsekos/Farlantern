@@ -1,0 +1,150 @@
+// Star systems, worlds, palettes and names, all grown from a seed.
+import { rng, hash, hex, norm, cross, dot, mul, mad, mix, anyPerp, rotAxis } from './math.js';
+
+const SYL = { a: ['Ae', 'Bel', 'Cai', 'Dru', 'El', 'Fen', 'Gal', 'Hes', 'Ith', 'Jor', 'Kel', 'Lum', 'Mir', 'Nox', 'Or', 'Pell', 'Quin', 'Rho', 'Sel', 'Tal', 'Um', 'Ves', 'Wyn', 'Xan', 'Yl', 'Zeph'], b: ['a', 'e', 'i', 'o', 'u', 'ae', 'ia', 'o', 'e'], c: ['dra', 'lis', 'mar', 'neth', 'phor', 'rin', 'sa', 'thos', 'vane', 'wen', 'xis', 'ric', 'lune', 'mora', 'nd', 'th', 'ros', 'quill'] };
+export const makeName = r => r.pick(SYL.a) + (r() < 0.55 ? r.pick(SYL.b) : '') + r.pick(SYL.c);
+const LAT = { a: ['Lumi', 'Vela', 'Cryo', 'Aer', 'Mosa', 'Thal', 'Oro', 'Nyct', 'Pter', 'Calo', 'Dendr', 'Gloss', 'Spir', 'Umbr'], b: ['phora', 'dendron', 'pteris', 'cephalus', 'anthes', 'morpha', 'ceras', 'donta', 'flora', 'stoma', 'gyra'], c: ['alata', 'mirabilis', 'nocturna', 'serena', 'vagans', 'aurea', 'tenuis', 'procera', 'umbrosa', 'solitaria', 'fluens', 'candens', 'errans', 'pendula'] };
+export const speciesName = r => { const a = r.pick(LAT.a), b = r.pick(LAT.b); return a + (/[aeiou]$/.test(a) ? '' : 'o') + b + ' ' + r.pick(LAT.c); };
+
+const base = { warpW: 70000, warpA: 9000, contW: 190000, bias: 0.12, ocean: 1300, plain: 420, mMaskW: 52000, mLo: 0.05, mHi: 0.5, coastMtn: 0, hill: 150, hillW: 2600, hillK: 0.8, mtn: 3400, mtnW: 15000, mGain: 0.5, mWarp: 0.15, moist: 0.05, temp: 0.6, forest: 0.05, treeLine: 1500, river: 0, riverW: 21000 };
+
+// Each biome: look of ground, sky, sea, flora. Colours are the surface colour in daylight.
+const BIOMES = {
+  verdant: {
+    label: 'Verdant', T: { spire: 270, spireW: 430, river: 1, moist: 0.12, forest: 0.12 }, sea: 1, wind: 0.6,
+    pals: [
+      { g: ['#4d7a2a', '#86a13a', '#b7a94c'], rock: ['#6d675c', '#9a8f7c'], sand: '#d9c79b', soil: '#5a4630', snow: '#f2f6fa', leaf: ['#3f7d2c', '#c9563c', '#e2a83a'], bark: '#4b3a2c', sea: ['#0b4a5a', '#1f9c94'], sky: [1, 2.35, 5.4] },
+      { g: ['#2f7a68', '#5aa184', '#a9b765'], rock: ['#5b5a66', '#8c8594'], sand: '#e4d3b8', soil: '#4a3b3a', snow: '#f4f4fb', leaf: ['#1e8b7a', '#e27b9c', '#f0c0c8'], bark: '#574250', sea: ['#0c3a66', '#2aa0b8'], sky: [1.2, 2.2, 5] },
+      { g: ['#a33d2e', '#cf6b35', '#d99a4a'], rock: ['#5d5552', '#8f8078'], sand: '#e8cfa4', soil: '#59382c', snow: '#fbf4ef', leaf: ['#b3272b', '#e0762c', '#f0b545'], bark: '#3a2b2a', sea: ['#0d4650', '#2c9d8c'], sky: [1.1, 2.4, 4.8] }],
+    trees: ['bloom', 'umbrella', 'spire', 'frond'], plants: ['fern', 'flower', 'tuft', 'pad'], grass: 1, atm: { d: 1, mie: 1, fog: 1 }, cloud: [0.42, 0.56], fauna: 1
+  },
+  archipelago: {
+    label: 'Tidal', T: { bias: -0.03, contW: 60000, ocean: 420, plain: 700, mtn: 2300, mtnW: 9000, mMaskW: 24000, coastMtn: 0.05, moist: 0.2, forest: 0.18, spire: 190, spireW: 520, temp: 0.8 }, sea: 1, wind: 0.8,
+    pals: [
+      { g: ['#4f8f3a', '#8fb44a', '#c7bd62'], rock: ['#57524c', '#8d8272'], sand: '#f3e3bf', soil: '#6b5238', snow: '#ffffff', leaf: ['#3c8f3e', '#6cb04a', '#f5c945'], bark: '#7a634a', sea: ['#045277', '#25c7c0'], sky: [0.9, 2.3, 5.8] },
+      { g: ['#7a57a8', '#a77fc0', '#d8a9c0'], rock: ['#4d4a5c', '#807a92'], sand: '#f7dfd6', soil: '#54405a', snow: '#ffffff', leaf: ['#8a4fc0', '#e08ac0', '#ffd0a8'], bark: '#5d4c6b', sea: ['#083f78', '#35c4d8'], sky: [1.5, 2.2, 5.2] }],
+    trees: ['frond', 'umbrella', 'coral'], plants: ['pad', 'flower', 'fern'], grass: 0.8, atm: { d: 1, mie: 0.8, fog: 0.4 }, cloud: [0.4, 0.55], fauna: 1
+  },
+  dune: {
+    label: 'Arid', T: { bias: 0.6, ocean: 200, plain: 500, dune: 46, duneW: 420, canyon: 420, canyonW: 26000, terr: 0.85, terrH: 130, hill: 90, mtn: 2600, mLo: 0.1, moist: -0.35, forest: -0.35, temp: 0.95 }, sea: 0, wind: 1,
+    pals: [
+      { g: ['#c08a4a', '#c79a5c', '#b98348'], rock: ['#8e4527', '#d08a55'], sand: '#e0a765', soil: '#a4683a', snow: '#f4e3cf', leaf: ['#7f8f4d', '#a8a25a', '#d98a5a'], bark: '#6d5138', sea: ['#0f5a62', '#3cb0a2'], sky: [2.6, 2.7, 3.3] },
+      { g: ['#c9a59a', '#d8b8a4', '#b98f8a'], rock: ['#6a3f4e', '#c98f86'], sand: '#f0d0b8', soil: '#94605c', snow: '#fff0ea', leaf: ['#5d8f86', '#90b8a4', '#e8b070'], bark: '#6d5560', sea: ['#0f5a62', '#3cb0a2'], sky: [2.1, 2.3, 4] }],
+    trees: ['column', 'umbrella', 'bubble'], plants: ['tuft', 'bulb'], grass: 0.12, atm: { d: 0.8, mie: 3, fog: 1.2 }, cloud: [0.14, 0.26], fauna: 1
+  },
+  glacial: {
+    label: 'Glacial', T: { bias: 0.1, contW: 120000, ocean: 700, plain: 500, mtn: 4300, mtnW: 13000, mLo: -0.1, mHi: 0.4, hill: 190, temp: 0.02, moist: 0, forest: -0.12, treeLine: 900, river: 1 }, sea: 3, wind: 1.1,
+    pals: [
+      { g: ['#dbe6ee', '#c9d9e6', '#b8c9d4'], rock: ['#3f4a58', '#74808e'], sand: '#cfdbe4', soil: '#6d7884', snow: '#eef5fc', leaf: ['#4f7f86', '#a8d0d8', '#e6f2f6'], bark: '#3a4048', sea: ['#1c5f80', '#8fd6e6'], sky: [0.95, 2.5, 5.6] },
+      { g: ['#e2dcee', '#d2c8e4', '#c0b6d4'], rock: ['#46405c', '#7d7696'], sand: '#dcd6e8', soil: '#75708a', snow: '#f4f0fc', leaf: ['#6a5fa8', '#b8a8e0', '#f0d8f0'], bark: '#3c384c', sea: ['#2c4f8c', '#a4c8f0'], sky: [1.6, 2.3, 5.2] }],
+    trees: ['spire', 'shard'], plants: ['tuft', 'bulb'], grass: 0, atm: { d: 0.8, mie: 0.8, fog: 0.8 }, cloud: [0.34, 0.5], snowfall: 1, aurora: 1, fauna: 1
+  },
+  ember: {
+    label: 'Volcanic', T: { bias: 0.05, contW: 90000, ocean: 160, plain: 380, mtn: 4200, mtnW: 12000, mLo: -0.05, mHi: 0.4, hill: 220, terr: 0.35, terrH: 60, moist: -0.3, forest: -0.4, temp: 1 }, sea: 2, wind: 0.9,
+    pals: [
+      { g: ['#2e2927', '#3a3230', '#4a3c34'], rock: ['#1c1a1c', '#4a4344'], sand: '#38302c', soil: '#2a2220', snow: '#8f8780', leaf: ['#ff7a30', '#c23a1c', '#ffb050'], bark: '#1f1c1e', sea: ['#ff4a0c', '#ffb040'], sky: [3.4, 2.1, 1.7] }],
+    trees: ['coral', 'shard'], plants: ['bulb'], grass: 0, atm: { d: 1.1, mie: 5, fog: 1.5 }, cloud: [0.45, 0.58], ash: 1, fauna: 0
+  },
+  lumen: {
+    label: 'Luminous', T: { bias: 0.12, contW: 110000, ocean: 600, plain: 500, mtn: 2900, spire: 380, spireW: 560, river: 1, moist: 0.25, forest: 0.25, temp: 0.6 }, sea: 1, wind: 0.4,
+    pals: [
+      { g: ['#2b4f6e', '#3f7a86', '#6a5aa0'], rock: ['#3a3550', '#6c6288'], sand: '#a99ac0', soil: '#352c48', snow: '#e8e4ff', leaf: ['#7a3fd0', '#28b0c0', '#f060b0'], bark: '#3c3458', sea: ['#1a2a70', '#4a70e0'], sky: [2.4, 1.7, 4.4], glow: '#46f0e0' },
+      { g: ['#3d3a6a', '#7a4a90', '#c05a90'], rock: ['#2e2f48', '#5f6088'], sand: '#c0a0b8', soil: '#30284a', snow: '#f0e8ff', leaf: ['#e04a90', '#6a5ae0', '#50d8c8'], bark: '#2f2c4c', sea: ['#30206a', '#9050d8'], sky: [2.9, 1.7, 3.8], glow: '#ff7ad0' }],
+    trees: ['cap', 'coil', 'bubble', 'cap'], plants: ['bulb', 'fern', 'bulb'], grass: 0.9, atm: { d: 1, mie: 1.4, fog: 2 }, cloud: [0.36, 0.5], spores: 1, islands: 1, fauna: 1
+  },
+  barren: {
+    label: 'Barren', T: { bias: 0.7, plain: 300, crater: 900, craterW: 42000, hill: 60, hillW: 4000, mtn: 1500, mLo: 0.15, mHi: 0.6, moist: -0.5, forest: -1, temp: 0.4 }, sea: 0, wind: 0,
+    pals: [
+      { g: ['#807a74', '#8f8880', '#6f6a66'], rock: ['#5a5654', '#9a928a'], sand: '#948c84', soil: '#6c6662', snow: '#d8d8dc', leaf: ['#fff', '#fff', '#fff'].map(() => '#ffffff'), bark: '#5a5654', sea: ['#000000', '#000000'], sky: [1, 1, 1] },
+      { g: ['#8a6a58', '#a07c64', '#7a5c50'], rock: ['#54403a', '#b08c74'], sand: '#a88468', soil: '#6e5048', snow: '#e8ddd4', leaf: ['#ffffff', '#ffffff', '#ffffff'], bark: '#54403a', sea: ['#000000', '#000000'], sky: [1, 1, 1] }],
+    trees: [], plants: [], grass: 0, atm: null, cloud: null, fauna: 0
+  }
+};
+
+const GAS = [
+  ['#e8d5b0', '#c98f5a', '#f5ead2', '#9a5a3a'], ['#a8c8d8', '#5a88b0', '#e0eef2', '#38588c'],
+  ['#e0b8a8', '#b0687a', '#f8e0d0', '#70405c'], ['#c8d8b8', '#6fa08c', '#eef4dc', '#3c6c64']];
+
+function makeWorld(seed, kind, r, F, o = {}) {
+  const B = BIOMES[kind], R = F * 2 / Math.PI, k = R / 417000, pal = o.pal != null ? B.pals[o.pal] : r.pick(B.pals), P = {};
+  for (const q in pal) P[q] = q === 'sky' ? pal[q] : Array.isArray(pal[q]) ? pal[q].map(hex) : hex(pal[q]);
+  const w = {
+    kind, label: B.label, seed, F, R, pal: P, biome: B, name: makeName(r), sea: B.sea, dry: !B.sea,
+    T: { ...base, ...B.T, seed, F, R, dry: !B.sea }, grass: B.grass, wind: B.wind, ring: null, fauna: B.fauna, glow: P.glow || null
+  };
+  w.T.bias += r.range(-0.04, 0.06) * (B.sea ? 1 : 0); w.T.mtn *= r.range(0.85, 1.15);
+  if (B.atm) {
+    const H = 30000 * Math.sqrt(k), HR = 3900 * Math.sqrt(k), a = B.atm, sc = 0.062 * a.d / HR, sk = pal.sky;
+    const mie = 0.0085 * a.mie / 900;
+    w.atm = { H, HR, HM: 850, bR: sk.map(v => v * sc), bM: mie, g: 0.78, bA: [0.65e-5, 1.5e-5, 0.1e-5].map(v => v * (sk[2] > sk[0] ? 0.8 : 0.15)), fog: 0.00006 * a.fog, fogH: 130, dens: a.d };
+    const c = B.cloud; w.cloud = c ? { cov: r.range(c[0], c[1]), b: 2100, t: 4700, seed: r() * 100 } : null;
+  } else { w.atm = null; w.cloud = null; }
+  w.flora = []; const rr = rng(hash(seed, 77));
+  const tk = [...B.trees]; for (let i = 0; i < 3 && tk.length; i++) w.flora.push({ slot: i, type: 'tree', kind: tk.splice(rr.int(0, tk.length - 1), 1)[0], seed: hash(seed, i, 5), name: speciesName(rr) });
+  const pk = [...B.plants]; for (let i = 0; i < 3 && pk.length; i++) w.flora.push({ slot: 3 + i, type: 'plant', kind: pk.splice(rr.int(0, pk.length - 1), 1)[0], seed: hash(seed, i, 6), name: speciesName(rr) });
+  w.animals = B.fauna ? [{ kind: 'grazer', seed: hash(seed, 1, 9), name: speciesName(rr) }, { kind: 'flyer', seed: hash(seed, 2, 9), name: speciesName(rr) }, { kind: 'drifter', seed: hash(seed, 3, 9), name: speciesName(rr) }] : [];
+  return w;
+}
+function makeGiant(seed, r, F, ringed, o = {}) {
+  const R = F * 2 / Math.PI, pal = (o.pal != null ? GAS[o.pal] : r.pick(GAS)).map(hex);
+  return {
+    kind: 'giant', label: 'Gas giant', seed, F, R, name: makeName(r), sea: 0, gas: true, pal: { bands: pal }, T: { R, F, seed, gas: true }, grass: 0, wind: 0, flora: [], animals: [], fauna: 0, cloud: null, biome: { label: 'Gas giant' },
+    atm: { H: R * 0.03, HR: R * 0.0042, HM: R * 0.0018, bR: [1.1, 1.8, 3.2].map(v => v * 0.03 / (R * 0.0042)), bM: 0.01 / (R * 0.0018), g: 0.7, bA: [0, 0, 0], fog: 0, fogH: 100, dens: 1 },
+    ring: ringed ? { inner: R * r.range(1.32, 1.45), outer: R * r.range(2.1, 2.45), n: [0, 1, 0], col: pal, seed: r() * 50 } : null
+  };
+}
+
+const STARS = [
+  { cls: 'amber', col: [1, 0.86, 0.68] }, { cls: 'white', col: [1, 0.97, 0.92] }, { cls: 'gold', col: [1, 0.92, 0.79] }, { cls: 'blue-white', col: [0.84, 0.91, 1] }, { cls: 'rose', col: [1, 0.78, 0.66] }];
+
+export function makeSystem(seed) {
+  const r = rng(hash(seed, 1234)), home = seed === 1, star = home ? STARS[2] : r.pick(STARS), bodies = [];
+  const sys = { seed, name: home ? 'Halcyra' : makeName(r), star, bodies, neb: [r.dir(), r.dir()], nebCol: r.pick([['#3a6cff', '#ff5a8a'], ['#20c0b0', '#7a50ff'], ['#ff8a40', '#c03a90'], ['#50a0ff', '#40e0a0'], ['#ff6a50', '#4060ff']]).map(hex) };
+  // A ringed giant with close moons, then scattered worlds further out.
+  const gd = home ? norm([0.2, 0.1, 1]) : r.dir(), gp = mul(gd, 52e6), G = makeGiant(hash(seed, 9), r, 3932160, home || r() < 0.75, home ? { pal: 0 } : {});
+  G.pos = gp; bodies.push(G);
+  const kinds = Object.keys(BIOMES), pool = home ? null : [r.pick(['verdant', 'archipelago', 'lumen']), 'barren', ...kinds.filter(() => r() < 0.75)];
+  const moonKinds = home ? ['verdant', 'barren', 'glacial'] : [pool[0], pool[1], r.pick(kinds)];
+  let a = r() * 6.28; const e1 = anyPerp(gd), e2 = cross(gd, e1);
+  moonKinds.forEach((k, i) => {
+    const F = 8192 * (k === 'barren' ? r.int(28, 44) : r.int(68, 88)), w = makeWorld(hash(seed, i, 21), k, r, F, home ? { pal: 0 } : {});
+    const D = [7.7e6, 10.4e6, 14.5e6][i] * r.range(0.97, 1.05); a += 1.9 + r() * 0.7;
+    w.pos = mad(mad(mad(gp, e1, Math.cos(a) * D), e2, Math.sin(a) * D), gd, D * r.range(-0.15, 0.15)); w.moonOf = 0; bodies.push(w);
+  });
+  const outer = home ? ['dune', 'lumen', 'ember', 'archipelago'] : pool.slice(2, 6); if (!home && outer.length < 2) outer.push('dune', 'ember');
+  outer.forEach((k, i) => {
+    const w = makeWorld(hash(seed, i, 31), k, r, 8192 * r.int(66, 104), {}); let p;
+    for (let t = 0; t < 40; t++) { p = mul(r.dir(), r.range(16e6, 95e6)); p[1] *= 0.35; if (bodies.every(b => Math.hypot(b.pos[0] - p[0], b.pos[1] - p[1], b.pos[2] - p[2]) > 17e6)) break; }
+    w.pos = p; bodies.push(w);
+  });
+  if (home) { bodies[1].name = 'Ilveth'; G.name = 'Orroway'; }
+  if (G.ring) { // tilt the rings so they open towards the first moon
+    const d = norm([bodies[1].pos[0] - gp[0], bodies[1].pos[1] - gp[1], bodies[1].pos[2] - gp[2]]), p = rotAxis(anyPerp(d), d, home ? 0.5 : r() * 6.28);
+    G.ring.n = norm(mad(p, d, 0.33));
+  }
+  bodies.forEach((b, i) => { b.id = i; b.lanterns = []; b.key = seed + ':' + i; });
+  return sys;
+}
+export const neighbours = seed => {
+  const r = rng(hash(seed, 555)), out = [];
+  for (let i = 0; i < 9; i++) {
+    const s = hash(seed, i, 808) % 999983 + 2, q = makeSystemLite(s), a = i / 9 * 6.28 + r() * 0.5, d = 0.42 + r() * 0.55;
+    out.push({ ...q, x: Math.cos(a) * d, y: Math.sin(a) * d * 0.8, ly: (3 + d * 14 + r() * 4) });
+  }
+  return out;
+};
+function makeSystemLite(seed) { const s = makeSystem(seed); return { seed, name: s.name, star: s.star, worlds: s.bodies.filter(b => !b.gas).map(b => b.label), ringed: !!s.bodies[0].ring }; }
+
+// Which things grow where. Slots 0-2 trees, 3-5 plants, 6 boulders, 7 stones, 8 crystals.
+export function scatterRules(w) {
+  const big = [], small = [], B = w.kind, tree = w.flora.filter(f => f.type === 'tree'), plant = w.flora.filter(f => f.type === 'plant');
+  const lush = { verdant: 1, archipelago: 0.9, lumen: 0.8, dune: 0.05, glacial: 0.45, ember: 0.12 }[B] || 0;
+  const S = { bloom: [5, 11], umbrella: [6, 13], spire: [6, 15], frond: [5, 11], cap: [5, 17], coil: [4, 11], coral: [3, 8], column: [3, 8], bubble: [4, 10], shard: [3, 9] };
+  const lone = w.dry || B === 'ember' || B === 'glacial';
+  tree.forEach((f, i) => big.push({ slot: f.slot, dens: (i ? 0.2 : 0.5) * lush * (w.dry ? 2.2 : 1), forest: lone ? 0 : 0.985, mo0: 0, mo1: 1.3, h0: f.kind === 'frond' ? 1 : 4, h1: w.T.treeLine, slope: 0.75, s0: S[f.kind][0], s1: S[f.kind][1], sink: 0.02, clump: i === 1 ? 1 : 0 }));
+  big.push({ slot: 6, dens: B === 'barren' ? 0.05 : 0.018, forest: 0, mo0: -1, mo1: 2, h0: -1e4, h1: 1e5, slope: 1.6, s0: 0.8, s1: B === 'barren' ? 8 : 6, sink: 0.28 });
+  plant.forEach((f, i) => small.push({ slot: f.slot, dens: [0.3, 0.2, 0.12][i] * (w.dry ? 0.2 : lone ? 0.25 : 1), forest: lone ? 0 : 0.5, mo0: 0, mo1: 1.3, h0: 1.2, h1: 2200, slope: 0.8, s0: 0.35, s1: 1.25, sink: 0.03, clump: 1 }));
+  small.push({ slot: 7, dens: 0.05, forest: 0, mo0: -1, mo1: 2, h0: -1e4, h1: 1e5, slope: 1.8, s0: 0.12, s1: 0.75, sink: 0.25 });
+  small.push({ slot: 8, dens: 0.0035, forest: 0, mo0: -1, mo1: 2, h0: 2, h1: 1e5, slope: 1.2, s0: 0.8, s1: 1.9, sink: 0.06 });
+  return { big, small };
+}
