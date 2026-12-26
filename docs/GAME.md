@@ -2,13 +2,26 @@
 
 Original game, own world, names, look, sound and story. Nothing may imitate an existing game's screens, text, music, ships or characters.
 
-**Feeling:** quiet wonder. You are a keeper of light. Ancient lanterns have gone dark; you fly from orbit to the ground, walk among living creatures, relight lanterns, and jump to the next star. No combat, no inventory.
+**Feeling:** wonder, then a racing heart. You are a keeper of light. Ancient lanterns have gone dark; you fly from orbit to the ground, walk among living creatures, relight lanterns, and jump to the next star. A living darkness, the Quell, wants them to stay dark, and you fight it with light. No guns, no gore, no inventory.
 
 ## Loop
 - One resource, **light**: lantern +40, new species +5, crystal +3, first landing on a world +10, warp costs 100. Holds at most 300.
 - Five lanterns per solid world. Relighting all five wakes the world: night sky brightens, creatures sing.
 - Scan pulse (range about 90 m) reveals and names species, plants and crystals nearby. Share light with a creature (hold interact, costs 2) to befriend it; some can be ridden.
 - Star map lists 9 neighbours; warp there with 100 light.
+
+## Action (owner's request: not only discovery)
+Built in `action.js` after the modules below are joined. All designs original.
+- **The Quell:** the smothering dark that put the lanterns out. It gathers at unlit lanterns and in deep night as creatures of smoke and black glass with one cold spark inside. Three kinds: *shades* (fast, hunt in packs on the ground), *wisps* (flying, chase riders and low ships), and one *warden* per world (building-sized, holds the last lantern, several stages). Light burns them away; they never bleed.
+- **Light is also your life.** Hits drain light. At zero you fall and wake at the last lit lantern, losing only carried light. Nothing discovered is ever lost.
+- **Your tools:** a hand lantern that throws a bolt (tap) or a held beam (hold), a short dodge, and a burst that costs light and clears the space around you. Generous aim help.
+- **Lantern fights:** relighting takes about 20 to 40 seconds while waves arrive, growing from lantern one to the warden at five. The first lantern on the first world is gentle and teaches.
+- **Riding into it:** befriended creatures join in. Ground mounts charge and leap; sky mounts dive, roll and outrun wisps through canyons and floating islands. Fallen friends retreat and recover; they never die.
+- **Set pieces:** a storm wall that chases you to shelter, stampedes, a leviathan breaching under fire, light runs (carry a flame between two lanterns before it fades), wisps chasing the ship down to the surface.
+- **Rhythm:** calm, tension, fight, wonder. Lit lanterns make a safe circle of about 400 m, and a fully woken world stays safe unless the player seeks out a rift.
+- **Choice of pace:** a setting with `Full`, `Light` and `Off` for danger, so explorers can still wander in peace.
+
+`class Action(world, R)`: `setBody(b)`, `update(dt, ctx)`, `draw(cam)`, `strike(kind, pos, dir)`, `siege(lantern)`, `list`, `danger` 0..1 (drives the music), `events` (`hit, burn, wave, warden, clear, fall`).
 
 ## Conventions
 World positions are absolute metres as double arrays `[x,y,z]`. Frames are `{r,u,f}`. `world` is `World` in `world.js`, `R` is `Renderer`. Up at p on body b is `world.dir(b, p)`; ground is `world.height(b, dir)`, floating surface `world.surface(b, dir)`; `b.sea` 0 none, 1 water, 2 lava, 3 ice sheet. Plain ES modules, no dependencies, no build. Per-frame code must not allocate heavily. Never throw in a frame: guard inputs.

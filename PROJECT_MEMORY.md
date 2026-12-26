@@ -32,6 +32,7 @@ Farlantern is an original space-exploration game that runs in a browser. You fly
 | 16 | At the opening spot the cloud deck is rotated so broken cloud stands around it with a clear view of the giant | The random deck left the first view either empty or fully overcast | Reads the cloud map back once at load |
 | 17 | Creatures get their own toolkit: soft signed-distance bodies turned into meshes, skeletons, gaits, spring chains, own skin shader; one file per species | The owner asked for fancy creatures, so they are a headline feature | Large. Now running: feet plant without sliding, a small herd costs about 0.6 ms of GPU time |
 | 18 | Two species follow the owner's own creature designs closely: **Pæonixum** (file and id `hollowcrest`, display name must be `Pæonixum`) and Kilnwalker (`kilnwalker`) | The owner designed both and chose the name Pæonixum | The code id stays plain ASCII, so id and shown name differ. Keep Kilnwalker distinct from the other three-legged species, the wader |
+| 19 | Real action: enemies made of living darkness (the Quell), fought with light, plus sieges at lanterns, mounted chases, storms and one giant warden per world. Danger can be set to Full, Light or Off. Design in `docs/GAME.md` | The owner does not want the game to be only discovery, and likes the idea of bonding with and riding creatures in a glowing world | Reverses the earlier no-combat plan. New enemy models, a combat module, balancing and fight music |
 
 ## Architecture
 
