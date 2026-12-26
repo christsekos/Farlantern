@@ -142,12 +142,12 @@ void main(){ Pl p=getP(uI); vec2 nd=vUV*2.-1.-uJit; vec3 rd=uCZ+nd.x*uCX+nd.y*uC
    vec3 ph=vec3(mix(phM(cs,.82)*1.3,.0795775*.91/pow(1.09+.6*cs,1.5),.4),.62*mix(phM(cs,.45),.0795775,.35),.0322);
    // At night the brightest neighbour lights the deck instead of the sun.
    bool moon=uShine.w>0.&&s0<-.16&&p.h0<p.ct*3.; vec3 K=moon?uShine.xyz:uSun,Kc=moon?NIGHTC*1.1*smoothstep(-.16,-.24,s0)/uSunCol:vec3(p.h0<p.ct*3.?smoothstep(-.16,-.1,s0):1.),fi3=dot(uShineC,vec3(.3333))*uShine.w*vec3(.018,.03,.055)*smoothstep(0.,-.2,s0)/uSunCol; if(moon){ float c2=dot(rd,K); ph.x=mix(phM(c2,.82)*.8,.08,.55); ph.y=.05; }
-   float un=L/float(N),fi=inside?40.:clamp(un*.3,45.,420.),co=max(un*1.35,fi),t=t0; bool wasOut=true;
-   for(int i=0;i<N;i++){ float gr=clamp(t*.085,90.,2600.),dt=wasOut?(inside?gr:co):(inside?clamp(gr*.22,26.,170.):fi); if(t>t1||T<.012) break; float x=min(t+dt*j,t1),h=hAt(p,mu,x); vec3 q=rd*x-p.c; float lod=clamp(log2(t/22000.),0.,4.); float d=dens(p,q,h,lod,true);
-    if(d>.003){ if(wasOut&&dt>fi*1.3){ wasOut=false; continue; } wasOut=false; float r=p.R+h,ms=(p.r0*s0+x*cs)/r; float od=0.,ls=130.+t*.0012; vec3 qs=q-K*ls*(.75*ign(gl_FragCoord.yx+vec2(float(i)*7.3,17.))); for(int k=0;k<uLSteps;k++){ qs+=K*ls; float hh=length(qs)-p.R; od+=dens(p,qs,hh,lod+.5,k<2)*ls; ls*=1.95; }
+   float un=L/float(N),fi=inside?40.:clamp(un*.3,45.,420.),co=max(un*1.35,fi),t=t0,tf=-1.; bool wasOut=true;
+   for(int i=0;i<N;i++){ bool far=wasOut&&t>tf; float gr=clamp(t*.085,90.,2600.),dt=far?(inside?gr:co):(inside?clamp(gr*.22,26.,170.):fi); if(t>t1||T<.012) break; float x=min(t+dt*j,t1),h=hAt(p,mu,x); vec3 q=rd*x-p.c; float lod=clamp(log2(t/22000.),0.,4.); float d=dens(p,q,h,lod,true);
+    if(d>.003){ if(far&&dt>fi*1.3){ wasOut=false; tf=x; t=max(t-dt*(1.-j),t0); continue; } wasOut=false; float r=p.R+h,ms=(p.r0*s0+x*cs)/r; float od=0.,ls=130.+t*.0012; vec3 qs=q-K*ls*(.75*ign(gl_FragCoord.yx+vec2(float(i)*7.3,17.))); for(int k=0;k<uLSteps;k++){ qs+=K*ls; float hh=length(qs)-p.R; od+=dens(p,qs,hh,lod+.5,k<2)*ls; ls*=1.95; }
      float sg=.021; od*=sg; float f=sat((h-p.cb)/3600.); vec3 Ts=sunT(p,h,moon?dot(q,K)/r:ms)*Kc; vec3 be=exp(-od*vec3(1.,.3,.075)); float pw=mix(1.,1.-exp(-d*3.4-.22),.6*smoothstep(.9,-.3,cs));
      vec3 Li=Ts*2.35*(dot(be.xy,ph.xy)*pw+be.z*ph.z)+skyE(p,h,ms)*(.075+.17*f)+msL(p,h,ms)*.45+fi3*(.35+f); Li=Li*p.cc+p.glow*p.gH*75.*exp(-f*6.)*(.35+.65*pw)/uSunCol; float e=d*sg*dt,st=exp(-e); S+=T*Li*(1.-st); wd+=x*T*(1.-st); wt+=T*(1.-st); T*=st; }
-    else wasOut=true;
+    else if(t>tf) wasOut=true;
     t+=dt; }
    S*=uSunCol; if(wt>0.) dm=wd/wt; } }
  if(ciT<1.){ if(p.h0<p.ct*1.22){ S+=T*ciS; } else { S=ciS+ciT*S; } T*=ciT; if(wt<=0.) dm=ciD; }
