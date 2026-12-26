@@ -31,7 +31,7 @@ Farlantern is an original space-exploration game that runs in a browser. You fly
 | 15 | At night the brightest neighbouring body lights the ground and casts the shadows; distant bodies are dimmed to 14% | Ground and sky now fit one exposure, and nights have colour | Not physically exact |
 | 16 | At the opening spot the cloud deck is rotated so broken cloud stands around it with a clear view of the giant | The random deck left the first view either empty or fully overcast | Reads the cloud map back once at load |
 | 17 | Creatures get their own toolkit: soft signed-distance bodies turned into meshes, skeletons, gaits, spring chains, own skin shader; one file per species | The owner asked for fancy creatures, so they are a headline feature | Large. Now running: feet plant without sliding, a small herd costs about 0.6 ms of GPU time |
-| 18 | Two species, hollowcrest and kilnwalker, start from ideas in reference pictures the owner supplied, but get their own names, shapes and colours | The owner asked for creatures like these in the rotation, and the game stays original | Two more species to keep distinct, mainly kilnwalker against the other three-legged one, the wader |
+| 18 | Two species follow the owner's own creature designs closely: **Pæonixum** (file and id `hollowcrest`, display name must be `Pæonixum`) and Kilnwalker (`kilnwalker`) | The owner designed both and chose the name Pæonixum | The code id stays plain ASCII, so id and shown name differ. Keep Kilnwalker distinct from the other three-legged species, the wader |
 
 ## Architecture
 
