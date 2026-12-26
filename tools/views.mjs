@@ -15,7 +15,7 @@ export const VIEWS = {
   orbit: { start: 1, alt: 520000, sunEl: 35, sunAz: 60, pitch: -62 },
   planet: { start: 1, alt: 1500000, sunEl: 40, sunAz: 70, pitch: -89.5 }
 };
-for (const [n, id] of [['barren', 2], ['glacial', 3], ['dune', 4], ['lumen', 5], ['ember', 6], ['tidal', 7]]) { VIEWS[n] = { find: id, alt: 2, sunEl: 22, sunAz: 70, pitch: 5 }; VIEWS[n + 'Air'] = { find: id, alt: 700, sunEl: 28, sunAz: 70, pitch: -10 }; VIEWS[n + 'Night'] = { find: id, alt: 2, sunEl: -16, sunAz: 160, pitch: 8 }; }
+for (const [n, id] of [['barren', 2], ['glacial', 3], ['dune', 4], ['lumen', 5], ['ember', 6], ['tidal', 7]]) { VIEWS[n] = { find: id, alt: 2, sunEl: 22, sunAz: 70, pitch: 5 }; VIEWS[n + 'Dusk'] = { find: id, alt: 2, sunEl: 2.5, sunAz: 25, pitch: 6 }; VIEWS[n + 'Air'] = { find: id, alt: 700, sunEl: 28, sunAz: 70, pitch: -10 }; VIEWS[n + 'Night'] = { find: id, alt: 2, sunEl: -16, sunAz: 160, pitch: 8 }; }
 
 // Sky and water views. 'seek' finds a spot near the body's landing place: shore, shallow (underwater) or open sea; yaw and sunAz then count from the sea.
 Object.assign(VIEWS, {
@@ -43,10 +43,15 @@ Object.assign(VIEWS, {
   giantLow: { body: 0, lat: 20, lon: 90, alt: 260000, sunEl: 22, sunAz: 60, pitch: -24 },
   giantClose: { body: 0, lat: -24, lon: 60, alt: 900000, sunEl: 30, sunAz: 80, pitch: -48 },
   ring: { ring: 1, h: 90000, sunEl: 30, sunAz: 40, pitch: -14 },
+  farVerdant: { far: 1, k: 5.5, sunEl: 0, sunAz: 65 },
+  farDune: { far: 4, k: 5.5, sunEl: 0, sunAz: 80 },
+  farEmber: { far: 6, k: 5.5, sunEl: 0, sunAz: 115 },
+  duneLow: { find: 4, alt: 60, sunEl: 30, sunAz: 70, pitch: -3 },
   galaxy: { start: 1, alt: 900000, sunEl: -50, sunAz: 180, pitch: 25 }
 });
 export const SEEK = `(o => { const M = FL.M, W = FL.W, b = W.sys.bodies[o.body], g = W.sys.bodies[0];
   if (o.ring) { const n = g.ring.n, x = M.anyPerp(n), r = (g.ring.inner * 0.45 + g.ring.outer * 0.55), p = M.mad(M.mul(x, r), n, o.h), d = M.norm(p); return { ...o, body: 0, d, abs: M.len(p) - g.R, yaw: Math.atan2(M.dot(M.cross(n, x), M.cross(M.flat([0, 1, 0], d), d)), M.dot(M.cross(n, x), M.flat([0, 1, 0], d))) * 57.29578 + 20 }; }
+  if (o.far) { const t = W.sys.bodies[o.far], near = W.sys.bodies.filter(x => x !== t && x !== g).sort((x, y) => M.len(M.sub(x.pos, t.pos)) - M.len(M.sub(y.pos, t.pos)))[0], out = M.norm(M.sub(near.pos, t.pos)), p = M.mad(t.pos, out, t.R * o.k), n = W.nearest(p); if (n === t) { const c = M.sub(p, t.pos), u = M.norm(c); const y = M.flat([0, 1, 0], u); return { ...o, body: o.far, d: u, abs: t.R * (o.k - 1), pitch: -89.5 }; } const c = M.sub(p, n.pos), d = M.norm(c), f = M.mul(out, -1), h = M.norm(M.flat(f, d)), y = M.flat([0, 1, 0], d), yw = -Math.atan2(M.dot(M.cross(y, h), d), M.dot(y, h)) * 57.29578; return { ...o, body: n.id, d, abs: M.len(c) - n.R, yaw: yw, pitch: Math.asin(M.dot(f, d)) * 57.29578, sunAz: o.sunAz + yw }; }
   if (o.cloud) { const R = FL.R, gl = R.g.gl, F = {}, rot = R.cloudRot(b), s = (FL.found ||= {})[o.body] ||= W.findStart(b, g, 24), face = i => { if (F[i]) return F[i]; const f = R.g.fbo([{ tex: R.cubes[b.id], face: i }]), a = new Uint8Array(512 * 512 * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.readPixels(0, 0, 512, 512, gl.RGBA, gl.UNSIGNED_BYTE, a); gl.deleteFramebuffer(f); return F[i] = a; };
     const cov = d => { const v = [0, 1, 2].map(i => rot[i] * d[0] + rot[3 + i] * d[1] + rot[6 + i] * d[2]), a = v.map(Math.abs), k = a[0] >= a[1] && a[0] >= a[2] ? 0 : a[1] >= a[2] ? 1 : 2, m = a[k], n = v[k] < 0, [S, T] = k === 0 ? [n ? v[2] : -v[2], -v[1]] : k === 1 ? [v[0], n ? -v[2] : v[2]] : [n ? -v[0] : v[0], -v[1]], q = x => Math.min(511, Math.floor((x / m * 0.5 + 0.5) * 512)); const i = (q(T) * 512 + q(S)) * 4, f = face(k * 2 + n); return f[i] / 255 + 0.6 * f[i + 1] / 255; };
     const r = M.rng(5); let best = null, bs = -9; for (let i = 0; i < 4000; i++) { const w = M.norm(M.flat(M.norm(r.dir()), s.d)), a = Math.sqrt(r()) * 300000 / b.R, d = M.norm(M.add(M.mul(s.d, Math.cos(a)), M.mul(w, Math.sin(a)))), e = M.norm(M.flat(M.norm(r.dir()), d)), v = cov(d) - 1.2 * Math.max(0, cov(M.norm(M.mad(d, e, o.cloud / b.R))) - (o.cloud > 9000 ? 0.45 : 0.9)); if (v > bs) { bs = v; best = { d: M.norm(M.mad(d, e, o.cloud / b.R)), f: M.mul(e, -1) }; } }
@@ -66,7 +71,7 @@ if (import.meta.url.endsWith(me?.split(/[\\/]/).pop() || '\0')) {
     const b = await open({ size, gpu: opt.gpu || 'high' });
     try {
       await b.goto(`game/index.html?dev=1&q=${opt.q || 'high'}&seed=${opt.seed || 1}`); await b.wait('window.FL&&(FL.booted||FL.error)', 45000); const err = await b.eval('FL.error||""'); if (err) throw new Error(err);
-      for (let v; (v = queue.shift());) { const o = VIEWS[v]; if (!o) { console.log('no view', v); continue; } await b.eval(o.seek || o.ring || o.cloud ? `FL.view(${SEEK}(${JSON.stringify(o)}))` : `FL.view(${JSON.stringify(o)})`); let s = await b.eval(`FL.settled(${opt.frames || 40})`); for (let k = 0, m = -1; k < 9 && (s.patches !== m || (o.alt < 20000 && s.patches < 90)); k++) { m = s.patches; await b.sleep(k ? 400 : 60); s = await b.eval('FL.settled(24)'); } await b.shot(`${dir}/${v}.jpg`); const p = opt.prof ? await b.eval('FL.R.g.profile(20)') : ''; console.log(v.padEnd(12), `${s.ms} ms to settle, ${s.patches} patches, ${s.w}x${s.h}, exposure ${await b.eval('FL.exposure()')}`, p ? JSON.stringify(p) : ''); }
+      for (let v; (v = queue.shift());) { const o = VIEWS[v]; if (!o) { console.log('no view', v); continue; } await b.eval(o.seek || o.ring || o.cloud || o.far ? `FL.view(${SEEK}(${JSON.stringify(o)}))` : `FL.view(${JSON.stringify(o)})`); let s = await b.eval(`FL.settled(${opt.frames || 40})`); for (let k = 0, m = -1; k < 9 && (s.patches !== m || (o.alt < 20000 && s.patches < 90)); k++) { m = s.patches; await b.sleep(k ? 400 : 60); s = await b.eval('FL.settled(24)'); } await b.shot(`${dir}/${v}.jpg`); const p = opt.prof ? await b.eval('FL.R.g.profile(20)') : ''; console.log(v.padEnd(12), `${s.ms} ms to settle, ${s.patches} patches, ${s.w}x${s.h}, exposure ${await b.eval('FL.exposure()')}`, p ? JSON.stringify(p) : ''); }
     } catch (e) { console.log('FAILED', String(e.stack || e).slice(0, 1500)); }
     const bad = [...new Set(b.logs())].filter(x => !/favicon/.test(x)); if (bad.length) console.log(bad.slice(0, 8).join('\n').slice(0, 2500)); await b.close();
   }));
