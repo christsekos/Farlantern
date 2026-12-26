@@ -131,6 +131,8 @@ float topAt(vec3 w,vec3 s,float lod){ float m=textureLod(uN3,s/43000.,max(lod-2.
 float dens(Pl p,vec3 q,float h,float lod,bool fine){ float f=(h-p.cb)/(p.ct-p.cb); if(f<0.||f>1.) return 0.; vec3 w=cloudCov(q); if(w.r<.01) return 0.; vec3 s=q+uWind; float tp=topAt(w,s,lod),y=f/tp; if(y>1.) return 0.;
  float prof=smoothstep(0.,.03,f)*sqrt(1.-y)*mix(1.12,1.,y); float n=textureLod(uN3,s/7600.,lod).r; float d=sat((n*prof-(1.-w.r)*.9)/.42); if(d<=0.) return 0.;
  if(fine){ vec3 k=textureLod(uN3,s/1350.+vec3(0,uTime*.0006,0),lod).gga; float e=mix(k.x,1.-k.x,sat(f*7.))*.5+.16*k.z; if(lod<.4) e=sat(e+.3*(textureLod(uN3,s/310.-vec3(uTime*.0013,0,0),0.).g-.5)); d=sat((d-e*(1.-d*.7))/(1.-e)); d*=.55+.9*y; } return d*mix(.55,1.,w.r); }
+// Sharp (Catmull-Rom) read of last frame's clouds.
+vec4 hist(vec2 u){ vec2 p=u*uCR-.5,f=fract(p),b=floor(p)+.5; vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2; vec2 a=(b-1.)/uCR,m=(b+w2/w)/uCR,z=(b+2.)/uCR; vec4 r=textureLod(uHist,m,0.)*w.x*w.y+textureLod(uHist,vec2(m.x,a.y),0.)*w.x*w0.y+textureLod(uHist,vec2(a.x,m.y),0.)*w0.x*w.y+textureLod(uHist,vec2(z.x,m.y),0.)*w3.x*w.y+textureLod(uHist,vec2(m.x,z.y),0.)*w.x*w3.y; r/=w.x*w.y+w.x*w0.y+w0.x*w.y+w3.x*w.y+w.x*w3.y; return vec4(max(r.rgb,0.),sat(r.a)); }
 void main(){ Pl p=getP(uI); vec2 nd=vUV*2.-1.-uJit; vec3 rd=uCZ+nd.x*uCX+nd.y*uCY; float il=1./length(rd); rd*=il; float z=textureLod(uDepth,vUV,0.).r; float tS=z>0.?uNear/z/il:1e12; vec3 U=normalize(-p.c); float mu=dot(U,rd);
  if(uSeaOn>.5){ float w=hitSea(p,mu,0.); if(w>0.) tS=min(tS,w); }
  float a0,a1,b0,b1; vec4 c=vec4(0,0,0,1); float dm=1e7,cs=dot(rd,uSun),s0=dot(U,uSun); vec3 S=vec3(0); float T=1.,wd=0.,wt=0.; bool hb=shell(p,mu,p.cb,b0,b1),ht=shell(p,mu,p.ct,a0,a1);
@@ -142,10 +144,10 @@ void main(){ Pl p=getP(uI); vec2 nd=vUV*2.-1.-uJit; vec3 rd=uCZ+nd.x*uCX+nd.y*uC
    vec3 ph=vec3(mix(phM(cs,.82)*1.3,.0795775*.91/pow(1.09+.6*cs,1.5),.4),.62*mix(phM(cs,.45),.0795775,.35),.0322);
    // At night the brightest neighbour lights the deck instead of the sun.
    bool moon=uShine.w>0.&&s0<-.16&&p.h0<p.ct*3.; vec3 K=moon?uShine.xyz:uSun,Kc=moon?NIGHTC*1.1*smoothstep(-.16,-.24,s0)/uSunCol:vec3(p.h0<p.ct*3.?smoothstep(-.16,-.1,s0):1.),fi3=dot(uShineC,vec3(.3333))*uShine.w*vec3(.018,.03,.055)*smoothstep(0.,-.2,s0)/uSunCol; if(moon){ float c2=dot(rd,K); ph.x=mix(phM(c2,.82)*.8,.08,.55); ph.y=.05; }
-   float un=L/float(N),fi=inside?40.:clamp(un*.3,45.,420.),co=max(un*1.35,fi),t=t0,tf=-1.; bool wasOut=true;
-   for(int i=0;i<N;i++){ bool far=wasOut&&t>tf; float gr=clamp(t*.085,90.,2600.),dt=far?(inside?gr:co):(inside?clamp(gr*.3,40.,260.):fi); if(t>t1||T<.012) break; float x=min(t+dt*j,t1),h=hAt(p,mu,x); vec3 q=rd*x-p.c; float lod=clamp(log2(t/22000.),0.,4.); float d=dens(p,q,h,lod,true); if(inside&&t<3500.) d*=mix(.04+1.2*smoothstep(.42,.62,textureLod(uN3,(q+uWind)/640.-vec3(0,uTime*.002,0),0.).g*.65+.35*textureLod(uN3,(q+uWind)/170.,0.).g),1.,t/3500.);
-    if(d>.003){ if(far&&dt>fi*1.3){ wasOut=false; tf=x; t=max(t-dt*(1.-j),t0); continue; } wasOut=false; float r=p.R+h,ms=(p.r0*s0+x*cs)/r; float od=0.,ls=130.+t*.0012; vec3 qs=q-K*ls*(.75*ign(gl_FragCoord.yx+vec2(float(i)*7.3,17.))); for(int k=0;k<uLSteps;k++){ qs+=K*ls; float hh=length(qs)-p.R; od+=dens(p,qs,hh,lod+.5,k<2)*ls; ls*=1.95; }
-     float sg=.021; od*=sg; float f=sat((h-p.cb)/3600.); vec3 Ts=sunT(p,h,moon?dot(q,K)/r:ms)*Kc; vec3 be=exp(-od*vec3(1.,.3,.075)); float pw=mix(1.,1.-exp(-d*3.4-.22),.6*smoothstep(.9,-.3,cs));
+   float un=L/float(N),fi=inside?40.:clamp(un*.3,45.,420.),co=max(un*1.35,fi),t=t0,tf=-1.,od=0.; int nl=0; bool wasOut=true;
+   for(int i=0;i<N;i++){ bool far=wasOut&&t>tf; float gr=clamp(t*.085,90.,2600.),dt=far?(inside?gr:co):(inside?clamp(gr*.3,40.,260.)*(2.2-1.2*T):fi); if(t>t1||T<.012) break; float x=min(t+dt*j,t1),h=hAt(p,mu,x); vec3 q=rd*x-p.c; float lod=clamp(log2(t/22000.),0.,4.); float d=dens(p,q,h,lod,true); if(inside&&t<3500.) d*=mix(.04+1.2*smoothstep(.42,.62,textureLod(uN3,(q+uWind)/640.-vec3(0,uTime*.002,0),0.).g*.65+.35*textureLod(uN3,(q+uWind)/170.,0.).g),1.,t/3500.);
+    if(d>.003){ if(far&&dt>fi*1.3){ wasOut=false; tf=x; t=max(t-dt*(1.-j),t0); continue; } wasOut=false; float r=p.R+h,ms=(p.r0*s0+x*cs)/r; if(!inside||(nl++&1)==0){ od=0.; float ls=130.+t*.0012; vec3 qs=q-K*ls*(.75*ign(gl_FragCoord.yx+vec2(float(i)*7.3,17.))); for(int k=0;k<uLSteps;k++){ qs+=K*ls; float hh=length(qs)-p.R; od+=dens(p,qs,hh,lod+.5,k<2)*ls; if(od>330.) break; ls*=1.95; } od*=.021; }
+     float sg=.021; float f=sat((h-p.cb)/3600.); vec3 Ts=sunT(p,h,moon?dot(q,K)/r:ms)*Kc; vec3 be=exp(-od*vec3(1.,.3,.075)); float pw=mix(1.,1.-exp(-d*3.4-.22),.6*smoothstep(.9,-.3,cs));
      vec3 E=skyE(p,h,ms); E=mix(E,vec3(lum(E)),.2+.45*sat(od*.07)); vec3 Li=Ts*2.35*(dot(be.xy,ph.xy)*pw+be.z*ph.z)+E*(.075+.17*f)+msL(p,h,ms)*.45+fi3*(.35+f); Li=Li*p.cc+p.glow*p.gH*16.*exp(-f*6.)*(.35+.65*pw)/uSunCol; float e=d*sg*dt,st=exp(-e); S+=T*Li*(1.-st); wd+=x*T*(1.-st); wt+=T*(1.-st); T*=st; }
     else if(t>tf) wasOut=true;
     t+=dt; }
@@ -154,8 +156,9 @@ void main(){ Pl p=getP(uI); vec2 nd=vUV*2.-1.-uJit; vec3 rd=uCZ+nd.x*uCX+nd.y*uC
  if(T<1.){ float mt; vec3 A=vec3(0),Ta=vec3(1); float x0,x1; if(shell(p,mu,p.H,x0,x1)){ float e=min(x1,dm); for(int k=0;k<6;k++){ float s=(float(k)+.5)/6.; float tt=x0+(e-x0)*(p.h0<p.H?s*s:s),dt=(e-x0)*(p.h0<p.H?2.*s:1.)/6.; float h=hAt(p,mu,tt); vec3 sR,ex,sM; media(p,h,sR,sM,ex); float ms=(p.r0*s0+tt*cs)/(p.R+h); vec3 Ts=sunT(p,h,ms),st=exp(-ex*dt); A+=Ta*((sR*phR(cs)+sM*phA(p,cs))*Ts+(sR+sM)*msL(p,h,ms)+p.glow*exp(-max(h,0.)/p.gH)/uSunCol)*(1.-st)/max(ex,1e-9); Ta*=st; } }
    S=S*Ta+A*uSunCol*(1.-T); c=vec4(S,T); }
  // temporal accumulation
- vec3 rel=rd*min(dm,5e6)+uCamD; vec4 pc=uPVP*vec4(rel,1); vec2 pu=pc.xy/pc.w*.5+.5; vec4 h=c; float a=1.;
- if(uReset<.5&&pc.w>0.&&all(greaterThan(pu,vec2(.002)))&&all(lessThan(pu,vec2(.998)))){ h=textureLod(uHist,pu,0.); float hz=textureLod(uHistD,pu,0.).g; a=.075; if(abs(log2(max(hz,1.)/max(tS,1.)))>.9&&min(hz,tS)<60000.) a=.5; float mv=length((pu-vUV)*uCR); a=mix(a,.22,sat(mv/24.)); a=max(a,sat(abs(h.a-c.a)-.55)*.3); }
+ // The look-up follows the unshaken pixel centre, so a still camera reads back exactly the texel it wrote and nothing softens.
+ vec2 n0=vUV*2.-1.; vec3 rel=normalize(uCZ+n0.x*uCX+n0.y*uCY)*min(dm,5e6)+uCamD; vec4 pc=uPVP*vec4(rel,1); vec2 pu=pc.xy/pc.w*.5+.5; vec4 h=c; float a=1.;
+ if(uReset<.5&&pc.w>0.&&all(greaterThan(pu,vec2(.002)))&&all(lessThan(pu,vec2(.998)))){ h=hist(pu); float hz=textureLod(uHistD,pu,0.).g; a=.075; if(abs(log2(max(hz,1.)/max(tS,1.)))>.9&&min(hz,tS)<60000.) a=.5; float mv=length((pu-vUV)*uCR); a=mix(a,.22,sat(mv/24.)); a=max(a,sat(abs(h.a-c.a)-.55)*.3); }
  if(!(dot(abs(c),vec4(1))<1e5)) c=vec4(0,0,0,1); if(!(dot(abs(h),vec4(1))<1e5)) h=c; o=mix(h,c,a); oD=vec4(dm,min(tS,1e9),0,1); }`;
 
 /* ---------- terrain ---------- */
