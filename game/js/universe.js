@@ -71,6 +71,7 @@ const EXTRA = { verdant: ['shrub', 'log', 'reeds', 'umbel', 'flower', 'sward'], 
 function leafKinds(w, r) {
   const K = Array.from({ length: 16 }, () => [6, 0, 0, 0]), L = { bloom: [0, 1, 3], umbrella: [7, 0, 1], spire: [4], frond: [6] };
   for (const e of w.extra) if (e.kind === 'shrub') K[e.slot] = [r.pick([0, 1]), 0.35, 0, 0];
+  if (w.kind === 'archipelago' || w.kind === 'dune') K[6][0] = K[7][0] = 8; // bedded rock
   for (const f of w.flora) K[f.slot] = [r.pick(L[f.kind] || [6]), f.kind === 'bloom' || f.kind === 'umbrella' ? r.range(0.4, 0.9) : 0, f.type === 'tree' ? (f.kind === 'spire' ? 0.35 : 1) : 0, 0];
   return K;
 }
@@ -150,7 +151,7 @@ function makeSystemLite(seed) { const s = makeSystem(seed); return { seed, name:
 export function scatterRules(w) {
   const big = [], small = [], B = w.kind, tree = w.flora.filter(f => f.type === 'tree'), plant = w.flora.filter(f => f.type === 'plant');
   const lush = { verdant: 1, archipelago: 0.9, lumen: 0.8, dune: 0.05, glacial: 0.7, ember: 0.12 }[B] || 0;
-  const S = { bloom: [5, 17], umbrella: [6, 18], spire: [5, 24], frond: [5, 13], cap: [5, 17], coil: [4, 11], coral: [3, 8], column: [3, 8], bubble: [4, 10], shard: B === 'glacial' ? [3, 16] : [3, 9] };
+  const S = { bloom: [5, 17], umbrella: [6, 18], spire: [5, 24], frond: [5, 13], cap: [5, 17], coil: [4, 11], coral: [3, 8], column: [3, 8], bubble: [4, 10], shard: B === 'glacial' ? [3, 16] : [4, 17] };
   const lone = w.dry || B === 'ember' || B === 'glacial';
   tree.forEach((f, i) => big.push({ slot: f.slot, dens: (i ? 0.26 : 0.6) * lush * (w.dry ? 2.2 : 1), forest: lone ? 0 : 0.985, mo0: 0, mo1: 1.3, h0: f.kind === 'frond' ? 1 : 4, h1: w.T.treeLine, slope: 0.75, s0: S[f.kind][0], s1: S[f.kind][1], sink: 0.02, age: 1, zone: 230, zo: i * 17 + 23 }));
   // zone: size of the drifts in metres, z0..z1 where they fade in, zmin how much grows between them; open: keeps out of the forest; wet: may stand in shallow water
@@ -158,7 +159,7 @@ export function scatterRules(w) {
   if (B === 'archipelago') big.push({ ...any, slot: 6, dens: 0.006, wet: 1, h0: -9, h1: 9, slope: 1.2, s0: 9, s1: 40, sink: 0.05, zone: 700, zo: 5, z0: 0.05, zmin: 0.05 });
   else big.push({ ...any, slot: 6, dens: B === 'barren' ? 0.07 : B === 'dune' ? 0.034 : 0.024, wet: 1, slope: B === 'dune' ? 0.6 : 1.6, s0: B === 'dune' ? 3.5 : 0.8, s1: B === 'barren' ? 8 : B === 'dune' ? 30 : 6.5, sink: B === 'dune' ? 0.02 : 0.12, zone: B === 'dune' ? 520 : 320, zo: 5, z0: B === 'dune' ? 0.02 : -0.12, zmin: B === 'dune' ? 0.02 : 0.06 });
   if (B === 'barren') big.push({ ...any, slot: 0, dens: 0.012, slope: 1.2, s0: 2, s1: 24, sink: 0.1, zone: 1400, zo: 9, z0: 0.08, zmin: 0.02 });
-  if (B === 'glacial') big.push({ ...any, slot: 2, dens: 0.42, open: 1, h0: 2, slope: 0.42, s0: 2.6, s1: 13, sink: 0.035, zone: 800, zo: 9, z0: -0.12, zmin: 0, row: 120, dir: rng(hash(w.seed, 71)).dir() });
+  if (B === 'glacial') big.push({ ...any, slot: 2, dens: 0.42, open: 1, h0: 2, slope: 0.42, s0: 2.6, s1: 17, sink: 0.035, zone: 800, zo: 9, z0: -0.12, zmin: 0, row: 120, dir: rng(hash(w.seed, 71)).dir() });
   const X = k => (w.extra.find(e => e.kind === k) || {}).slot, own = k => plant.some(p => p.kind === k);
   if (X('reeds')) small.push({ ...damp, slot: X('reeds'), dens: 0.95, forest: 0, h0: -0.75, h1: 1.9, wet: 1, slope: 0.3, s0: 0.9, s1: 2.3, sink: 0.02, zone: 55, zo: 3, z0: 0, zmin: 0 });
   if (X('log')) small.push({ ...damp, slot: X('log'), dens: lone ? 0.0012 : 0.011, forest: lone ? 0 : 0.96, h0: 0.8, slope: 0.3, s0: 2.6, s1: 9, sink: 0.004 });
@@ -167,7 +168,7 @@ export function scatterRules(w) {
   if (X('shrub')) small.push({ ...damp, slot: X('shrub'), dens: lone ? 0.02 : 0.11, forest: lone ? 0 : 0.8, slope: 0.9, s0: 0.7, s1: 2.6, sink: 0.03, zone: 30, zo: 31, z0: -0.05, zmin: 0.1 });
   if (X('sward')) small.push({ ...damp, slot: X('sward'), dens: 0.42, forest: 0, open: 0.75, slope: 0.6, s0: 0.9, s1: 2.3, sink: 0.01, zone: 70, zo: 51, z0: -0.2, zmin: 0.15 });
   plant.forEach((f, i) => small.push({ ...damp, slot: f.slot, dens: [0.3, 0.2, 0.16][i] * (w.dry ? 0.2 : lone ? 0.25 : 1), forest: lone ? 0 : f.kind === 'fern' || f.kind === 'pad' ? 0.93 : 0.3, slope: 0.8, s0: 0.35, s1: f.kind === 'flower' ? 0.9 : 1.35, sink: 0.03, zone: 26, zo: 41 + i * 7, z0: -0.1, zmin: 0.06 }));
-  small.push({ ...any, slot: 7, dens: 0.055, wet: 1, slope: 1.8, s0: 0.12, s1: B === 'archipelago' || B === 'dune' ? 2.6 : 0.9, sink: 0.22, zone: 38, zo: 61, zmin: 0.25 });
+  small.push({ ...any, slot: 7, dens: B === 'ember' ? 0.13 : 0.055, wet: 1, slope: 1.8, s0: 0.12, s1: B === 'archipelago' || B === 'dune' ? 2.6 : B === 'ember' ? 1.5 : 0.9, sink: 0.22, zone: 38, zo: 61, zmin: 0.25 });
   small.push({ slot: 8, dens: 0.0035, forest: 0, mo0: -1, mo1: 2, h0: 2, h1: 1e5, slope: 1.2, s0: 0.8, s1: 1.9, sink: 0.06 });
   return { big, small };
 }
