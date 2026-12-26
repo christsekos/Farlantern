@@ -48,7 +48,7 @@ export class Player {
   rest() {
     this.air = 0; this.coyote = 0; this.want = 0; this.armed = false; this.lock = 0; this.jetT = 0; this.wet = false; this.n = this.up; this.gAlt = 0;
     this.a = { ph: 0, feet: null, air: 0, swim: 0, jet: 0, ride: 0, run: 0, lean: 0, side: 0, yo: 0, vz: 0, dip: 0, dipV: 0, hip: 0, yaw: 0, look: [0, 0], turn: 0, stroke: 0, move: 0, scarf: 0 };
-    this.c = { d: 4.6, lag: [0, 0, 0], yo: 0, k: this.third ? 1 : 0, lift: 0, fov: 1.05 }; this.near = []; this.nearT = 0;
+    this.c = { d: 4.6, lag: [0, 0, 0], yo: 0, k: this.third ? 1 : 0, lift: 0, fov: 1.05, big: 0, hop: [0, 0, 0] }; this.near = []; this.nearT = 0;
   }
   place(b, d, f) {
     if (!b) return; const w = this.world; d = finite(d) && len(d) > 1e-6 ? norm(d) : [0, 1, 0]; this.body = b; this.up = d; this.f = level(f, d); this.head = this.f; this.pitch = -0.1; this.vel = [0, 0, 0]; this.speed = 0; this.riding = null; this.hot = 0; this.rest();
@@ -56,12 +56,14 @@ export class Player {
     this.pos = w.at(b, d, h); this.gAlt = h; this.n = lidNormal(w, b, d); this.aim();
   }
   aim() { this.view = norm(add(mul(this.head, Math.cos(this.pitch)), mul(this.up, Math.sin(this.pitch)))); }
-  mount(a) { if (!a) return; this.riding = a; this.mode = 'ride'; this.grounded = false; this.sliding = false; this.vel = [0, 0, 0]; if (finite(a.f)) this.head = level(a.f, this.up, this.head); this.sit(); }
+  mount(a) { if (!a) return; const old = this.pos; this.riding = a; this.mode = 'ride'; this.grounded = false; this.sliding = false; this.vel = [0, 0, 0]; if (finite(a.f)) this.head = level(a.f, this.up, this.head); this.sit(); this.hopped(old); }
+  hopped(old) { const v = add(this.c.hop, sub(old, this.pos)); this.c.hop = finite(v) && len(v) < 30 ? v : [0, 0, 0]; } // the camera glides after a change of seat
   dismount() {
     const a = this.riding; this.riding = null; if (!a || !this.body) { this.mode = 'air'; return; }
     const w = this.world, b = this.body, base = finite(a.pos) ? a.pos : this.pos, u = w.dir(b, base), r = norm(cross(level(a.f, u, this.f), u)), wide = 0.9 + 0.35 * (a.sp?.def?.height || 1.5) * (a.scale || 1); let best = null, bs = -1e9;
     for (const s of [-1, 1]) { const p = mad(base, r, s * wide), d = w.dir(b, p), h = footing(w, b, d), q = -Math.abs(h - altitude(b, base)); if (q > bs) { bs = q; best = [d, h]; } }
-    const [d, h] = best, from = altitude(b, this.pos); this.up = d; this.f = this.head = level(this.head, d, this.f); const high = from > Math.max(h, 0) + 3, sp = num(a.speed); this.vel = high && finite(a.f) ? mul(level(a.f, d, this.f), sp) : [0, 0, 0]; this.pos = w.at(b, d, high ? from : Math.max(h, Math.min(from, Math.max(h, b.sea === 1 ? MOVE.float : h) + 1.2))); // from a flying animal you drop, and can use the jetpack this.mode = 'air'; this.grounded = false; this.air = 0; this.lock = 0; this.gAlt = h; this.a.feet = null; this.aim();
+    const [d, h] = best, from = altitude(b, this.pos), old = this.pos; this.up = d; this.f = this.head = level(this.head, d, this.f); const high = from > Math.max(h, 0) + 3, sp = num(a.speed); this.vel = high && finite(a.f) ? mul(level(a.f, d, this.f), sp) : [0, 0, 0]; this.pos = w.at(b, d, high ? from : Math.max(h, Math.min(from, Math.max(h, b.sea === 1 ? MOVE.float : h) + 1.2))); // from a flying animal you drop, and can use the jetpack
+    this.mode = 'air'; this.grounded = false; this.air = 0; this.lock = 0; this.gAlt = h; this.a.feet = null; this.aim(); this.hopped(old);
   }
   // Follow the animal's back.
   sit() {
@@ -159,7 +161,7 @@ export class Player {
     if (ride) { const M = this.riding, m = M && M.pose && M.rt && finite(M.up) && M.sp?.def?.ride ? M.pose.R[M.pose.id(M.sp.def.ride.bone)] : null; let u = m ? add(add(mul(M.rt, m[3]), mul(M.up, m[4])), mul(M.f, -m[5])) : M && finite(M.up) ? M.up : up; u = finite(u) ? norm(mix3(up, u, 0.65 * ss(-0.2, 0.5, dot(u, up)))) : up; a.seat = a.seat ? norm(mix3(a.seat, u, k(9))) : u; if (!finite(a.seat) || dot(a.seat, up) < 0.2) a.seat = up; } else a.seat = null;
     // stride: length and ground contact follow speed
     const stride = sp < 1.5 ? mix(0.9, 1.45, sp / 1.5) : sp < 4.5 ? mix(1.45, 2.75, (sp - 1.5) / 3) : mix(2.75, 4.2, sat((sp - 4.5) / 4.5)), duty = sp < 1.5 ? 0.62 : sp < 4.5 ? mix(0.62, 0.35, (sp - 1.5) / 3) : mix(0.35, 0.235, sat((sp - 4.5) / 4.5)), going = on && sp > 0.35 && !this.sliding, tr = duty * stride; if (going) a.ph = (a.ph + sp * dt / stride) % 1; a.duty = duty;
-    const T = this.t, tau = TAU, dirH = sp > 0.05 ? mul(hv, 1 / sp) : F.f, home = s => mad(this.pos, F.r, s * 0.115), onG = p => { const d = w.dir(b, p); return w.at(b, d, clamp(footing(w, b, d), altitude(b, this.pos) - 0.75, altitude(b, this.pos) + 0.7)); };
+    const T = this.t, tau = TAU, dirH = sp > 0.05 ? mul(hv, 1 / sp) : F.f, home = s => mad(this.pos, F.r, s * 0.115), onG0 = p => { const d = w.dir(b, p); return w.at(b, d, clamp(footing(w, b, d), altitude(b, this.pos) - 0.75, 1e9)); }, onG = p => { const q = onG0(p); return altitude(b, q) > altitude(b, this.pos) + 0.7 ? onG0(mix3(this.pos, p, 0.35)) : q; }; // a foot never lands inside a wall
     if (!a.feet) a.feet = [-1, 1].map(s => { const p = onG(home(s)); return { s, p, cur: p, from: p, sw: 0 }; });
     if (!on) for (const q of a.feet) { q.p = q.cur = q.from = home(q.s); q.sw = 0; q.fly = true; }
     else for (const [j, q] of a.feet.entries()) {
@@ -207,7 +209,8 @@ export class Player {
   }
   // Frame and foot point the mesh is drawn with. Swimming tips the whole body forward about the chest.
   stand() {
-    const up = this.up, F = frame(level(this.f, up, this.head), up), t = this.a.tilt || 0; let p = mad(this.pos, up, this.a.yo); if (this.riding) { const u = this.a.seat || up; return { F: frame(F.f, u), p: mad(mad(this.pos, up, 0.86), u, -0.86) }; } // the hips stay on the saddle while the body leans with it if (t < 0.01) return { F, p };
+    const up = this.up, F = frame(level(this.f, up, this.head), up), t = this.a.tilt || 0; let p = mad(this.pos, up, this.a.yo); if (this.riding) { const u = this.a.seat || up; return { F: frame(F.f, u), p: mad(mad(this.pos, up, 0.86), u, -0.86) }; } // the hips stay on the saddle while the body leans with it
+    if (t < 0.01) return { F, p };
     const H = { r: F.r, u: rotAxis(F.u, F.r, -t), f: rotAxis(F.f, F.r, -t) }, c = mad(p, F.u, 1.2 + 0.03 * Math.sin(this.t * 1.7)); return { F: H, p: mad(mad(c, H.u, -1.2), F.u, 0.06 * sat(t)) };
   }
   // A point given in the mesh's own rest coordinates, riding on a bone, in the world.
@@ -226,19 +229,19 @@ export class Player {
 
   // ---------- the camera ----------
   camera(cam, dt) {
-    if (!cam || !this.body) return; dt = frameTime(dt); const w = this.world, b = this.body, c = this.c, a = this.a; if (this.riding) this.sit(); const up = this.up, big = this.riding ? (this.riding.sp?.def?.height || 1.6) * (this.riding.scale || 1) : 0; this.aim();
+    if (!cam || !this.body) return; dt = frameTime(dt); const w = this.world, b = this.body, c = this.c, a = this.a; if (this.riding) this.sit(); const up = this.up, size = this.riding ? (this.riding.sp?.def?.height || 1.6) * (this.riding.scale || 1) : 0, big = c.big = Math.abs(c.big - size) < 0.01 ? size : mix(c.big, size, damp(2.6, dt)); this.aim();
     c.k = mix(c.k, this.third ? 1 : 0, damp(9, dt)); if (Math.abs(c.k - (this.third ? 1 : 0)) < 0.004) c.k = this.third ? 1 : 0;
     // The pivot trails a little behind the body, as if on a spring.
     const e = Math.exp(-13 * dt), rel = this.vel; c.lag = c.lag.map((v, i) => v * e + rel[i] * (1 - e) / 13); const cap = len(c.lag); if (cap > 1.1) c.lag = mul(c.lag, 1.1 / cap); c.yo = mix(c.yo, a.yo + a.dip * 0.55, damp(20, dt));
     c.fov = mix(c.fov, 1.05 + 0.07 * a.run + 0.1 * a.jet * sat(this.speed / 10), damp(3.5, dt)); const V = this.view, F = frame(V, up), swim = this.a.swim;
     // The rider sits on the animal's back, but the camera takes only the slow part of its bouncing.
-    let at = this.pos; const M = this.riding; if (M && finite(M.pos)) { const r = sub(this.pos, M.pos); c.seat = c.seat && c.on === M && len(sub(c.seat, r)) < 6 ? mix3(c.seat, r, damp(6, dt)) : r; c.on = M; at = add(M.pos, c.seat); } else c.on = null;
+    let at = this.pos; const M = this.riding; if (M && finite(M.pos)) { const r = sub(this.pos, M.pos); c.seat = c.seat && c.on === M && len(sub(c.seat, r)) < 6 ? mix3(c.seat, r, damp(6, dt)) : r; c.on = M; at = add(M.pos, c.seat); } else c.on = null; c.hop = mul(c.hop, Math.exp(-4.5 * dt)); if (len(c.hop) > 1e-3) at = add(at, c.hop);
     const bobA = (1 - c.k) * (this.grounded ? a.move : 0) * (1 - 0.3 * a.run), eye = mad(mad(at, up, mix(HEAD, 1.55, swim) + c.yo + (this.riding ? 0 : -a.hip * 0.6) + bobA * 0.028 * Math.sin((a.ph * 2 + 0.2) * TAU)), this.f, 0.13 * (1 - c.k)), first = mad(eye, F.r, bobA * 0.014 * Math.sin(a.ph * TAU));
     let p = first; if (c.k > 0) {
       let piv = sub(mad(mad(at, up, 1.66 + 0.16 * big + c.yo - 0.25 * swim), F.r, 0.42 * (1 - sat(big / 4))), c.lag), want = 3.9 + 0.7 * a.run + 1.3 * a.jet + 0.6 * swim + big * 1.55, back = norm(mad(mul(V, -1), up, 0.05));
       let free = want; const gap = q => { const d = w.dir(b, q); return altitude(b, q) - lid(w, b, d); }; let g0 = gap(piv); if (g0 < -0.8) { piv = mad(at, up, 1.66 + 0.16 * big + c.yo - 0.25 * swim); g0 = gap(piv); } if (g0 < 0.6) { piv = mad(piv, up, 0.6 - g0); g0 = 0.6; } for (let i = 1; i <= 12; i++) { const s = want * i / 12, g = gap(mad(piv, back, s)); if (g < 0.32) { const t = g0 > 0.32 ? (g0 - 0.32) / Math.max(1e-4, g0 - g) : 0; free = want * (i - 1 + t) / 12; break; } g0 = g; }
       for (const s of this.near) { if (s.h < 20) continue; const q = sub(s.p, piv), fb = mad(back, up, -dot(back, up)), fl2 = len(fb); if (fl2 < 0.2) continue; const x = dot(q, fb) / fl2, off = len(mad(mad(q, up, -dot(q, up)), fb, -x / fl2)); if (x > 0.6 && off < s.r + 0.15) free = Math.min(free, Math.max(1.1, (x - s.r - 0.2) / fl2)); }
-      free = Math.max(free, 0.95); c.d = Math.min(mix(c.d, free, damp(free < c.d ? 22 : 3, dt)), free + 0.6); let q = mad(piv, back, c.d * mix(0.25, 1, c.k)); for (let i = 0; i < 6 && gap(q) < -0.8; i++) { c.d *= 0.72; q = mad(piv, back, c.d * mix(0.25, 1, c.k)); } // never lifted onto a cliff: it comes closer instead
+      free = Math.max(free, 0.95); c.d = mix(c.d, free, damp(free < c.d - 0.02 && free < want ? 22 : 3, dt)); if (free < want) c.d = Math.min(c.d, free + 0.6); let q = mad(piv, back, c.d * mix(0.25, 1, c.k)); for (let i = 0; i < 6 && gap(q) < -0.8; i++) { c.d *= 0.72; q = mad(piv, back, c.d * mix(0.25, 1, c.k)); } // never lifted onto a cliff: it comes closer instead
       p = mix3(first, q, ss(0, 1, c.k));
     }
     const d = w.dir(b, p), lo = lid(w, b, d) + (c.k > 0.5 ? 0.3 : 0.16), h = altitude(b, p); if (h < lo) p = mad(p, d, lo - h);

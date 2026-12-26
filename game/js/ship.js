@@ -8,7 +8,7 @@ const Props = await import('./props.js').catch(() => ({})), make = n => (Props[n
 export const FLY = {
   hover: 95, thin: 4.3, space: 40e3, // speed near the ground (m/s), seconds of height added to it, and its limit without the pulse drive
   boost: 1.4, strafe: 30, lift: 26, turn: 1.25, hull: 3, margin: 5,
-  pulse: 400e3, ramp: 2.6, ease: 2.6, trip: 46, longHaul: true // longHaul: far worlds are reached at more than `pulse`, so no trip drags on
+  pulse: 400e3, ramp: 2.6, ease: 2.6, trip: 45, longHaul: true // longHaul: far worlds are reached at more than `pulse`, so no trip drags on
 };
 // Points on the hull come with the model; these stand in when it names none.
 const PT = Props.SHIP || {}, FEET = PT.gear && PT.gear.feet ? PT.gear.feet.map(p => [p[0], p[2]]) : [[0, -3.4], [-1.53, 1.8], [1.53, 1.8]], EYE = PT.eye ? [PT.eye[0], PT.eye[1], PT.eye[2] - 0.15] : [0, 1.16, -2.3], LAMP = PT.lamps && PT.lamps[0] || [0, -0.6, -4.2];
@@ -16,9 +16,10 @@ const bottom = m => { const v = new Float32Array(m.vtx); let y = 0; for (let i =
 const spin = (f, k, a) => (Math.abs(a) > 1e-12 ? frameRot(f, k, a) : f);
 
 // Part of the way from frame a to frame b by real rotations, so even an upside-down start turns over smoothly.
-const ease = (a, b, k) => {
-  let ax = cross(a.f, b.f), s = len(ax); const c = dot(a.f, b.f); if (s > 1e-9) ax = mul(ax, 1 / s); else ax = a.u; const n = c < 0 || s > 1e-9 ? frameRot(a, ax, Math.atan2(s, c) * k) : a, u = mad(b.u, n.f, -dot(b.u, n.f)); if (len(u) < 1e-4) return orth(n);
-  return orth(frameRot(n, n.f, Math.atan2(dot(cross(n.u, u), n.f), dot(n.u, u)) * k));
+// `most` caps each of the two turns, in radians.
+const ease = (a, b, k, most = 9) => {
+  let ax = cross(a.f, b.f), s = len(ax); const c = dot(a.f, b.f); if (s > 1e-9) ax = mul(ax, 1 / s); else ax = a.u; const n = c < 0 || s > 1e-9 ? frameRot(a, ax, Math.min(Math.atan2(s, c) * k, most)) : a, u = mad(b.u, n.f, -dot(b.u, n.f)); if (len(u) < 1e-4) return orth(n);
+  return orth(frameRot(n, n.f, clamp(Math.atan2(dot(cross(n.u, u), n.f), dot(n.u, u)) * k, -most, most)));
 };
 
 export class Ship {
@@ -28,10 +29,10 @@ export class Ship {
     this.pos = [0, 0, 0]; this.vel = [0, 0, 0]; this.fr = frame([0, 0, -1], [0, 1, 0]); this.body = null; this.landed = false; this.landing = null; this.speed = 0; this.alt = 0; this.throttle = 0; this.boost = 0; this.pulse = 0; this.canPulse = false; this.heat = 0; this.shake = 0; this.cockpit = false; this.events = [];
     this.gear = 0; this.target = null; this.eta = 0; this.afloat = false; this.landFail = ''; this.t = 0; this.rest0();
   }
-  rest0() { this.nav = orth(this.fr); this.seen = this.fr; this.bank = 0; this.q = [0, 0]; this.w = [0, 0]; this.wr = 0; this.eased = 0; this.free = 0; this.cap = FLY.hover; this.vmax = FLY.pulse; this.rising = 0; this.ready = false; this.hum = 0; this.scr = 0; this.cancel = 0; this.pulsing = false; this.hold = false; this.c = { f: this.nav, bank: 0, d: 13, fov: 1.05, oy: 0, op: 0, orbit: this.landed ? 1 : 0, lift: 0, slip: [0, 0, 0], near: 1, fresh: true }; this.cush = 0; this.side = [0, 0, 0]; this.over = 0; }
+  rest0() { this.nav = orth(this.fr); this.seen = this.fr; this.bank = 0; this.q = [0, 0]; this.w = [0, 0]; this.wr = 0; this.eased = 0; this.free = 0; this.cap = FLY.hover; this.vmax = FLY.pulse; this.rising = 0; this.ready = false; this.hum = 0; this.scr = 0; this.cancel = 0; this.pulsing = false; this.hold = false; this.c = { f: this.nav, bank: 0, d: 13, fov: 1.05, oy: 0, op: 0, orbit: this.landed ? 1 : 0, lift: 0, slip: [0, 0, 0], near: 1, fresh: true, go: 0, view: null }; this.cush = 0; this.side = [0, 0, 0]; this.over = 0; }
   place(b, d, f, landed, height = 320) {
     if (!b) return; const w = this.world; d = finite(d) && len(d) > 1e-6 ? norm(d) : [0, 1, 0]; const F = level(f, d); this.body = b; this.vel = [0, 0, 0]; this.speed = this.throttle = this.boost = this.pulse = this.heat = this.shake = 0; this.landing = null; this.landed = !!landed && !b.gas; this.afloat = false; this.fr = frame(F, d);
-    if (this.landed) { const s = this.seat(b, d, F); this.pos = s.p; this.fr = s.fr; this.afloat = s.water; this.gear = s.water ? 0 : 1; this.berth = s; } else { this.pos = w.at(b, d, lid(w, b, d) + (b.gas ? Math.max(height, this.roof(b)) : height)); this.gear = 0; }
+    if (this.landed) { const s = this.seat(b, d, F); this.pos = s.p; this.fr = s.fr; this.afloat = s.water; this.gear = s.water ? 0 : 1; this.berth = s; } else { this.pos = w.at(b, d, lid(w, b, d) + (b.gas ? Math.max(height, this.roof(b) + 60) : height)); this.gear = 0; }
     this.rest0(); this.alt = this.landed ? 0 : altitude(b, this.pos) - lid(w, b, d);
   }
   // How the ship sits at a spot: a plane through its three feet, or level just above water.
@@ -73,7 +74,7 @@ export class Ship {
   // ---------- flight ----------
   update(dt, input) {
     this.events.length = 0; if (this.early) { this.early = false; this.events.push('takeoff'); } dt = frameTime(dt); const w = this.world, i = clean(input); if (!w || !w.sys) return; if (!finite(this.pos)) this.pos = [0, 0, 0]; if (!finite(this.vel)) this.vel = [0, 0, 0];
-    if (this.fr !== this.seen && this.fr && finite(this.fr.f)) { this.nav = orth(this.fr); this.bank = 0; this.c.f = this.nav; } // someone turned the ship by hand
+    if (this.fr !== this.seen && this.fr && finite(this.fr.f)) { this.nav = orth(this.fr); this.bank = 0; this.c.f = this.nav; this.c.view = null; } // someone turned the ship by hand
     const b = this.body = w.nearest(this.pos); if (!b || (!b.gas && !b.terrain)) return; this.t += dt; this.scr = Math.max(0, this.scr - dt);
     if (this.landed) { this.sitting(dt, i, b); if (this.early) { this.early = false; this.events.push('takeoff'); } if (this.landed) return; }
     // Mouse movement is stored and spent at a smooth rate, so no part of a turn is lost and none of it jerks.
@@ -90,7 +91,7 @@ export class Ship {
   show() { this.fr = this.seen = Math.abs(this.bank) > 1e-5 ? frameRot(this.nav, this.nav.f, this.bank) : this.nav; this.speed = len(this.vel); }
   sitting(dt, i, b) {
     const s = this.berth && this.berth.b === b ? this.berth : (this.berth = this.seat(b, this.world.dir(b, this.pos), this.nav.f)); this.c.oy += i.look[0]; this.c.op = clamp(this.c.op + i.look[1], -1.2, 0.35); if (this.afloat) this.hum += dt; const goal = this.afloat ? mad(s.p, s.d, 0.09 * Math.sin(this.hum * 1.1)) : s.p;
-    this.pos = mix3(this.pos, goal, damp(9, dt)); if (len(sub(this.pos, goal)) < 1e-4) this.pos = goal; this.vel = [0, 0, 0]; this.nav = ease(this.nav, s.fr, damp(7, dt)); this.bank = mix(this.bank, 0, damp(7, dt)); this.gear = clamp(this.gear + (this.afloat ? -dt : dt) / 1.3, 0, 1); this.alt = 0; this.throttle = 0; this.boost = mix(this.boost, 0, damp(5, dt)); this.pulse = 0; this.canPulse = false; this.heat = mix(this.heat, 0, damp(1, dt)); this.shake = mix(this.shake, 0, damp(6, dt)); this.show(); this.speed = 0;
+    this.pos = mix3(this.pos, goal, damp(9, dt)); if (len(sub(this.pos, goal)) < 1e-4) this.pos = goal; this.vel = [0, 0, 0]; this.nav = ease(this.nav, s.fr, damp(7, dt), 2.4 * dt); this.bank = mix(this.bank, 0, damp(7, dt)); this.gear = clamp(this.gear + (this.afloat ? -dt : dt) / 1.3, 0, 1); this.alt = 0; this.throttle = 0; this.boost = mix(this.boost, 0, damp(5, dt)); this.pulse = 0; this.canPulse = false; this.heat = mix(this.heat, 0, damp(1, dt)); this.shake = mix(this.shake, 0, damp(6, dt)); this.show(); this.speed = 0;
     const go = i.move[1] > 0.5 || i.up > 0.5; if (!go) this.ready = true; else if (this.ready) this.takeoff();
   }
   slice(h, i) {
@@ -107,9 +108,9 @@ export class Ship {
     // ---- turning
     const pt = this.pulse, most = F.turn * mix(1, 0.62, sat(sp / 30000)) * mix(1, 0.4, pt); for (const k of [0, 1]) { const to = L ? 0 : clamp(this.q[k] * 4, -most, most); this.w[k] = mix(this.w[k], to, damp(16, h)); const a = this.w[k] * h; this.q[k] = L ? this.q[k] * Math.exp(-6 * h) : this.q[k] - a; }
     N = spin(N, N.u, -this.w[0] * h - (L ? 0 : i.move[0] * 0.12 * h * (1 - pt))); N = spin(N, N.r, this.w[1] * h); this.wr = mix(this.wr, L ? 0 : i.roll * 1.9, damp(7, h)); N = spin(N, N.f, this.wr * h); if (Math.abs(i.roll) > 0.05) this.free = 1; else this.free = Math.max(0, this.free - h / 0.9);
-    const steepness = Math.sqrt(Math.max(0, 1 - dot(N.f, up) ** 2)); if (air > 0 && steepness > 0.05) { const u = norm(mad(up, N.f, -dot(up, N.f))), a = Math.atan2(dot(cross(N.u, u), N.f), dot(N.u, u)); N = spin(N, N.f, a * damp(2.4 * air * (1 - this.free) * ss(0.05, 0.45, steepness) * (0.5 + 0.5 * ss(4000, 200, clear)), h)); }
+    const steepness = Math.sqrt(Math.max(0, 1 - dot(N.f, up) ** 2)); if (air > 0 && steepness > 0.05) { const u = norm(mad(up, N.f, -dot(up, N.f))), a = Math.atan2(dot(cross(N.u, u), N.f), dot(N.u, u)); N = spin(N, N.f, clamp(a, -0.7, 0.7) * damp(2.4 * air * (1 - this.free) * ss(0.05, 0.45, steepness) * (0.5 + 0.5 * ss(4000, 200, clear)), h)); }
     // the nose lifts by itself when the ground is close
-    const along = dot(v, N.f), near = low && !L ? ss(140 + sp * 1.6, 15 + sp * 0.25, Math.min(clear, ahead)) : 0; if (near > 0 && (this.throttle > 0.02 || sp > 25)) { const want = clamp(need / Math.max(40, along), -0.55, 0.6), s = dot(N.f, up); if (s < want) { const k = (Math.asin(clamp(want, -1, 1)) - Math.asin(clamp(s, -1, 1))) * damp(2.6 * near, h), ax = level(cross(N.f, up), N.f, N.r); N = spin(N, ax, k); this.eased += k; } }
+    const along = dot(v, N.f), near = low && !L ? ss(140 + sp * 1.6, 15 + sp * 0.25, Math.min(clear, ahead)) : 0; if (near > 0 && (this.throttle > 0.02 || sp > 25)) { const want = clamp(need / Math.max(40, along), -0.55, 0.6), s = dot(N.f, up); if (s < want) { const k = Math.min((Math.asin(clamp(want, -1, 1)) - Math.asin(clamp(s, -1, 1))) * damp(2.6 * near, h), 1.6 * h), ax = level(cross(N.f, up), N.f, N.r); N = spin(N, ax, k); this.eased += k; } }
     if (Math.abs(this.q[1]) > 0.02 || L) this.eased = 0; else if (this.eased > 1e-4) { const k = this.eased * damp(0.75 * (1 - near), h); N = spin(N, level(cross(N.f, up), N.f, N.r), -k); this.eased -= k; } // and drops back once it has passed
     this.nav = N; this.bank = mix(this.bank, clamp(this.w[0] * 0.72 + (L ? 0 : i.move[0] * 0.3), -0.95, 0.95) * (1 - 0.5 * pt), damp(4.2, h));
 
@@ -138,7 +139,7 @@ export class Ship {
   // ---- landing: glide over the spot, come down along a soft curve, settle on the ground's own slope
   approach(h, b, alt, clear, need, up) {
     const L = this.landing, e = sub(L.p, this.pos), z = dot(e, up), eh = mad(e, up, -z), far = len(eh), dir = far > 1e-6 ? mul(eh, 1 / far) : [0, 0, 0]; L.t += h; L.near = far + Math.max(0, -z); const over = far > 5 ? 7 + Math.min(far * 0.45, 260) : 7 * ss(0.4, 5, far), gz = z + over; let vz = clamp(gz * 0.95, -190, 70); vz = Math.max(vz, -0.75 - 0.7 * Math.max(0, -z)); if (far < 1.2) vz = Math.min(vz, -0.55); if (far > 9 && vz < need * 0.9) vz = Math.min(need * 0.9, 90); const vh = Math.min(far * 0.95, 210);
-    const u = norm(mix3(up, L.n, ss(9, 0.5, -z) * ss(6, 1, far))), Fw = level(L.fr.f, u, this.nav.f), t = frame(Fw, u); this.nav = ease(this.nav, t, damp(mix(1.3, 3.2, ss(20, 2, L.near)), h)); this.throttle = mix(this.throttle, 0, damp(3, h)); return mad(mul(dir, vh), up, vz);
+    const u = norm(mix3(up, L.n, ss(9, 0.5, -z) * ss(6, 1, far))), Fw = level(L.fr.f, u, this.nav.f), t = frame(Fw, u); this.nav = ease(this.nav, t, damp(mix(1.3, 3.2, ss(20, 2, L.near)), h), 1.7 * h); this.throttle = mix(this.throttle, 0, damp(3, h)); return mad(mul(dir, vh), up, vz);
   }
   touch(h, b) {
     const L = this.landing, d = this.world.dir(b, L.p), e = sub(this.pos, L.p), z = dot(e, d), far = len(mad(e, d, -z)); const down = z < 0.05 && far < 0.35; if (!down) { if (L.t > 60) this.landing = null; else if (L.t < 45 || len(e) > 1.5) return false; if (!this.landing) return false; } // held up for a minute: give the wheel back
@@ -197,11 +198,12 @@ export class Ship {
   // ---------- camera ----------
   camera(cam, dt) {
     if (!cam || !this.body) return; dt = frameTime(dt); const c = this.c, w = this.world, b = this.body, N = this.nav, up = w.dir(b, this.pos), k = r => damp(r, dt), sit = this.landed || (this.landing && this.landing.near < 14) ? 1 : 0;
-    c.f = ease(c.f, N, k(5.2)); if (!finite(c.f.f) || !finite(c.f.u)) c.f = N; c.bank = mix(c.bank, this.bank, k(2.8)); c.orbit = mix(c.orbit, sit, k(1.6)); if (!this.landed) { c.oy = mix(c.oy - Math.round(c.oy / TAU) * TAU, 0, k(2)); c.op = mix(c.op, 0, k(2)); }
+    c.f = ease(c.f, N, k(5.2), 3 * dt); if (!finite(c.f.f) || !finite(c.f.u)) c.f = N; c.bank = mix(c.bank, this.bank, k(2.8)); c.go = this.landed ? 0 : Math.min(1, c.go + dt / 1.2); if (!this.landed) { c.oy -= Math.round(c.oy / TAU) * TAU; const back = 1.9 * c.go * dt; c.oy -= clamp(c.oy * k(2.4), -back, back); c.op = mix(c.op, 0, k(2 * c.go)); } c.orbit = mix(c.orbit, sit, k(sit ? 1.6 : 1.6 * c.go * (1 - 0.85 * sat(Math.abs(c.oy))))); // after a takeoff the view swings home without a whip
     const fast = sat(this.speed / 260); c.d = mix(c.d, 12.6 + 2.2 * fast * this.throttle + 3.4 * this.boost + 3 * this.pulse - 0.6 * c.orbit, k(2.6)); c.fov = mix(c.fov, 1.05 + 0.05 * fast + 0.15 * this.boost + 0.34 * this.pulse + 0.06 * this.heat, k(3)); const T = this.t, s = this.shake, n = (a, q) => Math.sin(T * a + q) * 0.6 + Math.sin(T * a * 1.73 + q * 2.1) * 0.4;
     if (this.cockpit && !this.landed) { const F = this.fr, a = s * 0.006, f = frame(mad(mad(F.f, F.r, a * n(71, 1)), F.u, a * n(83, 2)), F.u), p = mad(mad(this.at(EYE), F.u, s * 0.02 * n(67, 0)), F.r, s * 0.014 * n(59, 3)); cam.pos = p; cam.f = f; cam.fov = c.fov + 0.12; return; }
     let F = Math.abs(c.bank) > 1e-5 ? frameRot(c.f, c.f.f, c.bank * 0.3) : c.f; // the horizon follows only part of the roll
     if (c.orbit > 0.001) { const base = level(this.landed ? this.fr.f : N.f, up), g = rotAxis(base, up, -c.oy - 0.55 * c.orbit), r = norm(cross(g, up)), O = frame(rotAxis(g, r, c.op - 0.17), up); F = ease(F, O, ss(0, 1, c.orbit)); }
+    F = c.view = c.view && finite(c.view.f) ? ease(c.view, F, 1, 3.2 * dt) : F; // whatever moves the view, it never whips
     const slip = mad(this.vel, N.f, -dot(this.vel, N.f)), sl = len(slip), lagTo = sl > 0.01 ? mul(slip, -Math.min(1.5, sl * 0.02) / sl) : [0, 0, 0]; c.slip = mix3(c.slip, lagTo, k(3));
     let p = add(mad(mad(this.pos, F.f, -c.d), F.u, 3.3 - 0.9 * c.orbit), c.slip); p = mad(mad(p, F.r, s * 0.13 * n(61, 0)), F.u, s * 0.13 * n(73, 1.3));
     if (!b.gas && altitude(b, p) < 14000) { let lift = 0, cut = 1, t0 = 0.55; for (const t of [0.4, 0.55, 0.7, 0.85, 1]) { const q = mix3(this.pos, p, t), g = altitude(b, q) - lid(w, b, w.dir(b, q)), l = (1.4 * t + 0.2 - g) / t; if (l > 6) { cut = t0; break; } lift = Math.max(lift, l); t0 = Math.max(0.55, t); } if (c.fresh) { c.fresh = false; c.near = cut; c.lift = Math.max(0, lift); } c.near = cut < c.near ? mix(c.near, cut, k(24)) : mix(c.near, cut, k(1.6)); p = mix3(this.pos, p, c.near); // a cliff behind brings the camera closer

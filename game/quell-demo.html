@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Farlantern: the Quell and the light</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font:13px/1.5 system-ui,sans-serif;color:#efe9dc}#view{width:100vw;height:100vh;display:block;touch-action:none}
+#bar{position:fixed;left:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 32px)}#bar button{font:inherit;color:inherit;background:rgba(16,20,26,.62);border:1px solid rgba(239,233,220,.22);border-radius:6px;padding:5px 11px;cursor:pointer}
+#bar button:hover,#bar button:focus-visible{background:rgba(48,60,72,.8);outline:none;border-color:rgba(239,233,220,.6)}#bar.off{display:none}#note{position:fixed;left:16px;top:14px;text-shadow:0 1px 4px #000}
+</style></head>
+<body><canvas id="view"></canvas><div id="note">Loading</div><div id="bar"></div>
+<script type="module">
+// Shows every enemy and every move of light in the real renderer, on a scripted stage. Drag to turn, wheel to come closer.
+import { createGL } from './js/gl.js';
+import { Renderer } from './js/renderer.js';
+import { World } from './js/world.js';
+import { QuellLook, LightLook } from './js/quell.js';
+import * as M from './js/math.js';
+const { norm, add, mul, mad, dot, cross, len, sub, flat, frame, rotAxis, clamp, mix, ss, sat, TAU } = M, q = new URLSearchParams(location.search), QD = (window.QD = { M }), $ = id => document.getElementById(id), canvas = $('view'), DEG = TAU / 360;
+
+async function boot() {
+  const g = createGL(canvas); if (!g) throw new Error('This page needs WebGL2 with float textures.'); const R = new Renderer(g, canvas, q.get('q') || 'high'); QD.R = R; await R.init(() => {});
+  const W = new World(R); QD.W = W; W.load(+(q.get('seed') || 1)); const b = W.sys.bodies[+(q.get('body') || 1)], start = W.findStart(b, W.sys.bodies[0], 19); R.pickClouds(b, start.d, start.f); R.fade = 0;
+  const quell = new QuellLook(R), light = new LightLook(R); QD.quell = quell; QD.light = light; const right = norm(cross(start.f, start.d));
+  // Stage coordinates: x right, y above the ground, z ahead of the opening spot.
+  const dirAt = (x, z) => norm(mad(mad(start.d, right, x / b.R), start.f, z / b.R)), at = (x, y, z) => { const d = dirAt(x, z); return W.at(b, d, W.surface(b, d) + y); }, upAt = (x, z) => dirAt(x, z), head = (dx, dz, up) => flat(add(mul(right, dx), mul(start.f, dz)), up);
+  Object.assign(QD, { at, upAt, head, right, start, b });
+  let me = null; try { const { Player } = await import('./js/player.js'); me = new Player(W, R); me.place(b, dirAt(0, 6), start.f); } catch (e) { console.log('no player: ' + e.message); }
+  const cam = (QD.cam = { pos: [0, 0, 0], f: frame([0, 0, 1], [0, 1, 0]), fov: 1.05 }), V = (QD.V = { eye: [0, 2, 0], look: [0, 1, 10], fov: 60, az: 0, zoom: 1 });
+  // An actor walks a path given by p(t) in stage coordinates.
+  const actors = new Map(), actor = (id, kind, t, p, o = {}) => { let a = actors.get(id); if (!a) actors.set(id, (a = { kind, seed: id * 37 + 5, scale: 1, hurt: 0, wind: 0, strike: 0, dissolve: 0, stage: 0 })); const e = 0.02, c = p(t), n = p(t + e); a.pos = at(...c); a.up = upAt(c[0], c[2]); const dx = n[0] - c[0], dz = n[2] - c[2]; a.speed = Math.hypot(dx, dz) / e; a.f = o.face ? head(o.face[0] - c[0], o.face[1] - c[2], a.up) : a.speed > 0.05 ? head(dx, dz, a.up) : a.f || head(0, -1, a.up); if (kind === 'wisp' && !o.face) { const dy = n[1] - c[1]; a.f = norm(add(mul(a.f, a.speed || 1), mul(a.up, dy / e))); } delete o.face; Object.assign(a, o); return a; };
+  const hand = () => at(0, 1.15, 6), cyc = (t, T) => (t % T) / T, attack = (t, T = 3.2) => { const k = cyc(t, T) * T; return { wind: k > 1 && k < 1.9 ? (k - 1) / 0.9 : 0, strike: k >= 1.9 && k < 2.3 ? (k - 1.9) / 0.4 : 0, go: k < 1.9 ? 0 : ss(1.9, 2.25, k) * (1 - ss(2.4, 3.2, k)) }; };
+  const circle = (r, sp, a0, y = 0, cz = 14) => t => [Math.sin(a0 + t * sp) * r, y, cz + Math.cos(a0 + t * sp) * r];
+  const S = (QD.scenes = {
+    pack: t => [0, 1, 2, 3, 4].map(i => actor(i + 1, 'shade', t, u => { const z = 34 - 8.5 * u + i * 1.9 + (i % 2) * 1.5; return [((i * 2) % 5 - 2) * 2.3 + Math.sin(u * 1.5 + i * 2) * 1.1 + z * 0.16 - 1.5, 0, z]; })),
+    shade: t => [actor(11, 'shade', t, () => [0, 0, 12], { face: [QD.fx ?? -6, QD.fz ?? 7] })],
+    run: t => [actor(12, 'shade', t, circle(6, 1.3, 0, 0, 12))],
+    shadeAct: t => { const a = attack(t); return [actor(13, 'shade', t, () => [mix(1.2, -1.6, a.go), 0, mix(13, 8.6, a.go)], { face: [-2.4, 6], wind: a.wind, strike: a.strike })]; },
+    row: t => [0, 1, 2, 3, 4].map(i => actor(20 + i, 'shade', t, () => [i * 3.4 - 6.8, 0, 14], { face: [i * 3.4 - 6.8 - 3, 6], wind: i === 1 ? 0.95 : 0, strike: i === 2 ? 0.4 : 0, hurt: i === 3 ? 0.9 : 0, dissolve: i === 4 ? sat((t - 3) / 0.9) : 0 })),
+    wisps: t => [0, 1, 2].map(i => actor(30 + i, 'wisp', t, u => [Math.sin(u * 0.9 + i * 2.1) * 9, 4.6 + i * 1.3 + Math.sin(u * 1.3 + i) * 1.6, 17 + Math.cos(u * 0.7 + i * 1.7) * 6])),
+    wisp: t => [actor(35, 'wisp', t, u => [Math.sin(u * 0.9) * 7, 3.6 + Math.sin(u * 1.3) * 1.2, 14 + Math.cos(u * 0.9) * 4])],
+    wispAct: t => { const a = attack(t); return [actor(36, 'wisp', t, () => [mix(4 + Math.sin(t) * 0.3, -1.5, a.go), mix(4.4, 2, a.go), mix(16, 8, a.go)], { face: [-2, 6], wind: a.wind, strike: a.strike })]; },
+    warden: t => { const T = QD.stage ?? 0, o = { stage: T, face: [0, 0], wind: 0, strike: 0, move: QD.move }; if (QD.act) { const a = attack(t, 4); o.wind = a.wind; o.strike = a.strike; } return [actor(40, 'warden', t, u => [QD.wx ?? 4, 0, (QD.wz ?? 44) - Math.min(u, 6) * 0.8], o)]; },
+    wardenMorph: t => [actor(41, 'warden', t, () => [4, 0, 42], { stage: t > 5 ? 2 : t > 1 ? 1 : 0, face: [0, 0] })],
+    wardenEnd: t => [actor(42, 'warden', t, () => [4, 0, 42], { stage: 2, face: [0, 0], dissolve: sat((t - 1) / 2.4) })],
+    sweep: t => { const k = cyc(t, 0.62) * 0.62 / 0.34, i = Math.floor(t / 0.62) % 3; if (k <= 1) light.sweep({ pos: hand(), f: head(0, 1, upAt(0, 6)), up: upAt(0, 6), k, power: [0.6, 0.75, 1][i], side: i % 2 ? -1 : 1 }); return []; },
+    wave: t => { const k = cyc(t, 2.2) * 2.2, r = 1 + k * 24; if (r < 15) light.wave({ pos: at(0, 0, 6), up: upAt(0, 6), r, k: r / 15, power: 1 }); return []; },
+    gather: t => { const k = sat(t / 1.2); for (const p of [[-7, 1.4, 13], [5, 0.8, 11], [2, 6.5, 24]]) light.gather({ from: at(...p), to: hand(), k }); return []; },
+    turn: t => { const k = cyc(t, 1.6) * 1.6 / 0.5; if (k <= 1) light.turn({ pos: hand(), dir: head(0.25, 1, upAt(0, 6)), k }); return []; },
+    burst: t => { const k = cyc(t, 2) * 2 / 0.7; if (k <= 1) light.burst({ pos: at(0, 3 * k * (2 - k), 6), up: upAt(0, 6), k }); return []; },
+    fight: t => { S.sweep(t); const l = S.pack(t % 4); const a = attack(t); return [...l.slice(0, 3), actor(50, 'shade', t, () => [mix(3, 0.8, a.go), 0, mix(10.5, 8, a.go)], { face: [0, 6], wind: a.wind, strike: a.strike }), actor(51, 'shade', t, () => [-2.6, 0, 9.3], { face: [0, 6], hurt: 0.8, dissolve: sat((t % 1.8 - 0.5) / 0.9) }), actor(52, 'wisp', t, u => [Math.sin(u) * 8, 5, 17 + Math.cos(u) * 4])]; },
+    full: t => { S.sweep(t); S.wave(t); const l = []; for (let i = 0; i < 9; i++) l.push(actor(60 + i, 'shade', t, circle(5 + (i % 3) * 2, 0.9, i * 0.7, 0, 13), { wind: i === 2 ? cyc(t, 1) : 0 })); for (let i = 0; i < 3; i++) l.push(actor(70 + i, 'wisp', t, circle(8, 0.8, i * 2, 5 + i, 15))); l.push(actor(41, 'warden', t, () => [4, 0, 40], { stage: 1, face: [0, 0] })); return l; },
+    none: () => []
+  });
+  R.gone = new Map(); const clear = () => { for (const t of R.tiles || []) for (let k = 0; k < t.rules.length; k++) { const a = t.lists[k], sl = t.rules[k].slot; if (!a) continue; for (let i = 0; i < a.length; i += 6) { const p = [a[i] + t.c[0] + b.pos[0], a[i + 1] + t.c[1] + b.pos[1], a[i + 2] + t.c[2] + b.pos[2]], v = sub(p, at(0, 0, 12)), z = dot(v, start.f), x = dot(v, right); if (Math.abs(x) < (sl < 3 ? 17 : 0) && z > -30 && z < (QD.deep ? 60 : 22)) { let g = R.gone.get(t.key); if (!g) R.gone.set(t.key, (g = new Set())); g.add(k * 100000 + i); } } } };
+  QD.sun = (el, az) => { const u = start.d, a = rotAxis(start.f, u, -az * DEG), r = norm(cross(a, u)); W.setSun(rotAxis(a, r, el * DEG), norm(add(mul(u, 0.35), r))); R.reset = 2; };
+  const aim = () => { const c = at(...V.look), e0 = at(...V.eye), u = start.d; let v = mul(sub(e0, c), V.zoom); v = rotAxis(v, u, V.az * DEG); let p = add(c, v); const d = W.dir(b, p), h = W.surface(b, d) + 0.35; if (len(sub(p, b.pos)) - b.R < h) p = W.at(b, d, h); cam.pos = p; cam.f = frame(sub(c, p), u); cam.fov = V.fov * DEG; };
+  const stage = dt => { QD.t += dt; const sun = W.sun(), night = ss(0.05, -0.18, dot(W.dir(b, cam.pos), sun)); R.lights.length = R.beams.length = R.bodies.length = 0; if (me && QD.me !== false) { me.update(dt || 1e-4, { move: [0, 0], look: [0, 0], up: 0, down: 0, roll: 0 }, cam); me.third = true; if (me.c) { me.c.k = 1; me.c.d = 4; } me.draw(dt || 1e-4); } const l = (S[QD.now] || S.none)(QD.t), t0 = performance.now(); quell.draw(l, cam, dt, night); light.draw(cam, dt); QD.cpu = mix(QD.cpu ?? 0, performance.now() - t0, 0.05); return night; };
+  // Run a scene from its beginning to time t without drawing, then play on; hold stops time there.
+  QD.play = (name, t = 0, hold = false) => { QD.now = name; QD.t = 0; actors.clear(); quell.map.clear(); light.live.length = 0; quell.fx.eA.fill(0); quell.fx.pA.fill(0); aim(); for (let i = 0; i < t * 60; i++) { R.frame++; stage(1 / 60); } QD.hold = hold; QD.frames = 0; R.reset = 2; };
+  QD.now = 'pack'; QD.t = 0; QD.rate = 1; QD.frames = 0; QD.sun(24, 80); let last = performance.now(), n = 0;
+  const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; try { if (n++ % 20 === 1 && n < 600) clear(); aim(); const h = QD.hold ? 0 : dt * QD.rate, night = stage(h); R.render({ cam, act: b, sun: W.sun(), sunRot: W.sunRot(), sunCol: W.sunCol, night, ...W.shine(cam.pos, b), near: 0.12 }, h || 0.0001); QD.frames++; } catch (e) { QD.error = String(e.stack || e); console.error(QD.error); return; } requestAnimationFrame(loop); }; aim(); requestAnimationFrame(loop);
+  QD.settled = (n = 30, max = 12000) => new Promise(ok => { const a = performance.now(), k = () => (R.surf.stats.queue === 0 && QD.frames > n) || performance.now() - a > max ? ok({ frames: QD.frames, ms: Math.round(performance.now() - a) }) : setTimeout(k, 30); k(); });
+  const bar = $('bar'), btn = (t, f) => { const e = document.createElement('button'); e.textContent = t; e.onclick = f; bar.append(e); }; const VIEW = { warden: [[0, 3, -12], [3, 11, 40]], wardenMorph: [[0, 3, -12], [3, 11, 40]], wardenEnd: [[0, 3, -12], [3, 11, 40]] };
+  for (const k of Object.keys(S)) if (k !== 'none') btn(k.replace(/([A-Z])/g, ' $1').toLowerCase(), () => { const v = VIEW[k] || [[0, 2.6, 1], [0, 1.3, 12]]; Object.assign(V, { eye: v[0], look: v[1], az: 0, zoom: 1 }); QD.play(k); }); for (const [t, e, a] of [['Day', 45, 70], ['Low sun', 9, 60], ['Dusk', -1, 25], ['Night', -22, 200]]) btn(t, () => QD.sun(e, a)); btn('Slow', () => (QD.rate = QD.rate === 1 ? 0.2 : 1)); btn('Next warden stage', () => (QD.stage = ((QD.stage || 0) + 1) % 3)); btn('Warden attacks', () => (QD.act = !QD.act));
+  if (q.get('ui') === '0') { bar.className = 'off'; $('note').textContent = ''; } else $('note').textContent = 'Drag to turn, wheel to come closer'; let dn = null; canvas.onpointerdown = e => { dn = e.clientX; canvas.setPointerCapture(e.pointerId); }; canvas.onpointermove = e => { if (dn === null) return; V.az -= (e.clientX - dn) * 0.3; dn = e.clientX; }; canvas.onpointerup = () => (dn = null); canvas.onwheel = e => { V.zoom = clamp(V.zoom * Math.exp(e.deltaY * 0.001), 0.1, 6); };
+  QD.ready = true;
+}
+boot().catch(e => { QD.error = String(e.stack || e); $('note').textContent = 'This page could not start. ' + e.message; console.error(QD.error); });
+</script></body></html>

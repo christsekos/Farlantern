@@ -27,7 +27,7 @@ const AIR = {
 };
 const LABEL = { tidal: 'archipelago', arid: 'dune', volcanic: 'ember', luminous: 'lumen', gas: 'giant', 'gas giant': 'giant', ice: 'glacial', moon: 'barren' };
 const ALIAS = { 'pulse-on': 'pulseOn', 'pulse-off': 'pulseOff', uiMove: 'ui-move', uiOpen: 'ui-open', uiSelect: 'ui-select', 'land-ship': 'touchdown' };
-export const EFFECTS = ['step', 'jump', 'land', 'jet', 'splash', 'scan', 'discover', 'crystal', 'lantern', 'awaken', 'takeoff', 'touchdown', 'boost', 'pulseOn', 'pulseOff', 'warp', 'ui-move', 'ui-open', 'ui-select', 'mount', 'share', 'scrape', 'scorch'];
+export const EFFECTS = ['step', 'jump', 'land', 'jet', 'splash', 'scan', 'discover', 'crystal', 'lantern', 'awaken', 'takeoff', 'touchdown', 'boost', 'pulseOn', 'pulseOff', 'warp', 'ui-move', 'ui-open', 'ui-select', 'mount', 'share', 'scrape', 'scorch', 'sweep', 'gather', 'wave', 'turn', 'burst', 'dodge', 'parry', 'burn', 'hurt', 'foes', 'warden', 'slam', 'fall', 'wake'];
 export const VOICES = ['flute', 'bell', 'horn', 'chirp', 'choir', 'click'];
 export const SURFACES = ['grass', 'soil', 'sand', 'rock', 'snow', 'ice', 'water', 'ash', 'crystal', 'metal'];
 export const LIMITS = { music: 44, fx: 18, voice: 7, amb: 12, ui: 4 };
@@ -118,12 +118,12 @@ const TINES = {
 };
 for (let n = 1; n < 15; n++) { (TINES.felt.p ||= []).push([n * Math.sqrt(1 + 0.0004 * n * n), Math.pow(n, -1.25) * Math.exp(-n / 5.5) * (0.25 + Math.abs(Math.sin(Math.PI * n / 7.3))) * 1.2, 5.6 / (1 + (n - 1) * 0.5)]); if (n < 4) TINES.felt.p.push([n * 1.0009, Math.pow(n, -1.25) * 0.42, 6.4 / n]); if (n < 13) (TINES.lute.p ||= []).push([n * Math.sqrt(1 + 0.0001 * n * n), Math.pow(n, -1.15) * Math.exp(-n / 6) * Math.abs(Math.sin(Math.PI * n * 0.21)) * 1.5, 3 / Math.pow(n, 0.75)]); }
 export function renderTine(kind, midi, sr) { const g = tineJob(kind, midi, sr); let q; do q = g.next(); while (!q.done); return q.value; }
-// The same work in steps of about a millisecond, so that it can be spread over frames.
+// The same work in steps well under a millisecond, so that it can be spread over frames.
 function* tineJob(kind, midi, sr) {
   const T = TINES[kind], f = hz(midi), k = Math.pow(220 / f, 0.4), N = Math.floor(sr * Math.min(T.len, T.len * Math.max(0.4, k))), o = new Float32Array(N), r = rng(hash(midi, kind.length, 5));
-  for (const [q, lv, t60] of T.p) { const w = TAU * f * q / sr; if (w > 2.2) continue; const d = Math.exp(-6.91 / (t60 * k * sr)), a1 = 2 * d * Math.cos(w), a2 = d * d, dark = 1 / (1 + Math.pow(f * q / 3200, 2)); const M = Math.min(N, Math.ceil(t60 * k * sr * 1.6)); let y1 = 0, y2 = -Math.sin(w) * lv * dark / d; for (let i = 0; i < M; i++) { const y = a1 * y1 - a2 * y2; o[i] += y1; y2 = y1; y1 = y; } yield; }
+  for (const [q, lv, t60] of T.p) { const w = TAU * f * q / sr; if (w > 2.2) continue; const d = Math.exp(-6.91 / (t60 * k * sr)), a1 = 2 * d * Math.cos(w), a2 = d * d, dark = 1 / (1 + Math.pow(f * q / 3200, 2)); const M = Math.min(N, Math.ceil(t60 * k * sr * 1.6)); let y1 = 0, y2 = -Math.sin(w) * lv * dark / d; for (let i = 0; i < M;) { for (const z = Math.min(M, i + 24000); i < z; i++) { const y = a1 * y1 - a2 * y2; o[i] += y1; y2 = y1; y1 = y; } yield; } }
   let l = 0, m = 0; for (let i = 0, e = Math.floor(sr * 0.09); i < e && i < N; i++) { l += (r() * 2 - 1 - l) * T.nf; m += (l - m) * T.nf; o[i] += m * T.n * 14 * Math.exp(-i / (sr * 0.012)) * Math.max(0, 1 - i / e); }
-  const A = T.a * sr, F = Math.min(N * 0.3, sr * 0.6); let pk = 0; for (let i = 0; i < N; i++) { if (i < A) o[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / A); if (N - i < F) { const q = (N - i - 1) / F; o[i] *= q * q * (3 - 2 * q); } pk = Math.max(pk, Math.abs(o[i])); } for (let i = 0; i < N; i++) o[i] *= 0.9 / (pk || 1); return o;
+  const A = T.a * sr, F = Math.min(N * 0.3, sr * 0.6); let pk = 0; for (let i = 0; i < N; i++) { if (i % 24000 === 23999) yield; if (i < A) o[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / A); if (N - i < F) { const q = (N - i - 1) / F; o[i] *= q * q * (3 - 2 * q); } pk = Math.max(pk, Math.abs(o[i])); } yield; const g = 0.9 / (pk || 1); for (let i = 0; i < N; i++) o[i] *= g; return o;
 }
 // Noise loops without a seam: the tail is blended into the head.
 export function renderNoise(kind, sr, sec, seed) {
@@ -179,7 +179,7 @@ class Note {
 /* ---------- the score, sounding ---------- */
 class Score {
   constructor(S, key, seed, t) {
-    this.S = S; this.key = key; this.sc = SCENES[key]; this.C = new Composer(key, seed); this.next = t + 0.12; this.q = []; const c = S.ctx, sc = this.sc; this.nodes = [];
+    this.S = S; this.key = key; this.sc = SCENES[key]; this.C = new Composer(key, seed); this.next = t + (S.own ? 0.6 : 0.12); this.q = []; const c = S.ctx, sc = this.sc; this.nodes = [];
     const gain = v => { const g = two(c.createGain()); g.gain.value = v; this.nodes.push(g); return g; }; this.out = gain(0); this.wet = gain(0); this.duck = gain(1); this.duckW = gain(1); this.out.connect(this.duck).connect(S.bus.music); this.wet.connect(this.duckW).connect(S.bus.musicSend); this.level(1, t, 2.2);
     // Strips: [level, reverb, echo]. The echo is a slow stereo ping-pong tied to the beat.
     const beat = 60 / sc.bpm; this.beat = beat; this.echo = gain(1); const dl = c.createDelay(2.5), dr = c.createDelay(2.5), fb = gain(0.34), lp = c.createBiquadFilter(), pl = c.createStereoPanner(), pr = c.createStereoPanner(), hp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700; hp.type = 'highpass'; hp.frequency.value = 260; dl.delayTime.value = Math.min(2.4, beat * 0.75); dr.delayTime.value = Math.min(2.4, beat * 0.75); pl.pan.value = -0.7; pr.pan.value = 0.7;
@@ -195,7 +195,7 @@ class Score {
   tick(now, st) {
     const S = this.S; if (this.next < now - 0.05) { this.next = now + 0.1; this.q.length = 0; }
     if (!this.gone && this.next < now + 1) { const o = this.C.next(st), t = this.next, B = this.beat, L = o.beats * B; this.plan(t, o); this.t0 = t; this.chord(t, L, o, st); for (const n of o.notes) this.q.push({ t: t + n.b * B + S.r() * 0.024, n }); this.q.sort((a, b) => a.t - b.t); this.next = t + L; }
-    while (this.q.length && this.q[0].t < now + 0.9) { const e = this.q.shift(); if (e.t > now - 0.1) this.note(Math.max(e.t, now + 0.004), e.n, st); }
+    while (this.q.length && this.q[0].t < now + 0.9) { if (S.own && this.q[0].t > now + 0.2 && S.lacks(this.q[0].n)) break; const e = this.q.shift(); if (e.t > now - 0.1) this.note(Math.max(e.t, now + 0.004), e.n, st); }
     if (!this.gone) this.drive(now, st);
   }
   // A fight cannot wait for the next chord. A low pulse and a short bowed figure, on the beat of the piece, start and stop within half a second.
@@ -311,16 +311,19 @@ export class Sound {
       this.music(now); this.beds_(now, dt); this.nature(now);
     } catch (e) { if (!this.warned) { this.warned = true; console.warn('Sound:', e?.stack || e); } }
   }
+  // A note whose buffer is not made yet. It may wait in the queue a little, while ahead() makes it.
+  lacks(n) { return !!own(TINES, n.i) && !this.tines.has(n.i + Math.round(n.m / 4) * 4); }
+  // The list is worked from its end: calls and rewards, which come unasked, before notes the score will announce itself.
   // Make note buffers ahead of need, a few milliseconds at a time: first what the written chord still asks for, then the rest of the place and the effects.
   ahead(ms = 4) {
-    if (!this.ready || this.quiet) return; const t0 = performance.now(), late = () => performance.now() - t0 > ms, need = (k, m) => own(TINES, k) && !this.tines.has(k + Math.round(m / 4) * 4);
+    if (!this.ready || this.quiet) return; const t0 = performance.now(), late = () => performance.now() - t0 > ms, need = (i, m) => this.lacks({ i, m });
     while (!late()) {
       if (!this.job) { let w = null; for (const e of this.score?.q || []) if (need(e.n.i, e.n.m)) { w = [e.n.i, e.n.m]; break; } while (!w && this.build.length) { const b = this.build.pop(); if (need(b[0], b[1])) w = b; } if (!w) return; const m = Math.round(w[1] / 4) * 4; this.job = { k: w[0] + m, kind: w[0], m, g: tineJob(w[0], m, this.ctx.sampleRate) }; }
       const J = this.job, q = J.g.next(); if (q.done) { J.g = { next: () => q }; this.tine(J.kind, J.m); }
     }
   }
   key() { return this.st.space > 0.5 ? 'space' : this.st.biome || 'space'; }
-  scene(key, seed, t) { if (this.score) { this.score.leave(t); this.old.push(this.score); } this.score = new Score(this, key, seed || hash(key.length, 40), t); this.score.seed = seed; const sc = SCENES[key], S = new Set(), want = (k, a, b) => { if (own(TINES, k)) for (let m = Math.round(a / 4) * 4; m <= Math.round(b / 4) * 4; m += 4) S.add(k + '|' + m); }; want('bell', 56, 84); want('glass', 72, 92); want(sc.arp, sc.padReg[0] + 7, sc.padReg[1] + 12); for (const k of [sc.night, sc.alt, sc.lead]) want(k, sc.reg[0], sc.reg[1]); this.build = [...S].map(x => { const [k, m] = x.split('|'); return [k, +m]; }); }
+  scene(key, seed, t) { if (this.score) { this.score.leave(t); this.old.push(this.score); } this.score = new Score(this, key, seed || hash(key.length, 40), t); this.score.seed = seed; const sc = SCENES[key], S = new Set(), want = (k, a, b) => { if (own(TINES, k)) for (let m = Math.round(a / 4) * 4; m <= Math.round(b / 4) * 4; m += 4) S.add(k + '|' + m); }; want(sc.arp, sc.padReg[0] + 7, sc.padReg[1] + 12); for (const k of [sc.night, sc.alt, sc.lead]) want(k, sc.reg[0], sc.reg[1]); for (const k of ['felt|64', 'felt|68', 'wood|68', 'wood|72', 'lute|52', 'lute|56', 'lute|60']) { S.delete(k); S.add(k); } S.forEach(k => { if (/^(glass|bell)/.test(k)) S.delete(k); }); want('glass', 60, 100); want('bell', 56, 88); this.build = [...S].map(x => { const [k, m] = x.split('|'); return [k, +m]; }); }
   music(now) {
     const z = this.st, key = this.key(), id = key + (key === 'space' ? '' : z.seed); if (id !== this.want) { this.want = id; this.wantT = now; }
     const have = this.score.key + (this.score.key === 'space' ? '' : this.score.seed || 0); if (id !== have && now - this.wantT >= (this.firstScene ? 2.5 : 0)) { this.scene(key, key === 'space' ? 0 : z.seed, now); } if (this.framed) this.firstScene = true;
@@ -376,7 +379,7 @@ export class Sound {
 }
 
 /* ---------- the effects themselves: f(sound, time, options, gain, pan) ---------- */
-const TRIM = { discover: 0.6, lantern: 0.5, awaken: 0.5, takeoff: 0.6, warp: 0.55, pulseOn: 0.6, pulseOff: 0.7, mount: 0.5, share: 0.5, scan: 0.7, crystal: 0.7, land: 0.7, touchdown: 0.7, boost: 0.65, splash: 0.85, jump: 0.8 };
+const TRIM = { discover: 0.6, lantern: 0.5, awaken: 0.5, takeoff: 0.6, warp: 0.55, pulseOn: 0.6, pulseOff: 0.7, mount: 0.5, share: 0.5, scan: 0.7, crystal: 0.7, land: 0.7, touchdown: 0.7, boost: 0.65, splash: 0.85, jump: 0.8, wave: 0.7, hurt: 0.75, warden: 0.7, slam: 0.75 };
 const N_ = (S, t, o) => new Note(S, 'fx', t, o);
 const STEP = {
   // body thump [Hz, level], scuff [noise, band Hz, width, level, length], grit count, reverb
@@ -429,6 +432,22 @@ const FX = {
   share: { gap: 0.4, f(S, t, o, g, pan) { const P = S.chordTones(60, 84), n = N_(S, t, { gain: g, pan, wet: 0.7 }); [2, 1, 3, 4].forEach((k, i) => n.tine(t + i * 0.17, i < 2 ? 'felt' : 'glass', P[Math.min(P.length - 1, k)], i < 2 ? 0.2 : 0.12)); n.osc(t, { f: hz(P[0] - 12), wave: 'warm', a: 0.25, h: 0.6, r: 0.4, g: 0.09, lp: 1000 }); n.noise(t, { n: 'pink', bp: 1300, bpTo: 2600, sweep: 0.7, q: 1.2, a: 0.3, r: 0.25, g: 0.04 }); n.done(); } },
   // Boots on lava: a slap, a hiss and a little spitting.
   scorch: { gap: 0.3, f(S, t, o, g, pan) { const r = S.r, n = N_(S, t, { gain: g, pan, wet: 0.15 }); n.osc(t, { f: 120, to: 58, glide: 0.1, a: 0.006, r: 0.06, g: 0.2 }); n.noise(t + 0.01, { n: 'white', bp: 3400, bpTo: 1300, sweep: 0.7, q: 0.5, a: 0.03, h: 0.12, r: 0.2, g: 0.2 }); for (let i = 0; i < 6; i++) n.noise(t + r.range(0.08, 0.7), { n: 'pink', bp: r.range(900, 2400), q: 4, a: 0.004, r: 0.014, g: r.range(0.1, 0.25) }); n.done(); } },
-  scrape: { gap: 0.18, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.15 }); n.noise(t, { n: 'pink', bp: 700 * S.r.range(0.8, 1.2), q: 1.2, a: 0.02, h: 0.12, r: 0.09, g: 0.3 }); n.noise(t, { n: 'brown', lp: 300, a: 0.01, h: 0.08, r: 0.1, g: 0.34 }); n.done(); } }
+  scrape: { gap: 0.18, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.15 }); n.noise(t, { n: 'pink', bp: 700 * S.r.range(0.8, 1.2), q: 1.2, a: 0.02, h: 0.12, r: 0.09, g: 0.3 }); n.noise(t, { n: 'brown', lp: 300, a: 0.01, h: 0.08, r: 0.1, g: 0.34 }); n.done(); } },
+  // Light as a tool: silk drawn through air, always with a tone of the present chord.
+  sweep: { gap: 0.12, f(S, t, o, g, pan) { const P = S.chordTones(67, 84), n = N_(S, t, { gain: g, pan, wet: 0.3 }), j = S.r.range(0.9, 1.12); n.noise(t, { n: 'pink', bp: 520 * j, bpTo: 2100 * j, sweep: 0.16, q: 1.1, a: 0.045, h: 0.04, r: 0.07, g: 0.34 }); n.osc(t + 0.03, { f: hz(P[S.r.int(0, Math.min(2, P.length - 1))] - 12), wave: 'warm', a: 0.03, h: 0.03, r: 0.12, g: 0.09, lp: 1600 }); n.done(); } },
+  gather: { gap: 0.4, f(S, t, o, g, pan) { const P = S.chordTones(55, 80), n = N_(S, t, { gain: g, pan, wet: 0.5 }); n.noise(t, { n: 'pink', bp: 300, bpTo: 1700, sweep: 1, q: 1.3, a: 0.7, h: 0.1, r: 0.2, g: 0.16 }); [0, 1, 2].forEach((k, i) => n.tine(t + 0.1 + i * 0.22, 'glass', P[Math.min(P.length - 1, k + 1)], 0.07 + 0.02 * i)); n.done(); } },
+  wave: { gap: 0.3, f(S, t, o, g, pan) { const P = S.chordTones(52, 84), n = N_(S, t, { gain: g, pan, wet: 0.5, pri: 2 }); n.osc(t, { f: 128, to: 46, glide: 0.24, a: 0.01, h: 0.03, r: 0.16, g: 0.32 }); n.noise(t, { n: 'pink', bp: 420, bpTo: 2400, sweep: 0.45, q: 0.7, a: 0.03, h: 0.12, r: 0.24, g: 0.36 }); [0, 2, 4].forEach((k, i) => n.tine(t + 0.02 + i * 0.05, 'bell', P[Math.min(P.length - 1, k)], 0.1)); n.done(); } },
+  turn: { gap: 0.2, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.25 }); n.noise(t, { n: 'pink', bp: 1500, bpTo: 700, sweep: 0.14, q: 1.6, a: 0.015, h: 0.03, r: 0.06, g: 0.28 }); n.osc(t, { f: 310, to: 440, glide: 0.09, wave: 'round', a: 0.012, r: 0.07, g: 0.07 }); n.done(); } },
+  parry: { gap: 0.15, f(S, t, o, g, pan) { const P = S.chordTones(72, 96), n = N_(S, t, { gain: g, pan, wet: 0.6, pri: 3 }); [1, 2, 4].forEach((k, i) => n.tine(t + i * 0.035, 'bell', P[Math.min(P.length - 1, k)], 0.17 - 0.03 * i)); n.osc(t, { f: 210, to: 95, glide: 0.1, a: 0.005, r: 0.07, g: 0.2 }); n.done(); } },
+  burst: { gap: 0.3, f(S, t, o, g, pan) { const P = S.chordTones(60, 84), n = N_(S, t, { gain: g, pan, wet: 0.4, pri: 1 }); n.osc(t, { f: 74, to: 150, glide: 0.18, a: 0.01, h: 0.03, r: 0.12, g: 0.28 }); n.noise(t, { n: 'pink', bp: 380, bpTo: 2600, sweep: 0.26, q: 0.7, a: 0.02, h: 0.06, r: 0.2, g: 0.36 }); n.tine(t + 0.04, 'glass', P[Math.min(P.length - 1, 2)], 0.12); n.done(); } },
+  dodge: { gap: 0.2, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.12 }); n.noise(t, { n: 'pink', bp: 900, bpTo: 420, sweep: 0.2, q: 0.8, a: 0.03, h: 0.05, r: 0.08, g: 0.36 }); n.done(); } },
+  // The dark: dull glass, breath and low tones a half step apart. It never shrieks.
+  burn: { gap: 0.07, f(S, t, o, g, pan) { const P = S.chordTones(64, 90), n = N_(S, t, { gain: g, pan, wet: 0.5 }), r = S.r; for (let i = 0; i < 6; i++) n.tine(t + r.range(0, 0.28), 'glass', P[r.int(0, P.length - 1)] - 12, r.range(0.04, 0.1)); n.noise(t, { n: 'white', bp: 3200, bpTo: 900, sweep: 0.5, q: 0.8, a: 0.02, h: 0.08, r: 0.18, g: 0.13 }); n.osc(t, { f: 150, to: 62, glide: 0.2, a: 0.008, r: 0.1, g: 0.18 }); n.done(); } },
+  hurt: { gap: 0.12, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.2, pri: 3 }); n.osc(t, { f: 118, to: 44, glide: 0.16, a: 0.005, h: 0.02, r: 0.1, g: 0.34 }); n.noise(t, { n: 'brown', lp: 900, lpTo: 240, sweep: 0.25, a: 0.006, h: 0.04, r: 0.12, g: 0.36 }); n.osc(t + 0.02, { f: 233, to: 220, glide: 0.4, wave: 'warm', a: 0.03, h: 0.1, r: 0.18, g: 0.06, lp: 900 }); n.done(); } },
+  foes: { gap: 1, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.7, pri: 2 }); n.noise(t, { n: 'brown', bp: 180, bpTo: 420, sweep: 1.4, q: 1.2, a: 0.8, h: 0.3, r: 0.4, g: 0.4 }); [98, 104].forEach(q => n.osc(t + 0.2, { f: q, to: q * 0.94, glide: 1.6, wave: 'warm', a: 0.6, h: 0.5, r: 0.5, g: 0.1, lp: 700 })); n.done(); } },
+  warden: { gap: 1, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.8, pri: 5 }); [55, 58.3, 82].forEach((q, i) => n.osc(t + i * 0.18, { f: q * 1.12, to: q, glide: 1.2, wave: 'warm', a: 0.35, h: 1.1, r: 0.6, g: 0.14, lp: 600 })); n.noise(t, { n: 'brown', lp: 200, lpTo: 700, sweep: 1.1, a: 0.6, h: 0.4, r: 0.5, g: 0.36 }); for (let i = 0; i < 5; i++) n.tine(t + 0.3 + i * 0.16, 'wood', 40 + S.r.int(0, 7), 0.12); n.done(); } },
+  slam: { gap: 0.1, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.35, pri: 3 }); n.osc(t, { f: 92, to: 34, glide: 0.2, a: 0.006, h: 0.04, r: 0.16, g: 0.42 }); n.noise(t, { n: 'brown', lp: 1400, lpTo: 160, sweep: 0.35, a: 0.006, h: 0.05, r: 0.16, g: 0.46 }); n.done(); } },
+  fall: { gap: 2, f(S, t, o, g, pan) { const P = S.chordTones(52, 76), n = N_(S, t, { gain: g, pan, wet: 0.8, pri: 6 }); [4, 3, 1, 0].forEach((k, i) => n.tine(t + i * 0.26, 'felt', P[Math.min(P.length - 1, k)], 0.2 - 0.02 * i)); n.noise(t, { n: 'pink', bp: 1500, bpTo: 200, sweep: 1.4, q: 0.8, a: 0.1, h: 0.3, r: 0.4, g: 0.16 }); n.done(); } },
+  wake: { gap: 2, f(S, t, o, g, pan) { const P = S.chordTones(60, 86), n = N_(S, t, { gain: g, pan, wet: 0.8, pri: 4 }); [0, 2, 3].forEach((k, i) => n.tine(t + 0.1 + i * 0.3, 'glass', P[Math.min(P.length - 1, k)], 0.12)); n.osc(t, { f: hz(P[0] - 12), wave: 'warm', a: 0.7, h: 0.6, r: 0.6, g: 0.08, lp: 900 }); n.done(); } }
 };
 Sound.prototype.near5 = function (sc, d) { const m = degree(sc, d); return clash(m, [0, 4, 7, 9].map(x => degree(sc, x))) ? degree(sc, d + 1) : m; };
