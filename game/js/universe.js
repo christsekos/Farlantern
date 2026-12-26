@@ -11,9 +11,9 @@ const base = { warpW: 70000, warpA: 9000, contW: 190000, bias: 0.12, ocean: 1300
 // Each biome: look of ground, sky, sea, flora. Colours are the surface colour in daylight.
 const BIOMES = {
   verdant: {
-    label: 'Verdant', T: { bias: 0.0, spire: 270, spireW: 430, river: 1, moist: 0.12, forest: 0.12, mtn: 4300, mLo: -0.02, mHi: 0.42, ocean: 900 }, sea: 1, wind: 0.6,
+    label: 'Verdant', T: { roll: 17, bias: 0.0, spire: 270, spireW: 430, river: 1, moist: 0.12, forest: 0.12, mtn: 4300, mLo: -0.02, mHi: 0.42, ocean: 900 }, sea: 1, wind: 0.6,
     pals: [
-      { g: ['#4a6132', '#7b8648', '#b3a26a'], rock: ['#625d54', '#a0927c'], sand: '#d9c79b', soil: '#4e4234', snow: '#f2f6fa', leaf: ['#4b6a30', '#b85a3a', '#cf9a40'], bark: '#8a7765', sea: ['#0b4a5a', '#1f9c94'], sky: [1, 2.35, 5.4] },
+      { g: ['#4a6132', '#7b8648', '#b3a26a'], rock: ['#625d54', '#a0927c'], sand: '#d9c79b', soil: '#4e4234', snow: '#f2f6fa', leaf: ['#546936', '#b85a3a', '#cf9a40'], bark: '#8a7765', sea: ['#0b4a5a', '#1f9c94'], sky: [1, 2.35, 5.4] },
       { g: ['#35685c', '#66917c', '#aab077'], rock: ['#5b5a66', '#8c8594'], sand: '#e4d3b8', soil: '#4a3b3a', snow: '#f4f4fb', leaf: ['#2f7568', '#d07f98', '#eac4c8'], bark: '#574250', sea: ['#0c3a66', '#2aa0b8'], sky: [1.2, 2.2, 5] },
       { g: ['#8f4632', '#b96f40', '#cf9c58'], rock: ['#5d5552', '#8f8078'], sand: '#e8cfa4', soil: '#59382c', snow: '#fbf4ef', leaf: ['#9c3230', '#cf7434', '#e3b052'], bark: '#3a2b2a', sea: ['#0d4650', '#2c9d8c'], sky: [1.1, 2.4, 4.8] }],
     trees: ['bloom', 'umbrella', 'spire', 'frond'], plants: ['fern', 'flower', 'tuft', 'pad'], grass: 1, atm: { d: 1, mie: 1, fog: 1 }, cloud: [0.44, 0.54], fauna: 1
@@ -66,7 +66,7 @@ const GAS = [
   ['#e0b8a8', '#b0687a', '#f8e0d0', '#70405c'], ['#c8d8b8', '#6fa08c', '#eef4dc', '#3c6c64']];
 
 // Undergrowth and debris beyond the named species, slots 9 and up. Slot 0 on barren worlds: impact slabs.
-const EXTRA = { verdant: ['shrub', 'log', 'reeds', 'umbel', 'flower'], archipelago: ['shrub', 'log', 'reeds', 'umbel'], lumen: ['shrub', 'log', 'reeds', 'umbel'], dune: ['shrub', 'log'], glacial: ['shrub'], ember: ['shrub'], barren: ['slab'] };
+const EXTRA = { verdant: ['shrub', 'log', 'reeds', 'umbel', 'flower', 'sward'], archipelago: ['shrub', 'log', 'reeds', 'umbel', 'sward'], lumen: ['shrub', 'log', 'reeds', 'umbel', 'sward'], dune: ['shrub', 'log'], glacial: ['shrub'], ember: ['shrub'], barren: ['slab'] };
 // Per slot: leaf atlas layer, share of trees in autumn colour, how much instances differ in shape, scale of the surface detail.
 function leafKinds(w, r) {
   const K = Array.from({ length: 16 }, () => [6, 0, 0, 0]), L = { bloom: [0, 1, 3], umbrella: [7, 0, 1], spire: [4], frond: [6] };
@@ -152,7 +152,7 @@ export function scatterRules(w) {
   const lush = { verdant: 1, archipelago: 0.9, lumen: 0.8, dune: 0.05, glacial: 0.7, ember: 0.12 }[B] || 0;
   const S = { bloom: [5, 17], umbrella: [6, 18], spire: [5, 24], frond: [5, 13], cap: [5, 17], coil: [4, 11], coral: [3, 8], column: [3, 8], bubble: [4, 10], shard: B === 'glacial' ? [3, 16] : [3, 9] };
   const lone = w.dry || B === 'ember' || B === 'glacial';
-  tree.forEach((f, i) => big.push({ slot: f.slot, dens: (i ? 0.26 : 0.6) * lush * (w.dry ? 2.2 : 1), forest: lone ? 0 : 0.985, mo0: 0, mo1: 1.3, h0: f.kind === 'frond' ? 1 : 4, h1: w.T.treeLine, slope: 0.75, s0: S[f.kind][0], s1: S[f.kind][1], sink: 0.02, age: 1, zone: 230, zo: i * 17 + 9 }));
+  tree.forEach((f, i) => big.push({ slot: f.slot, dens: (i ? 0.26 : 0.6) * lush * (w.dry ? 2.2 : 1), forest: lone ? 0 : 0.985, mo0: 0, mo1: 1.3, h0: f.kind === 'frond' ? 1 : 4, h1: w.T.treeLine, slope: 0.75, s0: S[f.kind][0], s1: S[f.kind][1], sink: 0.02, age: 1, zone: 230, zo: i * 17 + 23 }));
   // zone: size of the drifts in metres, z0..z1 where they fade in, zmin how much grows between them; open: keeps out of the forest; wet: may stand in shallow water
   const any = { mo0: -1, mo1: 2, h0: -1e4, h1: 1e5, forest: 0 }, damp = { mo0: 0, mo1: 1.3, h0: 1.2, h1: 2200 };
   if (B === 'archipelago') big.push({ ...any, slot: 6, dens: 0.006, wet: 1, h0: -9, h1: 9, slope: 1.2, s0: 9, s1: 40, sink: 0.05, zone: 700, zo: 5, z0: 0.05, zmin: 0.05 });
@@ -164,6 +164,7 @@ export function scatterRules(w) {
   if (X('flower')) small.push({ ...damp, slot: X('flower'), dens: 0.6, forest: 0, open: 1, slope: 0.7, s0: 0.35, s1: 0.75, sink: 0.02, zone: 64, zo: 11, z0: 0.12, zmin: 0.01 });
   if (X('umbel')) small.push({ ...damp, slot: X('umbel'), dens: 0.6, forest: 0, open: 0.8, slope: 0.7, s0: 0.5, s1: 1.15, sink: 0.02, zone: 48, zo: 23, z0: 0.14, zmin: 0.012 });
   if (X('shrub')) small.push({ ...damp, slot: X('shrub'), dens: lone ? 0.02 : 0.11, forest: lone ? 0 : 0.8, slope: 0.9, s0: 0.7, s1: 2.6, sink: 0.03, zone: 30, zo: 31, z0: -0.05, zmin: 0.1 });
+  if (X('sward')) small.push({ ...damp, slot: X('sward'), dens: 0.42, forest: 0, open: 0.75, slope: 0.6, s0: 0.9, s1: 2.3, sink: 0.01, zone: 70, zo: 51, z0: -0.2, zmin: 0.15 });
   plant.forEach((f, i) => small.push({ ...damp, slot: f.slot, dens: [0.3, 0.2, 0.16][i] * (w.dry ? 0.2 : lone ? 0.25 : 1), forest: lone ? 0 : f.kind === 'fern' || f.kind === 'pad' ? 0.93 : 0.3, slope: 0.8, s0: 0.35, s1: f.kind === 'flower' ? 0.9 : 1.35, sink: 0.03, zone: 26, zo: 41 + i * 7, z0: -0.1, zmin: 0.06 }));
   small.push({ ...any, slot: 7, dens: 0.055, wet: 1, slope: 1.8, s0: 0.12, s1: B === 'archipelago' || B === 'dune' ? 2.6 : 0.9, sink: 0.22, zone: 38, zo: 61, zmin: 0.25 });
   small.push({ slot: 8, dens: 0.0035, forest: 0, mo0: -1, mo1: 2, h0: 2, h1: 1e5, slope: 1.2, s0: 0.8, s1: 1.9, sink: 0.06 });

@@ -125,6 +125,11 @@ export function makeTerrain(T) {
     let h = c < 0 ? -T.ocean * ss(0, 0.75, -c) - 26 * ss(0, 0.06, -c) : T.plain * c + 5 * ss(0, 0.02, c);
     const mm = ss(T.mLo, T.mHi, m0) * ss(0, 0.16, c + T.coastMtn);
     if (T.hill) h += T.hill * (0.12 + 0.88 * land) * (1 - 0.55 * mm) * erode(qx, qy, qz, T.hillW, minW, T.hillK);
+    let rl = 0; // rolling downs a few hundred metres across: they catch low sun, and their hollows hold the water
+    if (T.roll && c > 0.004) {
+      const a = n0(x / 540 + 5, y / 540, z / 540), b = minW < 90 ? n0(x / 205 + a * 0.5, y / 205 + 8, z / 205) : 0; rl = 0.8 * a + 0.36 * b * (0.75 + 0.5 * a);
+      h += T.roll * rl * (0.35 + 0.95 * ss(-0.25, 0.3, n0(x / 3300, y / 3300 + 21, z / 3300))) * ss(0.004, 0.03, c) * (1 - mm);
+    }
     if (mm > 0.001) { const r = swiss(qx + 5000, qy, qz, T.mtnW, minW, T.mGain, T.mWarp); h += T.mtn * mm * (r * r * 0.42 + r * 0.12); }
     if (T.dune) {
       const n = n0(x / T.duneW / 5, y / T.duneW / 5, z / T.duneW / 5) * 2.2 + n0(x / T.duneW / 1.4, y / T.duneW / 1.4, z / T.duneW / 1.4) * 0.32;
@@ -169,7 +174,7 @@ export function makeTerrain(T) {
     if (T.flats && h > -30 && h < 15) { const k = ss(-30, -9, h) * (1 - ss(5, 15, h)); h += k * (h * 0.05 + 1.1 * n0(x / 230 + 3, y / 230, z / 230) + (minW < 30 ? 0.55 * n0(x / 58, y / 58, z / 58) : 0) - 0.12 - h); } // tidal flats: sand bars a hand's breadth above the water
     out.h = h; out.mtn = mm;
     if (wantMasks) {
-      const mo = sat(0.5 + T.moist + 0.75 * n0(x / 34000, y / 34000 + 30, z / 34000) + 0.3 * n0(x / 5200, y / 5200, z / 5200) - ss(200, 2600, h) * 0.25);
+      const mo = sat(0.5 + T.moist + 0.75 * n0(x / 34000, y / 34000 + 30, z / 34000) + 0.3 * n0(x / 5200, y / 5200, z / 5200) - ss(200, 2600, h) * 0.25 - 0.3 * rl);
       const lat = Math.abs(uy); out.moist = mo;
       out.temp = sat(T.temp + 0.35 - 0.75 * lat * lat - h / 3900 + 0.1 * n0(x / 9000, y / 9000, z / 9000));
       const f = 0.55 * n0(x / 1500, y / 1500, z / 1500) + 0.4 * n0(x / 360, y / 360, z / 360) + (minW < 60 ? 0.2 * n0(x / 90, y / 90, z / 90) : 0);
