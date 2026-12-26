@@ -66,7 +66,7 @@ const GAS = [
   ['#e0b8a8', '#b0687a', '#f8e0d0', '#70405c'], ['#c8d8b8', '#6fa08c', '#eef4dc', '#3c6c64']];
 
 // Undergrowth and debris beyond the named species, slots 9 and up. Slot 0 on barren worlds: impact slabs.
-const EXTRA = { verdant: ['shrub', 'log', 'reeds', 'umbel', 'flower'], archipelago: ['shrub', 'log', 'reeds', 'umbel'], lumen: ['shrub', 'log', 'reeds', 'umbel'], dune: ['shrub', 'log'], glacial: ['shrub', 'log'], ember: ['shrub'], barren: ['slab'] };
+const EXTRA = { verdant: ['shrub', 'log', 'reeds', 'umbel', 'flower'], archipelago: ['shrub', 'log', 'reeds', 'umbel'], lumen: ['shrub', 'log', 'reeds', 'umbel'], dune: ['shrub', 'log'], glacial: ['shrub'], ember: ['shrub'], barren: ['slab'] };
 // Per slot: leaf atlas layer, share of trees in autumn colour, how much instances differ in shape, scale of the surface detail.
 function leafKinds(w, r) {
   const K = Array.from({ length: 16 }, () => [6, 0, 0, 0]), L = { bloom: [0, 1, 3], umbrella: [7, 0, 1], spire: [4], frond: [6] };
@@ -149,8 +149,8 @@ function makeSystemLite(seed) { const s = makeSystem(seed); return { seed, name:
 // Which things grow where. Slots 0-2 trees, 3-5 plants, 6 boulders, 7 stones, 8 crystals.
 export function scatterRules(w) {
   const big = [], small = [], B = w.kind, tree = w.flora.filter(f => f.type === 'tree'), plant = w.flora.filter(f => f.type === 'plant');
-  const lush = { verdant: 1, archipelago: 0.9, lumen: 0.8, dune: 0.05, glacial: 0.45, ember: 0.12 }[B] || 0;
-  const S = { bloom: [5, 17], umbrella: [6, 18], spire: [5, 24], frond: [5, 13], cap: [5, 17], coil: [4, 11], coral: [3, 8], column: [3, 8], bubble: [4, 10], shard: [3, 9] };
+  const lush = { verdant: 1, archipelago: 0.9, lumen: 0.8, dune: 0.05, glacial: 0.7, ember: 0.12 }[B] || 0;
+  const S = { bloom: [5, 17], umbrella: [6, 18], spire: [5, 24], frond: [5, 13], cap: [5, 17], coil: [4, 11], coral: [3, 8], column: [3, 8], bubble: [4, 10], shard: B === 'glacial' ? [3, 16] : [3, 9] };
   const lone = w.dry || B === 'ember' || B === 'glacial';
   tree.forEach((f, i) => big.push({ slot: f.slot, dens: (i ? 0.26 : 0.6) * lush * (w.dry ? 2.2 : 1), forest: lone ? 0 : 0.985, mo0: 0, mo1: 1.3, h0: f.kind === 'frond' ? 1 : 4, h1: w.T.treeLine, slope: 0.75, s0: S[f.kind][0], s1: S[f.kind][1], sink: 0.02, age: 1, zone: 230, zo: i * 17 + 9 }));
   // zone: size of the drifts in metres, z0..z1 where they fade in, zmin how much grows between them; open: keeps out of the forest; wet: may stand in shallow water
