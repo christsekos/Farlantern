@@ -49,9 +49,17 @@ Farlantern is an original space-exploration game that runs in a browser. You fly
 | `game/js/gl.js` | Programs, textures, framebuffers |
 | `game/js/planet.js` | Quadtree selection, streaming, object tiles |
 | `game/js/renderer.js` | Frame graph and quality presets |
-| `game/index.html`, `game/js/main.js` | Page and start-up. Today this is a development viewer with a scripted camera (`window.FL`), not a game |
+| `game/index.html`, `game/js/main.js` | Page and start-up. `window.FL` gives tests `booted`, `error`, `G` (game), `R` (renderer) and `rate` (time scale) |
 | `game/js/world.js` | Current system, sun, planetshine, lantern sites, opening spot |
 | `game/js/creatures/flesh.js`, `rig.js`, `kit.js`, `skin.js` | Creature toolkit: bodies, movement, assembly, skin shader |
+| `game/js/game.js` | Joins everything: modes, tools, camera, markers, fight display |
+| `game/js/player.js`, `ship.js`, `input.js`, `save.js` | Walking, jetpack and riding; flying and landing; controls; saving |
+| `game/js/fauna.js`, `creatures/species/*.js` | Herds, moods, friendship and riding; one file for each of the 16 species |
+| `game/js/action.js`, `quell.js` | Fight rules (sieges, packs, warden, storms, flame runs); how the Quell and the light look |
+| `game/js/audio.js`, `ui.js`, `ui.css`, `props.js` | Music and sound; menus and display; detailed ship, suit and lantern models |
+| `tools/play.mjs`, `tour.mjs`, `fight.mjs` | Start the real game, play through ground and flight actions, fight with real buttons |
+| `tools/test-*.mjs` | Tests of the separate parts |
+| `docs/GAME.md`, `CREATURES.md`, `JOINING.md` | Game design, species guide, saved list of joining fixes |
 | `tools/browser.mjs` | Drives headless Chrome for real GPU screenshots, no dependencies |
 | `tools/views.mjs` | Named views, for example `node tools/views.mjs shots/a start night --q=high`; add `--jobs=1 --prof` for timings |
 
@@ -69,7 +77,10 @@ Frame order: shadows (4 cascades), g-buffer, occlusion, clouds, lighting, stars 
 - The patch pool must be larger than what the view asks for (`K` in the quality presets sets the demand). When it was too small, streaming never settled.
 - Every missing level of the quadtree is requested at once, in-view patches first. When the pool is full, requests back off for 20 frames.
 - A leaf card is marked by a glow value of about 2/255. Its texture coordinates travel in the roughness and metal channels.
-- G-buffer flag 1.0 is reserved for creature skin. The lighting shader does not handle it yet.
+- G-buffer flag 1.0 is creature skin.
+- An animal's first step after standing still needs its foot target set at once (`l.to` in `rig.js`), or the game crashes.
+- The first world always gets Pæonixum (rule in `fauna.js`), because it otherwise had no land animal to ride.
+- Test browsers share slots across the whole machine: two for the game, three for the creature studio.
 - Bloom adds seven levels, so it has to be normalised, or the whole picture turns milky.
 
 ### GPU time per frame (1600x900, high, one browser, mid-range laptop GPU)
@@ -98,20 +109,38 @@ Part of the drop may be clock speed: the lighting pass also got faster (1.8 to 0
 13. Nights: planetshine now lights the ground with real shadows, and water reflects the giant, its rings and the stars.
 14. From orbit: deeper sea, blue instead of purple edge, less haze over the ground.
 15. The first cloud placement hid the giant behind an overcast bank. Added a clear line of sight to the scoring and checked the opening view again.
+16. Creature toolkit run for the first time, then 16 species built. Three follow the owner's own designs: Pæonixum, Kilnwalker and Xyphorath.
+17. Game parts written separately (movement, flight, animals, sound, menus, models), then joined. First playable start.
+18. Fighting added: the Quell, light moves, lantern sieges, one warden per world. Scripted fights with real buttons were won at the first lantern (42 s) and at the fifth with its warden (73 s, 5 hits taken).
+19. Befriending, mounting and riding Pæonixum tested on the first world.
+20. Work paused at the owner's request partway through polish. Everything unfinished was then uploaded, also at the owner's request.
 
-## Where it stands
+## Where it stands (2026-12-26)
 
-**Seen working in screenshots:** the opening view by day, dusk and night, the view from orbit, and the tidal world.
+**The project is paused.** The game starts and can be played from start to first lanterns, but it is not finished or published.
 
-**Not checked since the latest changes:** barren, glacial, arid, luminous and volcanic worlds, water close up, and speed on an integrated GPU.
+| Branch | Holds | State |
+|---|---|---|
+| `build/farlantern` | The game | Runs. Includes polish that was stopped partway: fight visuals, explorer moves, 13 species |
+| `art/land` | New trees, plants, ground and landforms | Stopped before review. Not merged |
+| `art/sky` | New clouds, air, sea, nights, giant and rings | Reviewed, final polish stopped partway; its last commit is unfinished and was not rendered. Not merged |
 
-**Known faults:** green canopies still look a little too smooth and saturated at mid distance; damp soil on the tidal world has a repeating scale pattern; a tree partly covers the giant in the opening view.
+**Checked on the uploaded game:** save, sound (1230), menus (280), movement (68), models (2857), fighting rules (117) and animals (94) all pass, and the real game starts with no error in about 27 s on a busy machine.
+
+**Not checked:** the newest fight visuals and explorer moves in a real fight, the look of the newest species polish, either art branch joined with the game, most other worlds, Xyphorath packs in fights, speed on integrated graphics, and nobody has played it by hand.
+
+**Known faults**
+- Seen before the newest fight polish, so they may be fixed: hard-edged see-through rectangles in some fight pictures, the explorer hidden behind the lantern stone, the warden reading as slabs up close, stiff explorer moves.
+- The riding camera is too far back, and labels overlap near the ship.
+- Befriended animals are lost on reload, photo mode closes at once, and the cockpit is not drawn.
+- Members of a herd or pack look alike, and dark skin in shade turns blue on green worlds.
+- Pæonixum does not hum near water yet.
 
 ## Next steps, in order
 
-1. Run the creature toolkit for the first time and build a viewer page for it.
-2. Teach the lighting shader about creature skin, then add instanced creatures and their shadows to the renderer.
-3. Design the species, one file each: strider, garden-backed shell walker, sky eel, bell drifter, sky manta, hopper, crawler, stalker, wader, sea giant, moth swarm. Then herds, sleep, curiosity, fleeing, night displays, and riding a befriended one.
-4. Flying, walking, scanning, lanterns, star map and warp, display, sound, saving, photo mode.
-5. Adaptive resolution driven by frame time, and a check on an integrated GPU.
-6. Playtest, fix, publish.
+1. Finish the fight check and the last species polish.
+2. Work through `docs/JOINING.md`.
+3. Finish `art/land` and `art/sky`, merge both into `build/farlantern`, and render every world again. Both change shaders and worlds, so expect conflicts.
+4. Playtest by hand, fix bugs, and measure speed with nothing else running, including on integrated graphics.
+5. Publish a private playable page.
+6. Later: a bigger goal or ending for the whole game.

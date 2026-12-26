@@ -39,6 +39,9 @@ const tang = (v, up) => mad(v, up, -dot(v, up));
 const level = (v, up, alt) => { for (const q of [v, alt]) if (fin(q)) { const t = tang(q, up), l = len(t); if (l > 1e-6) return mul(t, 1 / l); } return anyPerp(up); };
 const live = e => e.state !== 'burn' && e.state !== 'flee';
 const EMPTY = [];
+// Crowns of the trees for a height of 1: lowest leaf, highest leaf, radius.
+const CROWN = { bloom: [0.22, 1, 0.58], spire: [0.02, 0.9, 0.26], umbrella: [0.5, 1.1, 0.66], shard: [0.1, 0.8, 0.38], bubble: [0.4, 1.02, 0.33], column: [0.3, 1, 0.24], cap: [0.6, 1.04, 0.38], coil: [0, 0.9, 0.16], coral: [0.3, 0.78, 0.45], frond: [0.4, 0.9, 0.64] }, NOCROWN = [0.3, 1, 0.4];
+const crown = (b, slot) => { const f = b.flora && b.flora.find(f => f.slot === slot); return (f && CROWN[f.kind]) || NOCROWN; };
 
 export class Action {
   // looks: { QuellLook, LightLook } replaces the real ones, for tests without a browser.
@@ -52,6 +55,7 @@ export class Action {
   reset() {
     this.list.length = 0; this.hold = null; this.queue = []; this.zones = []; this.packs = new Map(); this.friends = new WeakMap(); this.wall = null; this.ember = null; this.flame = null; this.down = null; this.cuts = []; this.waves = []; this.shows = []; this.pull = 0; this.pulling = false; this.sources = []; this.srcT = 0; this.push = [0, 0, 0]; this.haze = 0; this.parts = []; this.sting = 0; this.boost = 0; this.gone = null;
     this.chain = 0; this.chainT = 0; this.cd = { sweep: 0, wave: 0, turn: 0, dodge: 0, burst: 0 }; this.buffer = null; this.turnT = 0; this.dodgeT = 0; this.mercy = 0; this.next = 1.5; this.roam = null; this.roamT = 25; this.chaseT = 20; this.lurkT = 0; this.stormT = 420; this.skyT = 0; this.scanT = 0; this.stormHit = 0; this.nerve = 4; this.nerveOf = null; this.emberT = 0; this.rekT = 0; this.huntT = 0;
+    this.regrow(); this.rocks = []; this.mapT = 0; this.mapP = null; this.gloom = 0;
   }
   setBody(b) { if (b === this.body) return; const S = this.hold; this.reset(); if (S) this.say('lost', { lantern: S.L, why: 'left' }); this.body = b || null; this.r = rng(hash(num(b && b.seed, 7), 4242, ++this.count)); this.seen = false; this.danger = 0; }
   get off() { return this.setting === 'off'; }
@@ -85,10 +89,10 @@ export class Action {
   slice(h) {
     const m = this.me, c = this.cd; for (const k in c) c[k] = Math.max(0, c[k] - h); this.turnT = Math.max(0, this.turnT - h); this.dodgeT = Math.max(0, this.dodgeT - h); this.mercy = Math.max(0, this.mercy - h); this.sting = Math.max(0, this.sting - h * 1.6); this.boost = Math.max(0, this.boost - h / 1.2); this.next -= h * (this.pulling ? 1.7 : 1); /* gathered light draws them */ if ((this.chainT -= h) <= 0) this.chain = 0;
     if (this.buffer && (this.buffer.t -= h) < 0) this.buffer = null; if (this.buffer && c.sweep <= 0) { const q = this.buffer; this.buffer = null; this.sweep(q.dir); }
-    this.tools(h); if (this.down) this.fallen(h);
+    this.survey(h); this.tools(h); if (this.down) this.fallen(h);
     if (!this.off) { if (this.hold) this.stepSiege(h); else if (!this.down) this.wander(h); this.spawnQueue(h); this.direct(h); this.stepFlame(h); this.stepStorm(h); this.hunt(h); this.allies(h); }
     for (let i = this.list.length - 1; i >= 0; i--) { const e = this.list[i]; this.think(e, h); if (e.gone || !fin(e.pos) || !fin(e.vel)) this.list.splice(i, 1); }
-    this.stepZones(h); this.rekindle(h);
+    this.stepZones(h); this.stepSunk(h); this.rekindle(h);
     if (this.off || this.down) return; if (m.off > 2.5 && m.mode === 'foot') this.skyT += h; else this.skyT = Math.max(0, this.skyT - h * 2);
   }
   rekindle(h) { const m = this.me; if (this.down || m.lampD > 40 || m.light >= LIGHT.rekindle || this.hold) return; this.rekT += h * 6; if (this.rekT >= 1) { this.rekT -= 1; this.gain(1); } }
@@ -96,6 +100,8 @@ export class Action {
   feelDanger(dt) {
     const m = this.me; let d = 0; if (!this.off) { for (const e of this.list) if (live(e) && e.state !== 'lurk') d += 0.22 * sat(1.3 - dist(e.pos, m.pos) / 70); for (const p of this.packs.values()) if (p.mode === 'stalk') d += 0.25; else if (p.mode === 'circle') d += 0.6; if (this.hold) d = Math.max(d, this.hold.warden ? 0.95 : 0.4 + 0.08 * this.hold.level); if (this.wall) d = Math.max(d, 0.35 + 0.3 * this.haze); if (this.flame) d = Math.max(d, 0.35); for (const e of this.list) if (e.state === 'lurk') d = Math.max(d, 0.18 * sat(1.6 - dist(e.pos, m.pos) / 60)); }
     d = sat(d); this.danger = sat(mix(this.danger, d, damp(d > this.danger ? 1.6 : 0.5, dt))); if (this.danger < 1e-3) this.danger = 0;
+    // how much of the daylight the dark has swallowed
+    const S = this.hold, g = this.off ? 0 : S ? (S.warden && live(S.warden) ? 1 : 0.34 + 0.07 * S.level) : this.wall ? 0.3 * this.haze : this.roam ? 0.3 : 0; this.gloom = mix(this.gloom, g, damp(g > this.gloom ? 0.75 : 1.5, dt)); if (this.gloom < 1e-3) this.gloom = 0;
   }
 
   // ================================================================== the traveller's tools
@@ -184,7 +190,8 @@ export class Action {
   burn(e) { if (!live(e)) return; e.state = 'burn'; e.t = 0; e.wind = 0; const n = LIGHT[e.kind] || 1; this.gain(n); this.say('burn', { pos: [...e.pos], kind: e.kind, light: n }); }
   leave(e) { if (!live(e)) return; e.state = 'flee'; e.t = 0; e.wind = e.strike = 0; }
   hurt(e, n, from, push = 3) {
-    if (!live(e) || !(n > 0)) return; if (e.state === 'lurk') { e.state = 'circle'; e.roam = true; } e.idle = 0; const open = e.state === 'rest' || e.state === 'stun';
+    if (!live(e) || !(n > 0)) return; { const c = mad(e.pos, e.up, e.kind === 'wisp' ? 0 : e.kind === 'warden' ? 1.7 : 0.9 * e.scale), v = fin(from) ? tang(sub(from, e.pos), e.up) : e.f, l = len(v) || 1; this.say('cut', { pos: mad(c, v, Math.min(BODY[e.kind].r * 0.85, l) / l), dir: mul(v, -1 / l), n, kind: e.kind }); }
+    if (e.state === 'lurk') { e.state = 'circle'; e.roam = true; } e.idle = 0; const open = e.state === 'rest' || e.state === 'stun';
     if (e.kind === 'warden') { e.hp -= n * (open ? 1 : WARDEN.guard); e.hurt = sat(1 - e.hp / e.max); if (e.hp <= 0) this.shed(e); return; }
     e.hp -= n; e.hurt = sat(1 - e.hp / e.max); const v = fin(from) ? tang(sub(e.pos, from), e.up) : e.f, l = len(v); if (l > 1e-6) e.vel = add(e.vel, mul(v, push / l)); e.bump = 0.25;
     if (e.hp <= 0) return this.burn(e); if (e.state !== 'rise' && (n >= 1.7 || e.state === 'wind' && e.t < e.windT * (e.S === SIEGE[0] ? 1 : 0.25))) { e.state = 'stun'; e.t = 0; e.stunT = n >= 1.7 ? 0.9 : 0.45; e.wind = e.strike = 0; }
@@ -203,7 +210,7 @@ export class Action {
     const m = this.me, T = this.tune; if (this.down || this.off) return; let busy = 0, any = null, bs = 1e9; const S = this.hold ? SIEGE[this.hold.level - 1] : SIEGE[Math.min(this.level, 4) - 1];
     // even places round the traveller, given out by where each one already is
     if ((this.slotT = (this.slotT || 0) - h) <= 0) { this.slotT = 0.5; const L = this.list.filter(e => live(e) && e.kind === 'shade' && e.state !== 'lurk'), x = anyPerp(m.up), y = cross(m.up, x); for (const e of L) { const v = tang(sub(e.pos, m.foot), m.up); e.ang = Math.atan2(dot(v, y), dot(v, x)); } L.sort((a, b) => a.ang - b.ang); const n = L.length; if (n) { let sx = 0, sy = 0; L.forEach((e, i) => { const a = e.ang - i / n * TAU; sx += Math.cos(a); sy += Math.sin(a); }); const base = Math.atan2(sy, sx) + 0.12; L.forEach((e, i) => { e.slot = base + i / n * TAU; }); } }
-    for (const e of this.list) { if (e.state === 'wind' || e.state === 'lunge') busy++; if (e.state !== 'circle' || e.kind === 'warden' || e.ready > 0 || !this.reaches(e)) continue; const v = tang(sub(e.pos, m.pos), m.up), l = len(v) || 1, s = l * 0.15 - dot(v, m.f) / l * 1.5 - e.idle * 0.2; if (s < bs) { bs = s; any = e; } }
+    for (const e of this.list) { if (e.state === 'wind' || e.state === 'lunge') busy++; if (e.state !== 'circle' || e.kind === 'warden' || e.ready > 0 || !this.reaches(e) || e.idle < 6 && this.between(e.pos, m.foot)) continue; const v = tang(sub(e.pos, m.pos), m.up), l = len(v) || 1, s = l * 0.15 - dot(v, m.f) / l * 1.5 - e.idle * 0.2; if (s < bs) { bs = s; any = e; } }
     for (const p of this.packs.values()) if (p.turn && (p.turn.k === 'wind' || p.turn.k === 'lunge')) busy++;
     const teach = this.hold && this.hold.teach && !this.hold.did.sweep && this.hold.t < 8; if (!any || teach || busy >= Math.min(T.most, S.most) || this.next > 0) return;
     const behind = dot(sub(any.pos, m.pos), m.f) < 0; any.state = 'wind'; any.t = 0; any.idle = 0; any.windT = Math.max(WIND_MIN, (any.kind === 'wisp' ? 0.7 : any.S.wind) * T.wind + (behind ? 0.2 : 0)); any.dir = null; this.next = (S.gap + this.r.range(-0.15, 0.4)) * T.gap;
@@ -215,6 +222,7 @@ export class Action {
     const m = this.me, W = this.W, b = this.body, T = this.tune; e.t += h; e.ready -= h; e.idle += h; e.bump = Math.max(0, e.bump - h); e.up = W.dir(b, e.pos); const flat = tang(sub(m.foot, e.pos), e.up), l = len(flat) || 1e-6, to = mul(flat, 1 / l), way = dist(e.pos, m.pos);
     if (e.state === 'burn') { e.dissolve = Math.min(1, e.dissolve + h / (e.kind === 'warden' ? 2.4 : 0.9)); e.vel = mul(e.vel, Math.exp(-5 * h)); this.shift(e, h); if (e.dissolve >= 1) e.gone = true; return; }
     if (e.state === 'flee') { e.dissolve = Math.min(1, e.dissolve + h / 1.4); e.vel = mix3(e.vel, mul(to, -8), damp(3, h)); this.shift(e, h); if (e.dissolve >= 1) e.gone = true; return; }
+    if (e.kind === 'warden' && (e.fellT = num(e.fellT) - h) <= 0) { e.fellT = 0.2; this.fell(e.pos, e.state === 'rise' ? 3 + 6 * e.t : 8.5); if (this.hold) this.bow(this.hold.L.p, 30); }
     if (e.state === 'rise') { e.dissolve = Math.max(0, 1 - e.t / 1.1); e.f = level(mix3(e.f, to, damp(5, h)), e.up, e.f); this.shift(e, h); if (e.t >= 1.1) { e.dissolve = 0; e.state = e.lurk ? 'lurk' : 'circle'; e.t = 0; } return; }
     // light keeps them out, and nobody is followed for ever
     if (!e.siege && m.safe && e.kind !== 'warden' && e.state !== 'lurk') { this.leave(e); return; } const most = m.fly ? 160 : m.ride ? 110 : 85; if (!e.siege && e.state !== 'lurk') { e.far = way > most ? e.far + h : 0; if (e.far > 3) { this.leave(e); return; } }
@@ -228,20 +236,21 @@ export class Action {
     else if (e.state === 'rest') { want = mul(to, -0.8); if (e.t > 0.95) { e.state = 'circle'; e.ready = this.r.range(1, 2) * Math.max(0.6, e.S.gap) * T.gap; } }
     else if (e.state === 'stun') { e.wind = e.strike = 0; if (e.t > num(e.stunT, 0.6)) { e.state = 'circle'; e.t = 0; e.ready = Math.max(e.ready, 0.7); } }
     for (const o of this.list) if (o !== e && o.kind === 'shade' && live(o)) { const v = tang(sub(e.pos, o.pos), e.up), d = len(v); if (d < 2.2 && d > 1e-4) want = mad(want, v, (2.2 - d) * 3 / d); }
-    e.vel = mix3(e.vel, want, damp(e.bump > 0 ? 3 : quick, h)); e.f = level(mix3(e.f, face, damp(9, h)), e.up, e.f); this.shift(e, h);
+    if (e.state !== 'lunge') want = this.steer(e, want); e.vel = mix3(e.vel, want, damp(e.bump > 0 ? 3 : quick, h)); e.f = level(mix3(e.f, face, damp(9, h)), e.up, e.f); this.shift(e, h); if (e.state === 'lunge' && e.struck > 6) this.crash(e);
   }
   // One blow lands, or is turned back on whoever gave it.
   land(e, n) { const r = this.blow(n, e.pos, e.kind); if (r === 'turn') { const from = this.me.foot; if (e.kind === 'warden') { e.state = 'stun'; e.t = 0; e.stunT = 3; e.strike = e.wind = 0; this.hurt(e, 4, from, 0); } else { this.hurt(e, TOOL.turn.dmg, from, 11); if (live(e)) { e.state = 'stun'; e.t = 0; e.stunT = 1.6; e.strike = e.wind = 0; } } } return r; }
   // Stuck or left behind in a siege: sinks away and rises again nearer.
   again(e) { const S = this.hold; if (!S) { this.leave(e); return; } const near = dist(this.me.foot, S.L.p) < 60 ? this.me.foot : S.L.p, d0 = this.W.dir(this.body, near), a = this.r() * TAU, x = anyPerp(d0), d = norm(mad(mad(d0, x, Math.cos(a) * 15 / this.body.R), cross(d0, x), Math.sin(a) * 15 / this.body.R)); e.alt = this.W.surface(this.body, d) + (e.kind === 'wisp' ? 5 : 0); e.pos = this.W.at(this.body, d, e.alt); e.up = d; e.vel = [0, 0, 0]; e.state = 'rise'; e.t = 0; e.idle = 0; e.dissolve = 1; e.wind = e.strike = 0; }
   // Drifts about an unlit lantern until somebody comes too close. Before the first lantern is lit it only backs away.
-  lurk(e, h, to, l) { const m = this.me, a = this.time * 0.07 * e.side + e.ph, up = this.W.dir(this.body, e.home), x = anyPerp(up), y = cross(up, x), R = 17 + 5 * Math.sin(this.time * 0.13 + e.ph), g = mad(mad(e.home, x, Math.cos(a) * R), y, Math.sin(a) * R); let v = tang(sub(g, e.pos), e.up), d = len(v) || 1; v = mul(v, Math.min(d, 2.4) / d); if (l < 14 && m.out) { if (m.ever > 0 && l < 8) { e.state = 'circle'; e.roam = true; e.t = 0; e.ready = 1; } else v = mul(to, -3.2); } e.vel = mix3(e.vel, v, damp(2.5, h)); e.f = level(mix3(e.f, l < 30 ? to : v, damp(3, h)), e.up, e.f); this.shift(e, h); if (l > 280 || !m.dark) this.leave(e); }
+  lurk(e, h, to, l) { const m = this.me, a = this.time * 0.07 * e.side + e.ph, up = this.W.dir(this.body, e.home), x = anyPerp(up), y = cross(up, x), R = 17 + 5 * Math.sin(this.time * 0.13 + e.ph), g = mad(mad(e.home, x, Math.cos(a) * R), y, Math.sin(a) * R); let v = tang(sub(g, e.pos), e.up), d = len(v) || 1; v = this.steer(e, mul(v, Math.min(d, 2.4) / d)); if (l < 14 && m.out) { if (m.ever > 0 && l < 8) { e.state = 'circle'; e.roam = true; e.t = 0; e.ready = 1; } else v = mul(to, -3.2); } e.vel = mix3(e.vel, v, damp(2.5, h)); e.f = level(mix3(e.f, l < 30 ? to : v, damp(3, h)), e.up, e.f); this.shift(e, h); if (l > 280 || !m.dark) this.leave(e); }
 
   // Moves along the ground, or through the air above it. Steep walls are climbed slowly instead of jumped.
   shift(e, h) {
-    const b = this.body, W = this.W, S = this.hold; let p = mad(e.pos, e.vel, h); if (!fin(p)) { e.gone = true; return; }
+    const b = this.body, W = this.W, S = this.hold; let p = mad(e.pos, e.vel, h); if (!fin(p)) { e.gone = true; return; } e.struck = e.kind !== 'warden' && live(e) && e.state !== 'rise' ? this.block(e, p, BODY[e.kind].r * 0.75 * e.scale) : 0;
     if (e.kind === 'wisp') { let d = W.dir(b, p), y = len(sub(p, b.pos)) - b.R; const lo = W.surface(b, d) + 1.1; if (y < lo) { const up = dot(e.vel, d); e.vel = mul(mad(e.vel, d, up < 0 ? -up : 0), Math.exp(-2.5 * h)); y = lo; p = W.at(b, d, y); } e.pos = p; e.alt = y; e.up = d; e.speed = len(e.vel); return; }
-    if (S && e.kind === 'shade') { const v = tang(sub(p, S.L.p), e.up), d = len(v); if (d < 6.8 && d > 1e-4 && Math.abs(dot(sub(p, S.L.p), e.up)) < 20) p = mad(p, v, (6.8 - d) / d * damp(12, h)); }
+    if (S && e.kind === 'shade') { // the terraces stay clear
+      const v = tang(sub(p, S.L.p), e.up), d = len(v); if (d < 6.8 && d > 1e-4 && Math.abs(dot(sub(p, S.L.p), e.up)) < 20) p = mad(p, v, (6.8 - d) / d * damp(12, h)); }
     let d = W.dir(b, p), g = W.surface(b, d); const rise = g - e.alt, can = (e.kind === 'warden' ? 5 : 12) * h; if (rise > can + 0.02 && rise > 0.3) { p = mad(e.pos, sub(p, e.pos), can / rise); d = W.dir(b, p); g = W.surface(b, d); } e.alt = g > e.alt ? g : Math.max(g, e.alt - 16 * h); e.pos = W.at(b, d, e.alt); e.up = d; e.vel = tang(e.vel, d); e.speed = len(e.vel);
   }
   // Wisps fly in the traveller's own moving frame, but can only turn so hard: tight turns and full speed shake them off.
@@ -252,7 +261,7 @@ export class Action {
     else if (e.state === 'lunge') { want = e.dash; lim = 220; e.strike = sat(e.t / e.long); if (!e.did && d < (ship ? 4.6 : m.ride ? 2.4 : 1.45)) { e.did = true; this.land(e, e.S.dmg * 0.75); if (!live(e) || e.state !== 'lunge') return; } if (e.t >= e.long) { e.state = 'rest'; e.t = 0; e.strike = 0; } }
     else { want = mul(mv, 0.5); if (e.t > num(e.stunT, 0.6)) { e.state = 'circle'; e.t = 0; e.ready = Math.max(e.ready, 0.8); } }
     for (const o of this.list) if (o !== e && o.kind === 'wisp') { const v = sub(e.pos, o.pos), l = len(v); if (l < 3 && l > 1e-4) want = mad(want, v, (3 - l) * 2 / l); }
-    if (e.state !== 'lunge') { const w = len(want), top = cap * 1.04; if (w > top) want = mul(want, top / w); } const dv = sub(want, e.vel), dl = len(dv), step = Math.min(dl, Math.max(lim * h, 0)); if (dl > 1e-9) e.vel = mad(e.vel, dv, step / dl); e.f = level(mix3(e.f, e.state === 'circle' && len(e.vel) > 6 ? e.vel : to, damp(8, h)), e.up, e.f); this.shift(e, h);
+    if (e.state !== 'lunge') { if (!ship) want = this.steer(e, want); const w = len(want), top = cap * 1.04; if (w > top) want = mul(want, top / w); } const dv = sub(want, e.vel), dl = len(dv), step = Math.min(dl, Math.max(lim * h, 0)); if (dl > 1e-9) e.vel = mad(e.vel, dv, step / dl); e.f = level(mix3(e.f, e.state === 'circle' && len(e.vel) > 6 ? e.vel : to, damp(8, h)), e.up, e.f); this.shift(e, h); if (e.state === 'lunge' && e.struck > 8) this.crash(e);
   }
 
   // ------------------------------------------------------------------ the warden
@@ -271,7 +280,7 @@ export class Action {
   }
   ground(p) { const d = this.W.dir(this.body, p); return this.W.at(this.body, d, this.W.surface(this.body, d)); }
   // Marked places where something is about to come down.
-  stepZones(h) { const m = this.me; for (let i = this.zones.length - 1; i >= 0; i--) { const z = this.zones[i]; if (!z) continue; if (!z.by || !live(z.by) || z.by.state === 'shed' || z.by.state === 'stun') { this.zones.splice(i, 1); continue; } z.t += h; if (z.t < z.T) continue; this.zones.splice(i, 1); if (z.low) { this.say('slam', { pos: [...z.p], r: z.r, low: true }); continue; } const v = sub(m.foot, z.p), y = dot(v, m.up); this.say('slam', { pos: [...z.p], r: z.r }); if (len(tang(v, m.up)) < z.r && y < (z.fall ? 2.4 : 1.05) && y > -3) { this.land(z.by, z.n); if (this.down) return; } } }
+  stepZones(h) { const m = this.me; for (let i = this.zones.length - 1; i >= 0; i--) { const z = this.zones[i]; if (!z) continue; if (!z.by || !live(z.by) || z.by.state === 'shed' || z.by.state === 'stun') { this.zones.splice(i, 1); continue; } z.t += h; if (z.t < z.T) continue; this.zones.splice(i, 1); if (z.low) { this.say('slam', { pos: [...z.p], r: z.r, low: true }); continue; } const v = sub(m.foot, z.p), y = dot(v, m.up); this.say('slam', { pos: [...z.p], r: z.r, fall: !!z.fall }); if (!z.fall) this.fell(z.p, z.r * 0.7); if (len(tang(v, m.up)) < z.r && y < (z.fall ? 2.4 : 1.05) && y > -3) { this.land(z.by, z.n); if (this.down) return; } } }
 
   // ================================================================== sieges
   // Begins the fight for a lantern. A `clear` event tells the game to light it; with danger off that comes at once.
@@ -286,7 +295,7 @@ export class Action {
     let alive = 0, choke = 0; for (const e of this.list) if (live(e) && e.siege) { alive++; if (e.kind === 'shade' && dist(e.pos, S.L.p) < 8) choke++; } alive += this.queue.length; const last = S.i === S.n - 1, gate = S.i < 0 ? 0.02 : last ? 1 : (S.i + 1) / S.n, fight = S.S.warden && last;
     if (d < 50) { if (S.k < gate && !(fight && (alive || !S.came))) S.k = Math.min(gate, S.k + h / S.T * (alive === 0 ? (last ? 2.5 : 1.35) : 1) * Math.max(0.3, 1 - 0.25 * choke)); } else S.k = Math.max(0, S.k - 0.02 * h);
     if (!last && S.lull <= 0 && S.k >= gate - 1e-6 && alive <= (S.i < 0 ? 99 : S.level > 2 ? 1 : 0)) {
-      S.i++; S.lull = 2; S.wt = 0; S.came = true; const [a, b] = S.S.waves[S.i], boss = S.S.warden && S.i === S.n - 1; if (boss) { const w = this.spawn('warden', this.clearing(S.L), { siege: true }); S.warden = w; if (w) { w.ready = 4; this.say('warden', { stage: 0, pos: [...w.pos] }); } } else this.call(Math.max(a ? 1 : 0, Math.round(a * S.ease)), Math.round(b * S.ease), true, S.L.p, 22, 32); this.say('wave', { n: S.i + 1, of: S.n, lantern: S.L });
+      S.i++; S.lull = 2; S.wt = 0; S.came = true; const [a, b] = S.S.waves[S.i], boss = S.S.warden && S.i === S.n - 1; if (boss) { const w = this.spawn('warden', this.clearing(S.L), { siege: true }); S.warden = w; if (w) { w.ready = 4; this.bow(S.L.p, 30); this.bow(w.pos, 16); this.say('warden', { stage: 0, pos: [...w.pos] }); } } else this.call(Math.max(a ? 1 : 0, Math.round(a * S.ease)), Math.round(b * S.ease), true, S.L.p, 22, 32); this.say('wave', { n: S.i + 1, of: S.n, lantern: S.L });
     }
     // somebody hovering out of reach gets company in the air
     if (this.skyT > 4 && !S.teach && !this.list.some(e => e.kind === 'wisp' && live(e))) { this.skyT = 0; this.call(0, 1, true, m.foot, 12, 16); }
@@ -298,9 +307,60 @@ export class Action {
     for (let i = 0; i < 24; i++) { const a = (i + 0.5) / 24 * TAU, d = norm(mad(up, rotAxis(v, up, a), 19 / b.R)), p = this.ground(mad(b.pos, d, b.R)), w = sub(p, m.pos), l = len(w) || 1, side = Math.min(a, TAU - a); let s = 6 * Math.max(0, 0.95 - side) + 0.6 * Math.abs(side - 1.3) + 2 * Math.max(0, 14 - l) + (1 - dot(this.W.normal(b, d, 5), d)) * 30 + (b.sea && this.W.height(b, d) < 0.5 ? 8 : 0); for (const t of T) { const q = sub(t, p), x = dot(sub(t, m.pos), w) / l; if (len(tang(q, up)) < 8) s += 0.5; if (x > 1 && x < l) { const o = len(tang(sub(sub(t, m.pos), mul(w, x / l)), up)); if (o < 5) s += 0.7; } } if (s < bs) { bs = s; best = d; } }
     return best;
   }
-  // Tree trunks within r metres of p, from the object tiles the renderer keeps.
-  trees(p, r) { const T = this.R.tiles, out = []; if (!Array.isArray(T)) return out; const o = sub(this.body.pos, p), up = this.W.dir(this.body, p); for (const t of T) { if (!t || !t.c || !t.rules || !t.lists || t.b && t.b !== this.body) continue; const x = t.c[0] + o[0], y = t.c[1] + o[1], z = t.c[2] + o[2]; if (len(tang([x, y, z], up)) > num(t.arc, 64) * 1.5 + r) continue; for (let k = 0; k < t.rules.length; k++) { if (t.rules[k].slot > 2) continue; const a = t.lists[k] || EMPTY; for (let i = 0; i + 5 < a.length; i += 6) { const X = a[i] + x, Y = a[i + 1] + y, Z = a[i + 2] + z; if (X * X + Y * Y + Z * Z < r * r) out.push([p[0] + X, p[1] + Y, p[2] + Z]); } } } return out; }
+  // Tree trunks within r metres of p.
+  trees(p, r) { return this.things(p, r).filter(s => !s.dome).map(s => s.p); }
   lit(L, level) { for (const e of this.list) this.burn(e); if (this.body) this.last[this.body.key] = L; delete this.tries[L.id]; this.ember = null; this.roamT = Math.max(this.roamT, 60); this.say('clear', { lantern: L, level, pos: [...L.p] }); }
+
+  // ================================================================== wood and stone
+  // Trunks and boulders within r metres of p, from the object tiles the renderer keeps. a and i say where a tile keeps one, so that it can be moved.
+  things(p, r) {
+    const T = this.R.tiles, out = [], b = this.body; if (!Array.isArray(T) || !b) return out; const o = sub(b.pos, p), up = this.W.dir(b, p);
+    for (const t of T) {
+      if (!t || !t.c || !t.rules || !t.lists || t.b && t.b !== b) continue; const x = t.c[0] + o[0], y = t.c[1] + o[1], z = t.c[2] + o[2]; if (len(tang([x, y, z], up)) > num(t.arc, 64) * 1.5 + r) continue; // tile centres lie at sea level, so only the level distance counts
+      for (let k = 0; k < t.rules.length; k++) { const q = t.rules[k].slot, dome = q === 6; if (q > 2 && !dome) continue; const a = t.lists[k] || EMPTY; for (let i = 0; i + 5 < a.length; i += 6) { const X = a[i] + x, Y = a[i + 1] + y, Z = a[i + 2] + z; let n = a[i + 3]; if (this.sunk.length) { const g = this.sunk.find(g => !g.to && g.i === i && g.a === a); if (g) n = g.o[3]; } if (X * X + Y * Y + Z * Z < r * r && !(n < 0.35)) out.push({ p: [p[0] + X, p[1] + Y, p[2] + Z], r: dome ? n * 0.42 : 0.12 + n * 0.03, h: dome ? n * 0.75 : 60, dome, size: n, crown: dome ? null : crown(b, q), a, i }); } }
+    }
+    return out;
+  }
+  // The warden needs room: when it comes, trees and rocks round the lantern bow and sink, nearest first.
+  bow(p, r) { if (!this.rocks.some(s => s.a)) { this.mapT = 0; this.survey(0); } for (const s of this.rocks) if (s.a) { const d = dist(s.p, p); if (d < r) this.fell(s.p, 0, d / 13); } }
+  // What stands round the traveller, renewed now and then while something hostile is about.
+  survey(h) {
+    if ((this.mapT -= h) > 0 && this.mapP && dist(this.mapP, this.me.foot) < 9) return; this.mapT = 0.8; this.mapP = this.me.foot; if (this.list.length || this.hold || this.sunk.length) this.lastT = this.time; else if (this.time - num(this.lastT, -99) > 8) { if (this.rocks.length) this.rocks = []; return; }
+    const near = this.me.fly ? 0 : 55; this.rocks = near ? this.things(this.me.foot, near) : []; for (const L of this.body.lanterns || EMPTY) if (L && fin(L.p) && dist(L.p, this.me.foot) < 120) this.rocks.push({ p: L.p, r: 4.6, h: 15 });
+  }
+  // Keeps p, where e is about to be, out of wood and stone. Speed into it is lost, the rest slides round. Returns how hard e struck it.
+  block(e, p, r) {
+    const u = e.up, v = e.vel; let hard = 0;
+    for (const s of this.rocks) {
+      const x = p[0] - s.p[0], y = p[1] - s.p[1], z = p[2] - s.p[2], hi = x * u[0] + y * u[1] + z * u[2]; if (hi > s.h || hi < -4) continue; const R = r + (s.dome ? s.r * Math.sqrt(1 - (Math.max(0, hi) / s.h) ** 2) : s.r), X = x - u[0] * hi, Y = y - u[1] * hi, Z = z - u[2] * hi, l = Math.hypot(X, Y, Z); if (l >= R || l < 1e-4) continue;
+      const a = X / l, b = Y / l, c = Z / l, k = Math.min(R - l, 0.35), w = v[0] * a + v[1] * b + v[2] * c; p[0] += a * k; p[1] += b * k; p[2] += c * k; if (w >= 0) continue; hard = Math.max(hard, -w);
+      const A = u[1] * c - u[2] * b, B = u[2] * a - u[0] * c, C = u[0] * b - u[1] * a, g = v[0] * A + v[1] * B + v[2] * C, t = -w * 0.8 * (Math.abs(g) > 0.3 ? Math.sign(g) : e.side || 1); v[0] += A * t - a * w; v[1] += B * t - b * w; v[2] += C * t - c * w;
+    }
+    return hard;
+  }
+  // Bends a wish to move round whatever stands ahead.
+  steer(e, want) {
+    const sp = len(want); if (sp < 0.5) return want; const d = mul(want, 1 / sp), u = e.up, r = BODY[e.kind].r * e.scale + 0.5; let out = want;
+    for (const s of this.rocks) { const v = sub(s.p, e.pos), hi = -dot(v, u); if (hi > s.h) continue; const f = tang(v, u), x = dot(f, d), far = 2.2 + s.r + sp * 0.35; if (x < 0 || x > far) continue; const q = mad(f, d, -x), l = len(q), need = s.r + r; if (l < need) out = mad(out, l > 0.05 ? q : cross(u, d), -sp * 1.3 * (1 - l / need) * (1 - x / far) / (l > 0.05 ? l : 1)); }
+    return out;
+  }
+  // Is there a trunk or a boulder between two places on the ground?
+  between(a, b) { const u = this.me.up, v = tang(sub(b, a), u), l = len(v); if (l < 1) return false; for (const s of this.rocks) { if (s.h < 1.2) continue; const q = tang(sub(s.p, a), u), x = dot(q, v) / l; if (x > 0.3 && x < l - 0.3 && len(mad(q, v, -x / l)) < s.r + 0.25) return true; } return false; }
+  // A rush that ends against wood or stone: the traveller can use the land as a shield.
+  crash(e) { e.state = 'stun'; e.t = 0; e.stunT = 1.5; e.wind = e.strike = 0; e.vel = mul(e.vel, -0.25); this.say('crash', { pos: mad(e.pos, e.up, e.kind === 'wisp' ? 0 : 0.8), kind: e.kind }); e.hp -= 0.8; e.hurt = sat(1 - e.hp / e.max); if (e.hp <= 0) this.burn(e); }
+  // The warden's dark pulls trees and boulders under. They grow back once it is gone.
+  fell(p, r, wait = 0) {
+    for (const s of this.rocks) { if (!s.a || s.h < 0 || len(tang(sub(s.p, p), this.me.up)) > r + s.r) continue; s.h = -9; let q = this.sunk.find(q => q.a === s.a && q.i === s.i); if (!q) { q = { a: s.a, i: s.i, o: [s.a[s.i], s.a[s.i + 1], s.a[s.i + 2], s.a[s.i + 3]], p: s.p, up: this.W.dir(this.body, s.p), k: 0, to: 0, wait: 0 }; this.sunk.push(q); if (!wait || this.sunk.length % 3 === 0) this.say('fell', { pos: [...s.p], size: s.size, dome: s.dome }); } if (!q.to) { q.to = 1; q.wait = wait; } }
+  }
+  // A tree or boulder that hides the traveller from the eye bows out of the way, and stays down while the traveller is near it.
+  part(s) { let q = this.sunk.find(q => q.a === s.a && q.i === s.i); if (!q) { q = { a: s.a, i: s.i, o: [s.a[s.i], s.a[s.i + 1], s.a[s.i + 2], s.a[s.i + 3]], p: s.p, up: this.W.dir(this.body, s.p), k: 0, to: 1, wait: 0 }; this.sunk.push(q); } s.h = -9; q.to = 1; q.wait = 0; q.eye = 3; }
+  stepSunk(h) {
+    if (!this.sunk.length) return; const w = this.hold && this.hold.warden, on = w && live(w); for (let i = this.sunk.length - 1; i >= 0; i--) {
+      const q = this.sunk[i]; if (q.eye > 0 && (this.danger < 0.3 || dist(q.p, this.me.foot) > 9 + q.o[3])) q.eye -= h; if (!on && q.to && !(q.eye > 0)) { q.to = 0; q.wait = 0.8 + dist(q.p, this.me.foot) / 16; } if ((q.wait -= h) > 0) continue; const k = clamp(q.k + (q.to ? h / (q.eye > 0 ? 0.45 : 1.2) : -h / 2.2), 0, 1); if (k === q.k) { if (!q.to) this.sunk.splice(i, 1); continue; } q.k = k; if (k === 0) { for (let c = 0; c < 4; c++) q.a[q.i + c] = q.o[c]; continue; }
+      const e = ss(0, 1, k); for (let c = 0; c < 3; c++) q.a[q.i + c] = q.o[c] - q.up[c] * q.o[3] * 0.4 * e; q.a[q.i + 3] = q.o[3] * (1 - 0.985 * e);
+    }
+  }
+  regrow() { for (const q of this.sunk || EMPTY) for (let c = 0; c < 4; c++) q.a[q.i + c] = q.o[c]; this.sunk = []; }
 
   // ================================================================== away from the lanterns
   wander(h) {
@@ -394,6 +454,8 @@ export class Action {
     if (this.flame) return { kind: 'flame', name: 'Carry the flame home', step: 0, steps: 1, value: sat(this.flame.life), text: '' }; return null;
   }
   get gather() { return this.pulling ? this.pull : 0; }
+  // Whoever matters most to the eye right now, or null: whoever is about to strike, then the warden, then the nearest.
+  focus() { const m = this.me; let best = null, bs = 1e9; for (const e of this.list) { if (!live(e) || e.state === 'lurk') continue; const d = dist(e.pos, m.pos), big = e.kind === 'warden'; if (d > (big ? 70 : 24)) continue; const s = d - (e.state === 'wind' || e.state === 'lunge' ? 9 : 0) - (big ? 16 : 0) - (e === this.eyed ? 3 : 0) - 3 * dot(sub(e.pos, m.pos), m.f) / (d || 1); if (s < bs) { bs = s; best = e; } } return (this.eyed = best); }
   // One short lesson at a time, in the very first siege.
   get hint() { const S = this.hold; if (this.wall && num(this.wall.x) < 200) return 'Take shelter: a lit lantern, your ship, or behind a hill'; if (S && S.warden && S.warden.state === 'wind' && num(this.taught[S.warden.move]) < 2) return { slam: 'Step out of the ring before it lands', low: 'Jump over the low sweep', rain: 'Keep moving, out of the rings' }[S.warden.move]; if (!S || !S.teach || S.i < 0) return null; const d = S.did; if ((d.sweep || 0) < 2 && S.i < 2) return 'Click to sweep your light through them'; if (!d.wave && S.i > 0) return 'Hold the button to gather light, then let go'; if (!d.turn && S.i > 1) return 'Right click just before a blow lands to turn it back'; return null; }
   // Marks for whatever is after the traveller: {id, p, kind, name, k}.
@@ -402,13 +464,81 @@ export class Action {
   // ================================================================== drawing
   draw(cam, dt = this.dt || 0) {
     this.dt = 0; const R = this.R, L = this.light, m = this.me, B = R.beams, U = R.lights; R.hurt = this.down ? 0.4 * (1 - ss(0.2, 1.2, this.down.t)) : Math.max(this.sting, 0); if (!this.body || !cam || !fin(cam.pos)) return;
-    try { if (this.quell) this.quell.draw(this.list, cam, dt, this.night); } catch (e) { console.error('quell look', e); this.quell = null; }
+    try { if (this.quell) this.quell.draw(this.list, cam, dt, this.night, m.fly ? null : mad(m.foot, m.up, 1.2)); } catch (e) { console.error('quell look', e); this.quell = null; }
+    if (U && this.gloom > 0.05 && !m.fly) { const v = sub(cam.pos, m.pos), l = len(v) || 1, k = this.gloom * mix(9, 3.4, this.night); U.unshift({ p: mad(mad(m.foot, m.up, 2.3), v, Math.min(1.5, l * 0.4) / l), r: 8, c: [k, k * 0.62, k * 0.32] }); }
+    if (L && L.event && dt > 0) for (const e of this.events) { const p = e.pos || e.lantern?.p; if (fin(p)) L.event(e, this.W.dir(this.body, p)); }
     if (L && L.storm) { const w = this.wall; if (w) { w.k = Math.min(1, num(w.k) + dt * 0.6); w.side = w.side || norm(cross(m.up, w.dir)); this.gone = w; } else if (this.gone && (this.gone.k -= dt * 0.7) <= 0) this.gone = null; const g = this.gone; if (g) L.storm({ o: g.o, dir: g.dir, side: g.side, up: m.up, s: g.s, at: m.foot, k: g.k }); }
     if (L && L.zone) for (const z of this.zones) { const up = this.W.dir(this.body, z.p); if (!z.ring) { const n = z.low ? 41 : z.r > 4 ? 56 : 32, v = level(z.dir, up); z.ring = Array.from({ length: n }, (_, i) => mad(this.ground(mad(z.p, rotAxis(v, up, z.low ? (i / (n - 1) - 0.5) * 2.5 : i / n * TAU), z.r)), up, 0.05)); } z.up = up; z.k = sat(z.t / z.T); L.zone(z); }
     const E = this.flame ? null : this.ember, F = this.flame, glow = (p, k, tall) => { const up = this.W.dir(this.body, p), fl = 0.85 + 0.15 * Math.sin(this.time * 9); if (B) { B.push({ a: p, b: mad(p, up, 0.9 * k + 0.2), w: [0.16, 0.05], c: [1, 0.6, 0.24, 7 * k * fl], m: 1 }); if (tall) B.push({ a: p, b: mad(p, up, 160), w: [0.5, 2], c: [1, 0.62, 0.26, 0.7], m: 0 }); } if (U) U.push({ p: mad(p, up, 0.6), r: 16, c: [7 * k * fl, 4 * k * fl, 1.5 * k * fl] }); }; if (E) glow(mad(E.p, this.W.dir(this.body, E.p), 0.5), 1, true); if (F) glow(mad(mad(m.pos, m.up, 1.35), m.f, 0.45), 0.35 + 0.65 * sat(F.life), false);
     if (!L) return; try {
       const S = TOOL.sweep, hand = mad(m.pos, m.up, 1.1); for (const c of this.cuts) L.sweep({ pos: hand, f: c.dir, up: m.up, k: sat(c.t / S.show), power: S.power[c.i], side: c.side }); for (const w of this.waves) L.wave({ pos: w.pos, up: w.up, r: w.r, k: sat(w.r / w.R), power: w.power });
-      if (this.pulling) for (const s of this.sources) L.gather({ from: s.p, to: hand, k: this.pull }); if (this.pulling && !this.sources.length) L.gather({ from: mad(mad(m.pos, m.f, 2.4), m.up, 0.2), to: hand, k: this.pull }); for (const s of this.shows) if (s.kind === 'turn') L.turn({ pos: hand, dir: s.dir, k: sat(s.t / s.T) }); else L.burst({ pos: m.pos, up: m.up, k: sat(s.t / s.T) }); L.draw(cam, dt);
+      if (this.pulling) for (const s of this.sources) L.gather({ from: s.p, to: this.palms || hand, k: this.pull }); if (this.pulling && !this.sources.length) L.gather({ from: mad(mad(m.pos, m.f, 2.4), m.up, 0.2), to: this.palms || hand, k: this.pull }); for (const s of this.shows) if (s.kind === 'turn') L.turn({ pos: hand, dir: s.dir, k: sat(s.t / s.T) }); else L.burst({ pos: m.pos, up: m.up, k: sat(s.t / s.T) }); L.draw(cam, dt);
     } catch (e) { console.error('light look', e); this.light = null; }
+  }
+}
+
+// ================================================================== the eye behind the traveller
+// In a fight it looks for a place from which both the traveller and the attacker are seen. It comes closer or walks round rather than pass through stone, wood or ground.
+// Outline of a lantern as [height, radius], shut and wide open.
+const BUD = [[0, 6.3], [0.5, 5.6], [0.9, 4.9], [1.3, 4.2], [1.7, 3.9], [2.6, 3.95], [4.9, 4.5], [7.4, 4.4], [10, 4.1], [12.2, 4.1], [14, 2], [17, 1.9]], BLOOM = [[0, 6.3], [0.5, 5.6], [0.9, 4.9], [1.3, 4.6], [1.9, 4.7], [3.3, 6.6], [5.3, 8.1], [7.8, 9.1], [12.5, 9.3], [13, 3.6], [20, 2.4]];
+const outline = (T, y) => { for (let i = 1; i < T.length; i++) if (y < T[i][0]) { const [a, r] = T[i - 1], [b, q] = T[i]; return mix(r, q, sat((y - a) / (b - a))); } return -9; };
+const ORBS = [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.3, -1.3, 1.7, -1.7, 2.2, -2.2, 2.8, -2.8], LIFTS = [0, 0.38];
+export class Eye {
+  constructor(world) { this.W = world; this.near = []; this.only = 0; this.thin = 1; this.rest(); }
+  rest() { this.w = 0; this.k = 1; this.orb = this.orbV = this.vyV = this.vpV = 0; this.lift = 0; this.goal = [0, 0]; this.scan = 0; this.side = 1; this.want = 1; this.d = 5; this.big = 0; this.over = 0; this.vy = 0; this.vp = 0; this.spot = null; this.foe = null; this.yaw = 0; this.close = 9; this.inn = false; this.veil = []; this.veilT = 0; }
+  // Distance from q to whatever it may not enter. m scales the margin kept from it. only: 1 stone alone, 2 everything but trunks, which are thin enough to pass by.
+  gap(q, u, m) {
+    let g = 1e9; const only = this.only; for (const s of this.near) {
+      if (only && (only === 1 || !s.leaf) && !s.lamp && !(s.dome && !s.beast)) continue;
+      const x = q[0] - s.p[0], y = q[1] - s.p[1], z = q[2] - s.p[2], hi = x * u[0] + y * u[1] + z * u[2], l = Math.sqrt(Math.max(0, x * x + y * y + z * z - hi * hi)); let d;
+      if (s.lamp) d = hi > 21 ? hi - 20 : l - mix(outline(BUD, Math.max(0, hi)), outline(BLOOM, Math.max(0, hi)), s.k) - 0.65 * m; else if (s.dome) d = (Math.hypot(l / (s.r * 1.08), Math.max(0, hi) / (s.h * 1.08)) - 1) * Math.min(s.r, s.h) - 0.75 * m; else if (hi > s.h) continue; else { d = only ? 1e9 : l - s.r - 0.22 * m; if (s.leaf) { const [a, b, r] = s.crown, n = s.size, H = (b - a) * 0.5 * n, w = r * 0.92 * n; d = Math.min(d, (Math.hypot(l / w, (hi - (a + b) * 0.5 * n) / H) - 1) * Math.min(w, H) - 0.3 * m); } }
+      if (d < g) g = d;
+    } return g;
+  }
+  // Does s stand between the eye at c and a point p on the traveller?
+  hides(s, c, p, u) {
+    const v = sub(p, c), D = len(v), low = s.crown ? s.crown[0] * s.size : 0; for (let t = 0; t < D - 0.1; t += 0.2) {
+      const k = t / D, x = c[0] + v[0] * k - s.p[0], y = c[1] + v[1] * k - s.p[1], z = c[2] + v[2] * k - s.p[2], hi = x * u[0] + y * u[1] + z * u[2], l = Math.sqrt(Math.max(0, x * x + y * y + z * z - hi * hi)); if (hi < 0) continue; if (s.dome) { if (Math.hypot(l / s.r, hi / s.h) < 0.95) return true; continue; }
+      const [a, b, r] = s.crown, n = s.size; if (hi < low && l < s.r + 0.1 + 0.25 * r * n * hi / low) return true; /* boughs spread on the way up */ if (Math.hypot(l / (r * 0.85 * n), (hi - (a + b) * 0.5 * n) / ((b - a) * 0.45 * n)) < 1) return true;
+    } return false;
+  }
+  // How far one gets from a along unit v before something is in the way, at most D. The margin grows on the way out, because the traveller may lean on a wall.
+  reach(b, a, v, D, u, fine) {
+    let t = 0, q = a, slack = 0; for (let n = 0; n < 40 && t < D; n++) { q = mad(a, v, t); let g = this.gap(q, u, Math.min(1, 0.1 + t * 0.17) * this.thin); if (!n) slack = Math.max(0, 0.12 - g); g += slack * Math.max(0, 1 - t / 2); if (g < 0.02) break; t += Math.max(0.08, g); } t = Math.min(t, D); // who already leans on something may still step away from it
+    if (!b.gas) { const over = s => { const p = mad(a, v, s), d = this.W.dir(b, p); return len(sub(p, b.pos)) - b.R - this.W.surface(b, d) - 0.35; }, n = fine ? 8 : 2; let g0 = 1; for (let i = 1; i <= n; i++) { const s = t * i / n, g = over(s); if (g < 0) { t = t * (i - 1 + g0 / (g0 - g)) / n; break; } g0 = g; } }
+    return t;
+  }
+  // P: the player after P.camera has filled cam. o: {foe: {pos, up, kind, state, stage} or null, show: {p, d, top} (something worth looking at), rocks, lamp, k (how far it is open), fight, idle}.
+  update(cam, P, o, dt) {
+    const W = this.W, b = P.body, up = P.up, H = P.head, R = cross(H, up); if (!b || !fin(H)) return; const foe = o.foe, show = o.show, piv = sub(mad(P.pos, up, 1.55 + num(P.c?.yo)), P.c?.lag || [0, 0, 0]), yaw = v => Math.atan2(-dot(v, R), dot(v, H)), rise = v => Math.asin(clamp(dot(v, up) / (len(v) || 1), -1, 1)); this.near.length = 0;
+    if (o.lamp) { const v = sub(P.pos, o.lamp.p), l = len(tang(v, up)); if (l < 2.9 && dot(v, up) < 14) this.inn = true; else if (this.inn && l > 3.3) { const v = sub(cam.pos, piv), n = len(v) || 1; this.near.push({ p: o.lamp.p, lamp: true, k: num(o.k) }); if (o.fight || l > 9 || this.reach(b, piv, mul(v, 1 / n), n, up, false) > n * 0.95) this.inn = false; this.near.length = 0; } } else this.inn = false; // between the petals there is no way round the stone: there the usual eye serves
+    let on = show || foe || o.fight ? 1 : 0; if (o.lamp && !this.inn) { this.near.push({ p: o.lamp.p, lamp: true, k: num(o.k) }); if (!on && dist(o.lamp.p, P.pos) < 11) { const v = sub(cam.pos, piv), n = len(v); if (n > 1 && this.reach(b, piv, mul(v, 1 / n), n, up, false) < n * (this.w > 0 ? 0.85 : 0.6)) on = 1; } } // in quiet hours it only steps in when stone stands behind the traveller
+    this.w = mix(this.w, on, damp(on ? 2.4 : 1.3, dt)); if (this.w < 0.004 && !on) this.w = 0;
+    if (this.w > 0) { for (const s of o.rocks || EMPTY) if (s.a && s.h > 0) { const l = dist(s.p, P.pos), w = s.crown ? s.crown[2] * s.size : s.r; if (l > 12 + w) continue; s.leaf = false; this.near.push(s); }
+      for (const a of o.beasts || EMPTY) { const h = num(a.sp?.def?.height, 1) * num(a.scale, 1); if (h > 1.8 && fin(a.pos) && dist(a.pos, P.pos) < 14 + h) this.near.push({ p: a.pos, dome: true, r: h * 0.5, h: h * 0.95, beast: true }); } }
+    for (const s of this.near) if (s.crown || s.beast) { s.leaf = true; const o = this.near; this.near = [s]; if (this.gap(piv, up, 1) < 0.05) { s.leaf = false; if (s.beast) s.h = s.r = 0.01; } this.near = o; } // under a crown there is no way round it
+    let pos = cam.pos, F = cam.f.f; this.yaw = 0; if (this.w > 0) {
+      const big = foe && foe.kind === 'warden' && !show ? 1 : 0; this.big = mix(this.big, big, damp(1.5, dt)); cam.fov += 0.12 * this.big * this.w; this.over = mix(this.over, big && foe.move === 'low' && (foe.state === 'wind' || foe.state === 'lunge') ? 1 : 0, damp(3, dt)); // over the low sweep, to see the ring come
+      // the point to keep in sight glides from one attacker to the next
+      const mark = show ? show.p : foe ? mad(foe.pos, foe.up, big ? 6 : foe.kind === 'wisp' ? 0 : 0.8) : null; if (mark) { const v = sub(mark, piv); this.spot = this.spot ? mix3(this.spot, v, damp(5, dt)) : v; this.spotK = mix(num(this.spotK), 1, damp(4, dt)); } else { this.spotK = mix(num(this.spotK), 0, damp(3, dt)); if (this.spotK < 0.02) this.spot = null; }
+      const spot = this.spot && add(piv, this.spot), far = this.spot ? len(tang(this.spot, up)) : 9, D0 = show ? clamp(show.d - far, 7, 14) : big ? clamp(20 - far, 8.5, 13.5) : 5 + 0.09 * clamp(far, 0, 12), low = clamp(-P.pitch, big || show ? 0 : -0.1, 0.9) * (big ? 0.6 : 1) + 0.09 + 0.46 * this.over; this.d = mix(this.d, D0, damp(1.8, dt));
+      const back = (a, e) => { const h = rotAxis(H, up, a); const c = Math.cos(e), x = this.side * 0.13; return add(add(mul(h, -c), mul(up, Math.sin(e) + 0.035)), mul(cross(h, up), x)); }, /* a little over one shoulder */ home = show ? yaw(sub(show.p, piv)) : 0;
+      if ((this.scan -= dt) <= 0) { // a better place to stand?
+        this.scan = 0.11; let bs = -1e9; const turn = a => Math.atan2(Math.sin(a), Math.cos(a)); for (const q of ORBS) for (const l of LIFTS) {
+          const a = q + home, v = norm(back(a, low + l)), f = this.reach(b, piv, v, this.d, up, false), c = mad(piv, v, Math.max(0.5, f)); let s = 2.4 * f / this.d - (f < 2.6 ? 1.6 * (2.6 - f) : 0) - (show ? 0.8 : 0.34) * q * q - 0.3 * l - 0.32 * Math.abs(turn(a - this.orb)) - 0.2 * Math.abs(l - this.lift);
+          if (spot) { const e = sub(spot, c), n = len(e), sep = Math.abs(turn(yaw(e) - a)); s -= 1.1 * Math.max(0, sep - 0.95) * this.spotK; if (n > 1.5) s += 0.8 * this.spotK * this.reach(b, c, mul(e, 1 / n), Math.min(n - 1, 14), up, false) / Math.min(n - 1, 14); } if (s > bs) { bs = s; this.goal = [turn(a), l]; } }
+      }
+      const t = damp(this.k < 0.5 ? 5 : show ? 1.6 : 2.8, dt), da = Math.atan2(Math.sin(this.goal[0] - this.orb), Math.cos(this.goal[0] - this.orb)); { const tight = this.k < 0.5, top = tight ? 4 : show ? 0.8 : 1.5, wish = clamp(da * (tight ? 6 : 2.6), -top, top); this.orbV = mix(num(this.orbV), wish, damp(tight ? 14 : 6, dt)); this.orb += this.orbV * dt; } this.lift = mix(this.lift, this.goal[1], t); if (this.spot && !show) { const y = yaw(this.spot); if (Math.abs(y) > 0.2 && Math.abs(y) < 2.6) this.want = y > 0 ? -1 : 1; } this.side = mix(this.side, this.want, damp(2.2, dt));
+      let c = mad(piv, back(this.orb, low + this.lift), this.d);
+      c = mad(piv, sub(c, piv), Math.max(0.3, this.k)); const to = p => sub(p, c), Hx = Math.atan(Math.tan(cam.fov / 2) * 1.6), e = to(piv), eY = yaw(e), eP = rise(e), turn = a => Math.atan2(Math.sin(a), Math.cos(a)); let vy = eY + clamp(turn(-eY), -0.62 * Hx, 0.62 * Hx), vp = clamp(P.pitch, eP - 0.34, eP + 0.38);
+      if (spot) { const s = to(spot), y = turn(yaw(s) - vy), lim = 0.7 * Hx, k = this.spotK * (show ? 1 : ss(2.3, 1.5, Math.abs(yaw(this.spot)))), m = show ? y * 0.5 : Math.abs(y) > lim ? y - Math.sign(y) * lim : 0; vy = eY + clamp(turn(vy + m * k - eY), -0.68 * Hx, 0.68 * Hx); const top = show ? show.top : big ? 15 : 0; if (top) vp = clamp(Math.max(vp, mix(vp, rise(to(mad(spot, up, top))) - cam.fov * 0.42, k)), eP - 0.34, eP + 0.36); }
+      this.vyV = mix(num(this.vyV), clamp(turn(vy - this.vy) * 6, -2.4, 2.4), damp(9, dt)); this.vy += this.vyV * dt; this.vpV = mix(num(this.vpV), clamp((vp - P.pitch - this.vp) * 6, -1.6, 1.6), damp(9, dt)); this.vp += this.vpV * dt; const f = rotAxis(H, up, this.vy), p = P.pitch + this.vp, w = ss(0, 1, this.w), aim = mad(mul(f, Math.cos(p)), up, Math.sin(p)); pos = mix3(cam.pos, mad(piv, sub(c, piv), 1 / Math.max(0.3, this.k)), w); F = norm(mix3(cam.f.f, aim, w)); this.yaw = turn(this.vy) * w;
+      if (w > 0.99 && !show) { const g = this.vy * damp(1.3, dt); P.head = norm(rotAxis(H, up, g)); this.vy -= g; this.orb -= g; this.goal[0] -= g; this.yaw -= g; } // little by little the traveller looks where the eye looks, so nothing swings back afterwards
+    } else { this.orb = this.vy = this.vp = this.lift = this.orbV = this.vyV = this.vpV = 0; this.spot = null; this.k = this.near.length ? this.k : 1; }
+    // whatever the wish, the way from the traveller to the eye must be open
+    if (this.near.length || this.w > 0) { const v = sub(pos, piv), n = len(v); if (n > 0.2) { const e = mul(v, 1 / n), L = this.near; this.only = 2; let f = this.reach(b, piv, e, n, up, true); if (f < 3.4 && L.some(s => s.leaf)) { for (const s of L) s.leaf = false; f = Math.max(f, Math.min(3.4, this.reach(b, piv, e, n, up, true))); } /* better a few leaves than a face full of helmet */
+      this.only = 1; this.thin = 0.25; const k = f / n, stone = this.reach(b, piv, e, n, up, true) / n; this.only = 0; this.thin = 1; this.k = Math.min(stone, mix(this.k, k, damp(k < this.k ? 16 : this.k < 0.5 ? 5 : 2.6, dt))); pos = mad(piv, v, this.k); this.close = n * this.k; for (const s of L) if (s.a && !s.dome) { const q = sub(pos, s.p), hi = dot(q, up), h = mad(q, up, -hi), l = len(h), R = s.r + 0.3; if (l < R && l > 1e-3) pos = mad(pos, h, R / l - 1); } } } else this.close = 9;
+    this.veil.length = 0; if (o.fight && this.w > 0.5 && !show) { const A = mad(P.pos, up, 1.5), B = mad(P.pos, up, 0.8); for (const s of this.near) if (s.a && (this.hides(s, pos, A, up) || this.hides(s, pos, B, up))) this.veil.push(s); } this.veilT = this.veil.length ? this.veilT + dt : 0; if (this.veilT < 0.06) this.veil.length = 0; // these should make room
+    cam.pos = [pos[0], pos[1], pos[2]]; const r = norm(cross(F, up)); cam.f = { f: F, r, u: cross(r, F) };
   }
 }
