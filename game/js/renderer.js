@@ -57,7 +57,7 @@ export class Renderer {
   }
   setSystem(sys) {
     const { g } = this, gl = g.gl; this.sys = sys; this.surf.setSystem(sys); this.reset = 2;
-    if (this.sky) gl.deleteTexture(this.sky.t); const S = 768; this.sky = g.tex('cube', 'rgba16f', S, S, { mips: 1 }); const r = rng(hash(sys.seed, 3));
+    if (this.sky) gl.deleteTexture(this.sky.t); const S = { low: 512, medium: 768 }[this.qName] || 1024; this.sky = g.tex('cube', 'rgba16f', S, S, { mips: 1 }); const r = rng(hash(sys.seed, 3));
     this.eachFace(this.sky, S, this.P.sky, { uSeed: r() * 40, uN0: sys.neb[0], uN1: norm(cross(sys.neb[0], sys.neb[1])), uC0: sys.nebCol[0], uC1: sys.nebCol[1], uN3: this.n3 }); gl.bindTexture(this.sky.tg, this.sky.t); gl.generateMipmap(this.sky.tg);
     if (this.models) for (const m of this.models) for (const s of m) for (const l of s || []) g.free(l); if (this.cubes) for (const c of this.cubes) if (c) gl.deleteTexture(c.t);
     this.cubes = sys.bodies.map(b => { if (!b.cloud) return null; const c = g.tex('cube', 'rgba8', 512, 512); this.eachFace(c, 512, this.P.cloudMap, { uN3: this.n3, uSeed: b.cloud.seed, uCov: b.cloud.cov - 0.27 }); return c; }); if (!this.noCube) { this.noCube = g.tex('cube', 'rgba8', 1, 1); }
@@ -67,7 +67,7 @@ export class Renderer {
   bakeLuts() { const { g, P } = this, gl = g.gl, n = this.sys.bodies.length; g.common.uLutT = this.lutT; g.common.uLutM = this.lutM; g.common.uLutE = this.lutE; for (const [t, w, h, p] of [[this.lutT, 256, 64, P.lutT], [this.lutM, 32, 32, P.lutM], [this.lutE, 64, 16, P.lutE]]) for (let i = 0; i < n; i++) { const f = g.fbo([{ tex: t, layer: i }]); g.bind(f, w, h); g.use(p, { uI: i }); g.fs(); gl.deleteFramebuffer(f); } }
   loadFlora(b) { if (!b.leafK) { const r = rng(hash(b.seed, 61)), L = { bloom: [0, 1, 3, 5], umbrella: [7, 0, 6, 1], spire: [4, 2] }; b.leafK = Array.from({ length: 9 }, () => [0, 0.5, 0, 0]); for (const f of b.flora) b.leafK[f.slot] = [r.pick(L[f.kind] || [0]), r.range(0.25, 0.75), 0, 0]; } if (!this.models[b.id].length && !b.gas) this.models[b.id] = floraMeshes(b).map(s => s && s.map(m => this.g.model(m, true))); if (b.biome.islands && !this.islands) this.islands = [0, 1, 2].map(i => this.g.model(islandMesh(b.pal, hash(b.seed, i)))); }
   packPlanets(cam) {
-    const a = this.uP || (this.uP = new Float32Array(9 * 28)); this.sys.bodies.forEach((b, i) => { const o = i * 28, A = b.atm, c = sub(b.pos, cam), d = len(c), C = b.cloud; a.set([c[0], c[1], c[2], b.R], o); a.set(A ? [...A.bR, A.HR, A.bM, A.HM, A.g, A.H, ...A.bA, A.fog, A.fogH] : [0, 0, 0, 1000, 0, 1000, 0, 1000, 0, 0, 0, 0, 100], o + 4); a.set(C ? [C.b, C.t, C.cov] : [0, 1, 0], o + 17); a.set([d - b.R, d, A ? 1 : 0, 0], o + 20); }); this.g.common.uP = a;
+    const a = this.uP || (this.uP = new Float32Array(9 * 36)); this.sys.bodies.forEach((b, i) => { const o = i * 36, A = b.atm, c = sub(b.pos, cam), d = len(c), C = b.cloud; a.set([c[0], c[1], c[2], b.R], o); a.set(A ? [...A.bR, A.HR, A.bM, A.HM, A.g, A.H, ...A.bA, A.fog, A.fogH] : [0, 0, 0, 1000, 0, 1000, 0, 1000, 0, 0, 0, 0, 100], o + 4); a.set(C ? [C.b, C.t, C.cov] : [0, 1, 0], o + 17); a.set([d - b.R, d, A ? 1 : 0, 0], o + 20); if (A) a.set([...A.tint, A.aur, ...A.glow, A.gH], o + 24); if (C) a.set([...C.col, C.cir], o + 32); }); this.g.common.uP = a;
   }
   palette(b) {
     const p = b.pal; if (b.gas) return { uCol: [...p.bands[0], ...p.bands[1], ...p.bands[2], ...p.bands[3], ...Array(30).fill(0)], uMatA: [0, 0, 0, 0], uMatB: [0, 0, 0, 0] };
@@ -80,7 +80,7 @@ export class Renderer {
     const cx = mul(F.r, tan * asp), cy = mul(F.u, tan), ax = mul(F.r, 1 / (tan * asp)), ay = mul(F.u, 1 / tan), az = F.f, zz = g.z01 ? 0 : -1;
     const vp = (jx, jy) => [0, 1, 2].flatMap(i => [ax[i] + az[i] * jx, ay[i] + az[i] * jy, az[i] * zz, az[i]]).concat([0, 0, g.z01 ? near : 2 * near, 0]);
     const camD = this.pCam ? sub(cam.pos, this.pCam) : [0, 0, 0]; if (len(camD) > 4000 + alt * 0.3) this.reset = Math.max(this.reset, 1);
-    Object.assign(C, { uVP: vp(...J), uPVP: this.pVP || vp(0, 0), uCX: cx, uCY: cy, uCZ: F.f, uSun: sun, uSunCol: sunCol, uTime: this.time, uNear: near, uRes: [w, h], uJit: J, uFrame: this.frame % 1024, uN3: this.n3, uDet: this.det, uSky: this.sky, uSkyRot: sunRot.inv, uSkyInv: sunRot.m, uCamD: camD, uDepth: this.dep, uStar: act.atm ? Math.max(1 - ss(-0.24, -0.02, dot(norm(sub(cam.pos, act.pos)), sun)), ss(0.22, 0.75, alt / act.atm.H)) : 1, uI: act.id, uCamPosD: [0, 0, 0] });
+    Object.assign(C, { uVP: vp(...J), uPVP: this.pVP || vp(0, 0), uCX: cx, uCY: cy, uCZ: F.f, uSun: sun, uSunCol: sunCol, uTime: this.time, uNear: near, uRes: [w, h], uJit: J, uFrame: this.frame % 1024, uN3: this.n3, uDet: this.det, uSky: this.sky, uSkyRot: sunRot.inv, uSkyInv: sunRot.m, uCamD: camD, uDepth: this.dep, uStar: act.atm ? Math.max(1 - ss(-0.24, -0.02, dot(norm(sub(cam.pos, act.pos)), sun)), ss(0.22, 0.75, alt / act.atm.H) * 2) : 2, uN0: this.sys.neb[0], uI: act.id, uCamPosD: [0, 0, 0] });
     this.zoo.upload(); this.packPlanets(cam.pos); this.pVP = vp(0, 0); this.pCam = cam.pos; const wT = this.time * (act.wind || 0) * 16; C.uWind = [wT, wT * 0.12, wT * 0.5]; C.uCloudRot = this.cloudRot(act); C.uCloudCube = this.cubes[act.id] || this.noCube; C.uReset = this.reset > 0 ? 1 : 0;
     // frustum planes through the camera
     const e = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => norm(a ? sub(mul(F.f, tan * asp), mul(F.r, a)) : sub(mul(F.f, tan), mul(F.u, b)))), planes = e;
@@ -97,7 +97,7 @@ export class Renderer {
       if (low) { const L = lists[act.id].filter(t => { const p = [t.x, t.y, t.z], cr = [c.a - dot(cam.pos, c.X), c.b - dot(cam.pos, c.Y)]; return Math.abs(dot(p, c.X) - cr[0]) < c.r + t.n.r && Math.abs(dot(p, c.Y) - cr[1]) < c.r + t.n.r; }); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); g.use(P.terrainS, { ...U, uPos: surf.pos, uMorph: 0.75, uStep: i > 1 ? 2 : 1 }); surf.draw(surf.fill(L, surf.K), i > 1); gl.disable(gl.POLYGON_OFFSET_FILL); }
       if (i < 3) { this.drawBodies(P.bodyS, U, true); this.zoo.draw(P.creaS, U, true); if (alt < 1500) { for (const [sl, ls] of this.models[act.id].entries()) { if (ls) g.use(P.propS, { ...U, uFade: q.treeR, uWindS: act.wind * 0.8, uPush: [0, 0, 0, 0], uLeafK: act.leafK[sl] }); if (!ls || (i === 2 && sl > 2 && sl !== 6) || (i === 0 && sl === 99)) continue; const k = i === 0 ? [0, 1] : i === 1 ? [0, 1, 2] : [1, 2]; for (const l of k) this.drawInst(ls[l]); } } }
     }
-    Object.assign(C, { uShadow: this.smTex, uSM: sm, uSR: sr, uSOn: 1, uFarK: 1 - 0.86 * S.night, uShineC: S.shineC });
+    Object.assign(C, { uShadow: this.smTex, uSM: sm, uSR: sr, uSOn: 1, uFarK: 1 - 0.86 * S.night, uShine: S.shine, uShineC: S.shineC });
     // ---- g-buffer
     g.mark('gbuffer');
     g.bind(this.gF, w, h); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [0.5, 0.5, 1, 0]); gl.clearBufferfv(gl.COLOR, 2, [0, 0, 1, 0]); gl.clearDepth(0); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthFunc(gl.GREATER); this.drawBodies(P.body, { uId: (100 + act.id) / 255, uPC: pc }); g.mark('creatures'); this.zoo.draw(P.crea, { uId: (100 + act.id) / 255 }, false);
