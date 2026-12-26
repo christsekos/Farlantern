@@ -13,34 +13,34 @@ const BIOMES = {
   verdant: {
     label: 'Verdant', T: { bias: 0.0, spire: 270, spireW: 430, river: 1, moist: 0.12, forest: 0.12, mtn: 4300, mLo: -0.02, mHi: 0.42, ocean: 900 }, sea: 1, wind: 0.6,
     pals: [
-      { g: ['#4d7a2a', '#86a13a', '#b7a94c'], rock: ['#6d675c', '#9a8f7c'], sand: '#d9c79b', soil: '#5a4630', snow: '#f2f6fa', leaf: ['#3f7d2c', '#c9563c', '#e2a83a'], bark: '#8a7765', sea: ['#0b4a5a', '#1f9c94'], sky: [1, 2.35, 5.4] },
-      { g: ['#2f7a68', '#5aa184', '#a9b765'], rock: ['#5b5a66', '#8c8594'], sand: '#e4d3b8', soil: '#4a3b3a', snow: '#f4f4fb', leaf: ['#1e8b7a', '#e27b9c', '#f0c0c8'], bark: '#574250', sea: ['#0c3a66', '#2aa0b8'], sky: [1.2, 2.2, 5] },
-      { g: ['#a33d2e', '#cf6b35', '#d99a4a'], rock: ['#5d5552', '#8f8078'], sand: '#e8cfa4', soil: '#59382c', snow: '#fbf4ef', leaf: ['#b3272b', '#e0762c', '#f0b545'], bark: '#3a2b2a', sea: ['#0d4650', '#2c9d8c'], sky: [1.1, 2.4, 4.8] }],
+      { g: ['#4a6132', '#7b8648', '#b3a26a'], rock: ['#625d54', '#a0927c'], sand: '#d9c79b', soil: '#4e4234', snow: '#f2f6fa', leaf: ['#4b6a30', '#b85a3a', '#cf9a40'], bark: '#8a7765', sea: ['#0b4a5a', '#1f9c94'], sky: [1, 2.35, 5.4] },
+      { g: ['#35685c', '#66917c', '#aab077'], rock: ['#5b5a66', '#8c8594'], sand: '#e4d3b8', soil: '#4a3b3a', snow: '#f4f4fb', leaf: ['#2f7568', '#d07f98', '#eac4c8'], bark: '#574250', sea: ['#0c3a66', '#2aa0b8'], sky: [1.2, 2.2, 5] },
+      { g: ['#8f4632', '#b96f40', '#cf9c58'], rock: ['#5d5552', '#8f8078'], sand: '#e8cfa4', soil: '#59382c', snow: '#fbf4ef', leaf: ['#9c3230', '#cf7434', '#e3b052'], bark: '#3a2b2a', sea: ['#0d4650', '#2c9d8c'], sky: [1.1, 2.4, 4.8] }],
     trees: ['bloom', 'umbrella', 'spire', 'frond'], plants: ['fern', 'flower', 'tuft', 'pad'], grass: 1, atm: { d: 1, mie: 1, fog: 1 }, cloud: [0.44, 0.54], fauna: 1
   },
   archipelago: {
-    label: 'Tidal', T: { bias: -0.03, contW: 60000, ocean: 420, plain: 700, mtn: 2300, mtnW: 9000, mMaskW: 24000, coastMtn: 0.05, moist: 0.2, forest: 0.18, spire: 190, spireW: 520, temp: 0.8 }, sea: 1, wind: 0.8,
+    label: 'Tidal', T: { bias: -0.03, contW: 60000, ocean: 420, plain: 700, mtn: 2300, mtnW: 9000, mMaskW: 24000, coastMtn: 0.05, moist: 0.2, forest: 0.18, spire: 190, spireW: 520, talus: 1, flats: 1, temp: 0.8 }, sea: 1, wind: 0.8,
     pals: [
-      { g: ['#4f8f3a', '#8fb44a', '#c7bd62'], rock: ['#57524c', '#8d8272'], sand: '#f3e3bf', soil: '#6b5238', snow: '#ffffff', leaf: ['#3c8f3e', '#6cb04a', '#f5c945'], bark: '#7a634a', sea: ['#045277', '#25c7c0'], sky: [0.9, 2.3, 5.8] },
+      { g: ['#4e7a3c', '#8ba052', '#c4b872'], rock: ['#57524c', '#8d8272'], sand: '#f3e3bf', soil: '#6b5238', snow: '#ffffff', leaf: ['#3f7440', '#6f9a4c', '#eec458'], bark: '#7a634a', sea: ['#045277', '#25c7c0'], sky: [0.9, 2.3, 5.8] },
       { g: ['#7a57a8', '#a77fc0', '#d8a9c0'], rock: ['#4d4a5c', '#807a92'], sand: '#f7dfd6', soil: '#54405a', snow: '#ffffff', leaf: ['#8a4fc0', '#e08ac0', '#ffd0a8'], bark: '#5d4c6b', sea: ['#083f78', '#35c4d8'], sky: [1.5, 2.2, 5.2] }],
     trees: ['frond', 'umbrella', 'coral'], plants: ['pad', 'flower', 'fern'], grass: 0.8, atm: { d: 1, mie: 0.8, fog: 0.4 }, cloud: [0.4, 0.55], fauna: 1
   },
   dune: {
-    label: 'Arid', T: { bias: 0.6, ocean: 200, plain: 500, dune: 46, duneW: 420, canyon: 420, canyonW: 26000, terr: 0.85, terrH: 130, hill: 90, mtn: 2600, mLo: 0.1, moist: -0.35, forest: -0.35, temp: 0.95 }, sea: 0, wind: 1,
+    label: 'Arid', T: { bias: 0.6, ocean: 200, plain: 500, dune: 46, duneW: 420, spire: 210, spireW: 820, talus: 1, canyon: 420, canyonW: 26000, terr: 0.85, terrH: 130, hill: 90, mtn: 2600, mLo: 0.1, moist: -0.35, forest: -0.35, temp: 0.95 }, sea: 0, wind: 1,
     pals: [
       { g: ['#c08a4a', '#c79a5c', '#b98348'], rock: ['#8e4527', '#d08a55'], sand: '#e0a765', soil: '#a4683a', snow: '#f4e3cf', leaf: ['#7f8f4d', '#a8a25a', '#d98a5a'], bark: '#6d5138', sea: ['#0f5a62', '#3cb0a2'], sky: [2.6, 2.7, 3.3] },
       { g: ['#c9a59a', '#d8b8a4', '#b98f8a'], rock: ['#6a3f4e', '#c98f86'], sand: '#f0d0b8', soil: '#94605c', snow: '#fff0ea', leaf: ['#5d8f86', '#90b8a4', '#e8b070'], bark: '#6d5560', sea: ['#0f5a62', '#3cb0a2'], sky: [2.1, 2.3, 4] }],
     trees: ['column', 'umbrella', 'bubble'], plants: ['tuft', 'bulb'], grass: 0.12, atm: { d: 0.8, mie: 3, fog: 1.2 }, cloud: [0.14, 0.26], fauna: 1
   },
   glacial: {
-    label: 'Glacial', T: { bias: 0.1, contW: 120000, ocean: 700, plain: 500, mtn: 4300, mtnW: 13000, mLo: -0.1, mHi: 0.4, hill: 190, temp: 0.02, moist: 0, forest: -0.12, treeLine: 900, river: 1 }, sea: 3, wind: 1.1,
+    label: 'Glacial', T: { bias: 0.1, contW: 120000, ocean: 700, plain: 500, mtn: 4300, mtnW: 13000, mLo: -0.1, mHi: 0.4, hill: 190, temp: 0.02, moist: 0, forest: -0.12, treeLine: 900, river: 1, shelf: 34 }, sea: 3, wind: 1.1,
     pals: [
       { g: ['#dbe6ee', '#c9d9e6', '#b8c9d4'], rock: ['#3f4a58', '#74808e'], sand: '#cfdbe4', soil: '#6d7884', snow: '#eef5fc', leaf: ['#4f7f86', '#a8d0d8', '#e6f2f6'], bark: '#3a4048', sea: ['#1c5f80', '#8fd6e6'], sky: [0.95, 2.5, 5.6] },
       { g: ['#e2dcee', '#d2c8e4', '#c0b6d4'], rock: ['#46405c', '#7d7696'], sand: '#dcd6e8', soil: '#75708a', snow: '#f4f0fc', leaf: ['#6a5fa8', '#b8a8e0', '#f0d8f0'], bark: '#3c384c', sea: ['#2c4f8c', '#a4c8f0'], sky: [1.6, 2.3, 5.2] }],
     trees: ['spire', 'shard'], plants: ['tuft', 'bulb'], grass: 0, atm: { d: 0.8, mie: 0.8, fog: 0.8 }, cloud: [0.34, 0.5], snowfall: 1, aurora: 1, fauna: 1
   },
   ember: {
-    label: 'Volcanic', T: { bias: 0.05, contW: 90000, ocean: 160, plain: 380, mtn: 4200, mtnW: 12000, mLo: -0.05, mHi: 0.4, hill: 220, terr: 0.35, terrH: 60, moist: -0.3, forest: -0.4, temp: 1 }, sea: 2, wind: 0.9,
+    label: 'Volcanic', T: { bias: 0.05, contW: 90000, ocean: 160, plain: 380, mtn: 4200, mtnW: 12000, mLo: -0.05, mHi: 0.4, hill: 220, river: 1, riverW: 9000, terr: 0.35, terrH: 60, moist: -0.3, forest: -0.4, temp: 1 }, sea: 2, wind: 0.9,
     pals: [
       { g: ['#2e2927', '#3a3230', '#4a3c34'], rock: ['#1c1a1c', '#4a4344'], sand: '#38302c', soil: '#2a2220', snow: '#8f8780', leaf: ['#ff7a30', '#c23a1c', '#ffb050'], bark: '#1f1c1e', sea: ['#ff4a0c', '#ffb040'], sky: [3.4, 2.1, 1.7] }],
     trees: ['coral', 'shard'], plants: ['bulb'], grass: 0, atm: { d: 1.1, mie: 5, fog: 1.5 }, cloud: [0.45, 0.58], ash: 1, fauna: 0
@@ -65,10 +65,13 @@ const GAS = [
   ['#e8d5b0', '#c98f5a', '#f5ead2', '#9a5a3a'], ['#a8c8d8', '#5a88b0', '#e0eef2', '#38588c'],
   ['#e0b8a8', '#b0687a', '#f8e0d0', '#70405c'], ['#c8d8b8', '#6fa08c', '#eef4dc', '#3c6c64']];
 
+// Undergrowth and debris beyond the named species, slots 9 and up. Slot 0 on barren worlds: impact slabs.
+const EXTRA = { verdant: ['shrub', 'log', 'reeds', 'umbel', 'flower'], archipelago: ['shrub', 'log', 'reeds', 'umbel'], lumen: ['shrub', 'log', 'reeds', 'umbel'], dune: ['shrub', 'log'], glacial: ['shrub', 'log'], ember: ['shrub'], barren: ['slab'] };
 // Per slot: leaf atlas layer, share of trees in autumn colour, how much instances differ in shape, scale of the surface detail.
 function leafKinds(w, r) {
   const K = Array.from({ length: 16 }, () => [6, 0, 0, 0]), L = { bloom: [0, 1, 3], umbrella: [7, 0, 1], spire: [4], frond: [6] };
-  for (const f of w.flora) K[f.slot] = [r.pick(L[f.kind] || [6]), f.kind === 'bloom' || f.kind === 'umbrella' ? r.range(0.5, 1) : 0, f.type === 'tree' ? (f.kind === 'spire' ? 0.35 : 1) : 0, 0];
+  for (const e of w.extra) if (e.kind === 'shrub') K[e.slot] = [r.pick([0, 1]), 0.35, 0, 0];
+  for (const f of w.flora) K[f.slot] = [r.pick(L[f.kind] || [6]), f.kind === 'bloom' || f.kind === 'umbrella' ? r.range(0.4, 0.9) : 0, f.type === 'tree' ? (f.kind === 'spire' ? 0.35 : 1) : 0, 0];
   return K;
 }
 function makeWorld(seed, kind, r, F, o = {}) {
@@ -88,6 +91,7 @@ function makeWorld(seed, kind, r, F, o = {}) {
   w.flora = []; const rr = rng(hash(seed, 77));
   const tk = [...B.trees]; for (let i = 0; i < 3 && tk.length; i++) w.flora.push({ slot: i, type: 'tree', kind: tk.splice(rr.int(0, tk.length - 1), 1)[0], seed: hash(seed, i, 5), name: speciesName(rr) });
   const pk = [...B.plants]; for (let i = 0; i < 3 && pk.length; i++) w.flora.push({ slot: 3 + i, type: 'plant', kind: pk.splice(rr.int(0, pk.length - 1), 1)[0], seed: hash(seed, i, 6), name: speciesName(rr) });
+  w.extra = (EXTRA[kind] || []).map((k, i) => ({ slot: k === 'slab' ? 0 : 9 + i, kind: k, seed: hash(seed, i, 8), pick: k === 'flower' ? 1 : k === 'umbel' ? 2 : null }));
   w.leafK = leafKinds(w, rng(hash(seed, 61)));
   w.animals = B.fauna ? [{ kind: 'grazer', seed: hash(seed, 1, 9), name: speciesName(rr) }, { kind: 'flyer', seed: hash(seed, 2, 9), name: speciesName(rr) }, { kind: 'drifter', seed: hash(seed, 3, 9), name: speciesName(rr) }] : [];
   return w;
@@ -148,10 +152,20 @@ export function scatterRules(w) {
   const lush = { verdant: 1, archipelago: 0.9, lumen: 0.8, dune: 0.05, glacial: 0.45, ember: 0.12 }[B] || 0;
   const S = { bloom: [5, 17], umbrella: [6, 18], spire: [5, 24], frond: [5, 13], cap: [5, 17], coil: [4, 11], coral: [3, 8], column: [3, 8], bubble: [4, 10], shard: [3, 9] };
   const lone = w.dry || B === 'ember' || B === 'glacial';
-  tree.forEach((f, i) => big.push({ slot: f.slot, dens: (i ? 0.2 : 0.5) * lush * (w.dry ? 2.2 : 1), forest: lone ? 0 : 0.985, mo0: 0, mo1: 1.3, h0: f.kind === 'frond' ? 1 : 4, h1: w.T.treeLine, slope: 0.75, s0: S[f.kind][0], s1: S[f.kind][1], sink: 0.02, age: 1, zone: 230, zo: i * 17 }));
-  big.push({ slot: 6, dens: B === 'barren' ? 0.05 : 0.018, forest: 0, mo0: -1, mo1: 2, h0: -1e4, h1: 1e5, slope: 1.6, s0: 0.8, s1: B === 'barren' ? 8 : 6, sink: 0.28 });
-  plant.forEach((f, i) => small.push({ slot: f.slot, dens: [0.3, 0.2, 0.12][i] * (w.dry ? 0.2 : lone ? 0.25 : 1), forest: lone ? 0 : 0.5, mo0: 0, mo1: 1.3, h0: 1.2, h1: 2200, slope: 0.8, s0: 0.35, s1: 1.25, sink: 0.03, clump: 1 }));
-  small.push({ slot: 7, dens: 0.05, forest: 0, mo0: -1, mo1: 2, h0: -1e4, h1: 1e5, slope: 1.8, s0: 0.12, s1: 0.75, sink: 0.25 });
+  tree.forEach((f, i) => big.push({ slot: f.slot, dens: (i ? 0.26 : 0.6) * lush * (w.dry ? 2.2 : 1), forest: lone ? 0 : 0.985, mo0: 0, mo1: 1.3, h0: f.kind === 'frond' ? 1 : 4, h1: w.T.treeLine, slope: 0.75, s0: S[f.kind][0], s1: S[f.kind][1], sink: 0.02, age: 1, zone: 230, zo: i * 17 + 9 }));
+  // zone: size of the drifts in metres, z0..z1 where they fade in, zmin how much grows between them; open: keeps out of the forest; wet: may stand in shallow water
+  const any = { mo0: -1, mo1: 2, h0: -1e4, h1: 1e5, forest: 0 }, damp = { mo0: 0, mo1: 1.3, h0: 1.2, h1: 2200 };
+  if (B === 'archipelago') big.push({ ...any, slot: 6, dens: 0.006, wet: 1, h0: -9, h1: 9, slope: 1.2, s0: 8, s1: 30, sink: 0.05, zone: 700, zo: 5, z0: 0.05, zmin: 0.05 });
+  else big.push({ ...any, slot: 6, dens: B === 'barren' ? 0.07 : B === 'dune' ? 0.02 : 0.024, wet: 1, slope: 1.6, s0: 0.8, s1: B === 'barren' ? 8 : B === 'dune' ? 17 : 6.5, sink: 0.12, zone: 320, zo: 5, zmin: 0.1 });
+  if (B === 'barren') big.push({ ...any, slot: 0, dens: 0.012, slope: 1.2, s0: 2, s1: 24, sink: 0.1, zone: 1400, zo: 9, z0: 0.08, zmin: 0.02 });
+  const X = k => (w.extra.find(e => e.kind === k) || {}).slot, own = k => plant.some(p => p.kind === k);
+  if (X('reeds')) small.push({ ...damp, slot: X('reeds'), dens: 0.95, forest: 0, h0: -0.75, h1: 1.9, wet: 1, slope: 0.3, s0: 0.9, s1: 2.3, sink: 0.02, zone: 55, zo: 3, z0: 0, zmin: 0 });
+  if (X('log')) small.push({ ...damp, slot: X('log'), dens: lone ? 0.0012 : 0.011, forest: lone ? 0 : 0.96, h0: 0.8, slope: 0.3, s0: 2.6, s1: 9, sink: 0.004 });
+  if (X('flower')) small.push({ ...damp, slot: X('flower'), dens: 0.6, forest: 0, open: 1, slope: 0.7, s0: 0.35, s1: 0.75, sink: 0.02, zone: 64, zo: 11, z0: 0.12, zmin: 0.01 });
+  if (X('umbel')) small.push({ ...damp, slot: X('umbel'), dens: 0.6, forest: 0, open: 0.8, slope: 0.7, s0: 0.5, s1: 1.15, sink: 0.02, zone: 48, zo: 23, z0: 0.14, zmin: 0.012 });
+  if (X('shrub')) small.push({ ...damp, slot: X('shrub'), dens: lone ? 0.02 : 0.11, forest: lone ? 0 : 0.8, slope: 0.9, s0: 0.7, s1: 2.6, sink: 0.03, zone: 30, zo: 31, z0: -0.05, zmin: 0.1 });
+  plant.forEach((f, i) => small.push({ ...damp, slot: f.slot, dens: [0.3, 0.2, 0.16][i] * (w.dry ? 0.2 : lone ? 0.25 : 1), forest: lone ? 0 : f.kind === 'fern' || f.kind === 'pad' ? 0.93 : 0.3, slope: 0.8, s0: 0.35, s1: f.kind === 'flower' ? 0.9 : 1.35, sink: 0.03, zone: 26, zo: 41 + i * 7, z0: -0.1, zmin: 0.06 }));
+  small.push({ ...any, slot: 7, dens: 0.055, wet: 1, slope: 1.8, s0: 0.12, s1: B === 'archipelago' || B === 'dune' ? 2.6 : 0.9, sink: 0.22, zone: 38, zo: 61, zmin: 0.25 });
   small.push({ slot: 8, dens: 0.0035, forest: 0, mo0: -1, mo1: 2, h0: 2, h1: 1e5, slope: 1.2, s0: 0.8, s1: 1.9, sink: 0.06 });
   return { big, small };
 }

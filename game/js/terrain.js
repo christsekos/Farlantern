@@ -100,17 +100,17 @@ export function makeTerrain(T) {
     }
     return sum;
   }
-  // Nearest feature points in a jittered grid. Leaves distance, id and id2 in cD, cI, cJ.
-  let cD = 0, cI = 0, cJ = 0;
+  // Nearest feature points in a jittered grid. Leaves distance, id and id2 in cD, cI, cJ, and the lead over the runner-up in cE.
+  let cD = 0, cI = 0, cJ = 0, cE = 0;
   function cell(x, y, z, jit) {
-    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z); let best = 9;
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z); let best = 9, sec = 9;
     for (let k = -1; k <= 1; k++) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
       const h = P[(P[(P[(xi + i) & 255] + yi + j) & 255] + zi + k) & 255], h2 = P[h ^ 91], h3 = P[h ^ 173];
       const ax = xi + i + 0.5 + (h / 255 - 0.5) * jit - x, ay = yi + j + 0.5 + (h2 / 255 - 0.5) * jit - y, az = zi + k + 0.5 + (h3 / 255 - 0.5) * jit - z;
       const d = ax * ax + ay * ay + az * az;
-      if (d < best) { best = d; cI = h / 255; cJ = h2 / 255; }
+      if (d < best) { sec = best; best = d; cI = h / 255; cJ = h2 / 255; } else if (d < sec) sec = d;
     }
-    return (cD = Math.sqrt(best));
+    cE = Math.sqrt(sec); cD = Math.sqrt(best); cE -= cD; return cD;
   }
 
   const out = { h: 0, moist: 0.5, temp: 0.5, forest: 0, mtn: 0 };
@@ -138,14 +138,14 @@ export function makeTerrain(T) {
     }
     if (T.terr) {
       const st = T.terrH * (1 + 0.25 * n0(x / 9000, y / 9000, z / 9000)), k = h / st + 0.35 * n0(x / 700, y / 700, z / 700), f = Math.floor(k), t = k - f;
-      const w = T.terr * land; h = h * (1 - w) + w * (f + ss(0.62, 0.97, t) + t * 0.12 - 0.35 * n0(x / 700, y / 700, z / 700)) * st;
+      const w = T.terr * land; h = h * (1 - w) + w * (f + ss(0.68, 0.9, t) * 0.86 + t * 0.14 - 0.35 * n0(x / 700, y / 700, z / 700)) * st;
     }
     if (T.spire && minW < T.spireW * 0.5) {
       const w = ss(0.02, 0.3, n0(qx / 16000 + 13, qy / 16000, qz / 16000)) * ss(-0.05, 0.04, c) * (1 - ss(0.2, 0.6, mm));
       if (w > 0.01) for (let o = 0; o < (minW < T.spireW * 0.12 ? 2 : 1); o++) {
         const cs = T.spireW * (o ? 0.45 : 1), wob = 0.1 * n0(x / cs * 3, y / cs * 3, z / cs * 3) + (cs / 14 > minW ? 0.035 * n0(x / cs * 11, y / cs * 11, z / cs * 11) : 0);
         cell(x / cs, y / cs, z / cs, 0.8);
-        const rad = 0.24 + 0.17 * cJ, e = 1 - ss(rad * 0.62, rad * 1.12, cD + wob);
+        const rad = 0.24 + 0.17 * cJ, q = (cD + wob) / rad, e = (T.talus ? 0.3 * (1 - ss(0.55, 1.12, q)) + 0.7 * (1 - ss(0.56, 0.68, q)) : 1 - ss(0.62, 1.12, q)) * ss(0, 0.12, cE);
         if (cI < 0.75) h += T.spire * w * (o ? 0.4 : 1) * (0.35 + cI) * (e * 0.86 + 0.14 * e * (1 - sat(cD / rad)));
       }
     }
@@ -154,7 +154,7 @@ export function makeTerrain(T) {
       for (let o = 0; o < 5 && cw > minW * 3; o++, cw *= 0.36, a *= 0.4) {
         cell(x / cw + o * 31, y / cw, z / cw, 0.9); if (cI > 0.72) continue;
         const r = 0.2 + 0.26 * cJ, d = cD / r;
-        if (d < 1.7) h += a * (d < 1 ? (d * d * d * 1.2 - 1) * (0.7 + 0.3 * ss(0, 0.35, d)) + 0.08 : 0.28 * Math.exp(-(d - 1) * 4.5));
+        if (d < 1.7) h += a * ss(0, 0.1, cE) * (d < 1 ? (d * d * d * 1.2 - 1) * (0.7 + 0.3 * ss(0, 0.35, d)) + 0.08 : 0.28 * Math.exp(-(d - 1) * 4.5) * (1 - ss(1.2, 1.7, d)));
       }
     }
     if (T.river && c > 0) {
@@ -162,6 +162,11 @@ export function makeTerrain(T) {
       const v = (1 - ss(0.012, 0.13, n)) * (1 - ss(160, 520, h)), b = 1 - ss(0.012, 0.035, n);
       h = h * (1 - 0.86 * v) + (4 + (h > 0 ? 0 : h)) * 0.86 * v; h -= b * v * 13 * T.river;
     }
+    if (T.shelf) { // glaciers: a broken ice front at the sea, and crevasse fields inland
+      h += T.shelf * (0.7 + 0.5 * n0(x / 900, y / 900, z / 900)) * ss(0.0006, 0.0014, c + (minW < 40 ? 0.0004 * n0(x / 60, y / 60, z / 60) : 0));
+      if (minW < 24 && h > 12) { const k = ss(0.08, 0.3, n0(x / 2300, y / 2300 + 17, z / 2300)); if (k > 0) h -= 26 * k * (1 - ss(0.006, 0.045, Math.abs(n0(x / 260, y / 90, z / 260) + 0.25 * n0(x / 70, y / 70, z / 70)))); }
+    }
+    if (T.flats && h > -30 && h < 15) { const k = ss(-30, -9, h) * (1 - ss(5, 15, h)); h += k * (h * 0.05 + 1.1 * n0(x / 230 + 3, y / 230, z / 230) + (minW < 30 ? 0.55 * n0(x / 58, y / 58, z / 58) : 0) - 0.12 - h); } // tidal flats: sand bars a hand's breadth above the water
     out.h = h; out.mtn = mm;
     if (wantMasks) {
       const mo = sat(0.5 + T.moist + 0.75 * n0(x / 34000, y / 34000 + 30, z / 34000) + 0.3 * n0(x / 5200, y / 5200, z / 5200) - ss(200, 2600, h) * 0.25);
@@ -212,16 +217,16 @@ export function makeTerrain(T) {
     const n = 2 / (1 << l), arc = (T.F * n) / 2, res = rules.map(() => []);
     let s = (T.seed ^ Math.imul(px + 7, 73856093) ^ Math.imul(py + 3, 19349663) ^ (f * 83492791) ^ (l * 4256249)) >>> 0;
     const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    faceDir(f, -1 + n * (px + 0.5), -1 + n * (py + 0.5), tmp); const cx = tmp[0] * R, cy = tmp[1] * R, cz = tmp[2] * R, eps = 1.5 / R;
+    faceDir(f, -1 + n * (px + 0.5), -1 + n * (py + 0.5), tmp); const cx = tmp[0] * R, cy = tmp[1] * R, cz = tmp[2] * R, eps = 1.5 / R, floor = Math.min(0.6, ...rules.filter(u => u.wet).map(u => Math.max(u.h0, -1.4)));
     for (let j = 0; j < count; j++) for (let i = 0; i < count; i++) {
       const a = (i + rnd()) / count, b = (j + rnd()) / count, r1 = rnd(), r2 = rnd(), r3 = rnd(), r4 = rnd();
       faceDir(f, -1 + n * (px + a), -1 + n * (py + b), tmp); const x = tmp[0], y = tmp[1], z = tmp[2];
-      const h = sample(x, y, z, 2, true); if (h < 0.6 && !T.dry) continue;
-      const fo = out.forest, mo = out.moist, te = out.temp, clump = n0(x * R / 46, y * R / 46, z * R / 46), grove = rules[0] && rules[0].age ? n0(x * R / 150 + 9, y * R / 150, z * R / 150) : 0, thick = 0.12 + 1.75 * ss(-0.3, 0.38, clump * 0.75 + 0.55 * n0(x * R / 19, y * R / 19 + 5, z * R / 19));
+      const h = sample(x, y, z, 2, true); if (h < floor && !T.dry) continue;
+      const fo = out.forest, wood = ss(0.16, 0.5, fo), mo = out.moist, te = out.temp, clump = n0(x * R / 46, y * R / 46, z * R / 46), grove = rules[0] && rules[0].age ? n0(x * R / 150 + 9, y * R / 150, z * R / 150) : 0, thick = 0.12 + 1.75 * ss(-0.3, 0.38, clump * 0.75 + 0.55 * n0(x * R / 19, y * R / 19 + 5, z * R / 19));
       let acc = r1, k = -1;
       for (let q = 0; q < rules.length; q++) {
-        const u = rules[q]; let d = u.dens * (u.forest ? fo * u.forest + (1 - u.forest) : 1) * ss(u.mo0, u.mo0 + 0.15, mo) * (1 - ss(u.mo1 - 0.15, u.mo1, mo));
-        d *= ss(u.h0, u.h0 + 3, h) * (1 - ss(u.h1 * 0.8, u.h1, h)); if (u.clump) d *= ss(0.05, 0.35, clump * u.clump + (q % 2 ? 0.1 : -0.02)); if (u.cold) d *= ss(0.05, 0.2, te); if (u.age) d *= thick; if (u.zone) d *= 0.12 + 1.7 * ss(-0.12, 0.3, n0(x * R / u.zone + u.zo, y * R / u.zone, z * R / u.zone));
+        const u = rules[q]; if (h < 0.6 && !u.wet && !T.dry) continue; let d = u.dens * (u.forest ? (u.age ? wood : fo) * u.forest + (1 - u.forest) : 1) * ss(u.mo0, u.mo0 + 0.15, mo) * (1 - ss(u.mo1 - 0.15, u.mo1, mo));
+        d *= ss(u.h0, u.h0 + 3, h) * (1 - ss(u.h1 * 0.8, u.h1, h)); if (u.clump) d *= ss(0.05, 0.35, clump * u.clump + (q % 2 ? 0.1 : -0.02)); if (u.cold) d *= ss(0.05, 0.2, te); if (u.age) d *= thick; if (u.open) d *= 1 - u.open * fo; if (u.zone && d > 0) { const z0 = u.z0 ?? -0.12, zm = u.zmin ?? 0.12; d *= zm + (1.7 - zm) * ss(z0, z0 + 0.4, n0(x * R / u.zone + u.zo, y * R / u.zone, z * R / u.zone) + 0.12 * clump); }
         if (acc < d) { k = q; break; } acc -= d;
       }
       if (k < 0) continue; const u = rules[k];
