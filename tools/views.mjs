@@ -39,6 +39,7 @@ Object.assign(VIEWS, {
   limb: { start: 1, alt: 160000, sunEl: -8, sunAz: 5, pitch: -28 },
   giant: { body: 0, lat: 12, lon: 40, alt: 3600000, sunEl: 35, sunAz: 70, pitch: -80 },
   giantLow: { body: 0, lat: 20, lon: 90, alt: 260000, sunEl: 22, sunAz: 60, pitch: -24 },
+  giantClose: { body: 0, lat: -24, lon: 60, alt: 900000, sunEl: 30, sunAz: 80, pitch: -48 },
   ring: { ring: 1, h: 90000, sunEl: 30, sunAz: 40, pitch: -14 },
   galaxy: { start: 1, alt: 900000, sunEl: -50, sunAz: 180, pitch: 25 }
 });
@@ -59,7 +60,7 @@ if (import.meta.url.endsWith(me?.split(/[\\/]/).pop() || '\0')) {
     const b = await open({ size, gpu: opt.gpu || 'high' });
     try {
       await b.goto(`game/index.html?dev=1&q=${opt.q || 'high'}&seed=${opt.seed || 1}`); await b.wait('window.FL&&(FL.booted||FL.error)', 45000); const err = await b.eval('FL.error||""'); if (err) throw new Error(err);
-      for (let v; (v = queue.shift());) { const o = VIEWS[v]; if (!o) { console.log('no view', v); continue; } await b.eval(o.seek || o.ring ? `FL.view(${SEEK}(${JSON.stringify(o)}))` : `FL.view(${JSON.stringify(o)})`); const s = await b.eval(`FL.settled(${opt.frames || 40})`); await b.shot(`${dir}/${v}.jpg`); const p = opt.prof ? await b.eval('FL.R.g.profile(20)') : ''; console.log(v.padEnd(12), `${s.ms} ms to settle, ${s.patches} patches, ${s.w}x${s.h}, exposure ${await b.eval('FL.exposure()')}`, p ? JSON.stringify(p) : ''); }
+      for (let v; (v = queue.shift());) { const o = VIEWS[v]; if (!o) { console.log('no view', v); continue; } await b.eval(o.seek || o.ring ? `FL.view(${SEEK}(${JSON.stringify(o)}))` : `FL.view(${JSON.stringify(o)})`); let s = await b.eval(`FL.settled(${opt.frames || 40})`); for (let k = 0, m = -1; k < 9 && (s.patches !== m || (o.alt < 20000 && s.patches < 90)); k++) { m = s.patches; await b.sleep(k ? 400 : 60); s = await b.eval('FL.settled(24)'); } await b.shot(`${dir}/${v}.jpg`); const p = opt.prof ? await b.eval('FL.R.g.profile(20)') : ''; console.log(v.padEnd(12), `${s.ms} ms to settle, ${s.patches} patches, ${s.w}x${s.h}, exposure ${await b.eval('FL.exposure()')}`, p ? JSON.stringify(p) : ''); }
     } catch (e) { console.log('FAILED', String(e.stack || e).slice(0, 1500)); }
     const bad = [...new Set(b.logs())].filter(x => !/favicon/.test(x)); if (bad.length) console.log(bad.slice(0, 8).join('\n').slice(0, 2500)); await b.close();
   }));
