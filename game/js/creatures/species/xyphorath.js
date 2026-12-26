@@ -1,0 +1,318 @@
+// Xyphorath: a pack hunter made of dark sinew bound in weathered bone. A long shield of a skull with two swept horns, a jaw that
+// drops like a trapdoor, blades torn off the back, and hands far too large for it. Designed after the owner's own concept picture.
+import { R, PATTERN, BUMP, PULSE, mix, mix3, ss, sat, clamp, mul, mad, norm, sub, add, cross, dot, len, hex } from '../kit.js';
+const S = Math.sin, C = Math.cos, PI = Math.PI, RS = S(0.0873), RC = C(0.0873);
+// The animal is traced on the picture: u right (forward), v down, x metres to its right. The picture looks from 65 degrees off the
+// nose and stands on a slope; this undoes both.
+const g = (u, v, x = 0) => { const a = u - 700, b = v - 500; return [x, (427 - b * RC + a * RS) / 140, 0.35 - (a * RC + b * RS + 59 * x) / 127]; };
+const G = (L, s = 1) => L.map(([u, v, x = 0]) => { const p = g(u, v, x); p[0] *= s; return p; });
+
+// ---- A sculpture in two materials: ropes of sinew, and flat bands of bone laid over them. All of it melts together, and it is
+// skinned by rings cast outwards from a line inside, so long limbs cost few triangles and joints have no seams.
+const seg = (q, x, y, z) => { // distance to one solid, measured in its own flattened space
+  if (q.N) { const N = q.N, m = ((x - q.ax) * N[0] + (y - q.ay) * N[1] + (z - q.az) * N[2]) * q.g; x += N[0] * m; y += N[1] * m; z += N[2] * m; } else if (q.sx) x = q.mx + (x - q.mx) * q.sx;
+  const px = x - q.ax, py = y - q.ay, pz = z - q.az, t = clamp((px * q.dx + py * q.dy + pz * q.dz) * q.il, 0, 1), ex = px - q.dx * t, ey = py - q.dy * t, ez = pz - q.dz * t; q.t = t; return Math.sqrt(ex * ex + ey * ey + ez * ez) - q.ra - (q.rb - q.ra) * t;
+};
+// How far a place lies outside the print of a bone band on the skin. Painting by this keeps edges clean where the surface curves away.
+const print = (q, x, y, z) => { const N = q.N, px = x - q.ax, py = y - q.ay, pz = z - q.az, m = px * N[0] + py * N[1] + pz * N[2]; if (Math.abs(m) > q.ra * 1.1 + 0.07) return 1; const X = px - N[0] * m, Y = py - N[1] * m, Z = pz - N[2] * m, t = clamp((X * q.ex + Y * q.ey + Z * q.ez) * q.el, 0, 1); return Math.hypot(X - q.ex * t, Y - q.ey * t, Z - q.ez * t) - q.ra - (q.rb - q.ra) * t; };
+class Body {
+  constructor() { this.q = []; this.cuts = []; }
+  add(a, b, ra, rb, o, strut) {
+    const q = { ax: a[0], ay: a[1], az: a[2], ra, rb, f: 1, k: o.k ?? 0.05, soft: o.soft ?? 0.06, strut: strut ? 1 : 0, b0: Array.isArray(o.bone) ? o.bone[0] : o.bone, b1: Array.isArray(o.bone) ? o.bone[1] : o.bone, t: 0 }; let B = b;
+    if (o.N) { q.N = o.N; q.f = o.flat ?? 0.5; q.g = 1 / q.f - 1; const h = dot(sub(b, a), o.N), e = mad(sub(b, a), o.N, -h); B = mad(b, o.N, h * q.g); q.ex = e[0]; q.ey = e[1]; q.ez = e[2]; q.el = 1 / Math.max(1e-9, dot(e, e)); } else if (o.thin) { q.mx = (a[0] + b[0]) / 2; q.sx = 1 / o.thin; q.f = Math.min(1, o.thin); q.ax = q.mx + (a[0] - q.mx) * q.sx; B = [q.mx + (b[0] - q.mx) * q.sx, b[1], b[2]]; }
+    q.dx = B[0] - q.ax; q.dy = B[1] - q.ay; q.dz = B[2] - q.az; q.il = 1 / Math.max(1e-9, q.dx ** 2 + q.dy ** 2 + q.dz ** 2); q.c = mul(add(a, b), 0.5); q.R = len(sub(a, b)) / 2 + Math.max(ra, rb); this.q.push(q); return this;
+  }
+  // A rope of sinew from a to b. o: {bone | [from, to], k: melt, soft: how far bones share it, thin: sideways squash}
+  rope(a, b, ra, rb, o) { return this.add(a, b, ra, rb, o, 0); }
+  // Bone carved along points with their outward directions.
+  band(k, P, N, rad, o) { const n = Math.max(2, (P.length - 1) * (o.fine || 2)), q = k.smooth(P, rad, n), m = k.smooth(N, rad, n), core = this.q.filter(e => !e.strut); q.forEach((e, i) => { const d = m[i].p = norm(m[i].p); if (!o.free) for (let j = 0; j < 5; j++) e.p = mad(e.p, d, -clamp(this.sd(e.p, core), -0.12, 0.12)); }); for (let i = 0; i < n; i++) this.add(q[i].p, q[i + 1].p, q[i].r, q[i + 1].r, { k: 0.045, soft: 0.06, ...o, N: norm(add(m[i].p, m[i + 1].p)), bone: o.bones ? o.bones(i / n) : o.bone }, 1); return this; }
+  // Bone given on the drawing: [u, v, radius, x?]. Without x it lies on the sinew.
+  lay(k, L, o) { const P = L.map(([u, v, r, x]) => g(u, v, x ?? this.drape(u, v) - 0.02)); return this.band(k, P, P.map(p => { const e = 0.04, d = a => this.sd([p[0] + a[0] * e, p[1] + a[1] * e, p[2] + a[2] * e]) - this.sd([p[0] - a[0] * e, p[1] - a[1] * e, p[2] - a[2] * e]); return norm([d([1, 0, 0]), d([0, 1, 0]), d([0, 0, 1])]); }), L.map(q => q[2]), o); }
+  cut(c, r, w = 0, k = 0.04) { this.cuts.push([c, r, C(w), S(w), k]); return this; }
+  sd(p, L = this.q) {
+    let d = 1e9; for (let i = 0; i < L.length; i++) { const q = L[i], e = seg(q, p[0], p[1], p[2]) * q.f; if (d > 1e8) d = e; else { const h = q.k - Math.abs(d - e); d = Math.min(d, e) - (h > 0 ? h * h / q.k * 0.25 : 0); } }
+    for (const [c, r, a, b, k] of this.cuts) { const x = (p[0] - c[0]) / r[0], Y = p[1] - c[1], Z = p[2] - c[2], y = (Y * a + Z * b) / r[1], z = (Z * a - Y * b) / r[2], e = (1 - Math.sqrt(x * x + y * y + z * z)) * Math.min(r[1], r[2]), h = Math.max(k - Math.abs(d - e), 0); d = Math.max(d, e) + h * h / k * 0.25; } return d;
+  }
+  // Where the outer face lies under a point of the drawing.
+  drape(u, v) { for (let x = 1.3; x > 0; x -= 0.02) if (this.sd(g(u, v, x)) < 0) return x; return 0.02; }
+}
+// The line through a limb, with a radius at each joint. at(t, angle): a place on its skin; 0 degrees faces outwards, 90 forwards.
+class Limb {
+  constructor(k, P, rad, wide = 0.8, bend = 3) { this.n = P.length - 1; this.h = bend; this.P = k.smooth(P, rad, this.n * 6); this.w = wide; this.wide = wide; }
+  frame(t) { const f = clamp(t, 0, this.n) * 6, i = Math.min(this.n * 6 - 1, Math.floor(f)), k = f - i, A = this.P[i], B = this.P[i + 1], h = this.h, T = norm(sub(this.P[Math.min(this.n * 6, i + 1 + h)].p, this.P[Math.max(0, i - h)].p)), X = norm(mad([1, 0, 0], T, -T[0])); return { p: mix3(A.p, B.p, k), r: mix(A.r, B.r, k), T, X, F: cross(X, T) }; }
+  dir(q, a) { return add(mul(q.X, C(a)), mul(q.F, S(a))); }
+  at(t, a, lift = 0) { const q = this.frame(t), w = a * PI / 180; return add(q.p, add(mul(q.X, C(w) * q.r * this.w * (1 + lift)), mul(q.F, S(w) * q.r * (1 + lift)))); }
+  bone(k, B, L, o) { return B.band(k, L.map(q => this.at(q[0], q[1], q[3] || 0)), L.map(q => this.dir(this.frame(q[0]), q[1] * PI / 180)), L.map(q => q[2]), o); }
+}
+const LODS = [1, 0.455, 0.235];
+// Casts rings from a limb line onto a body. o: {nt, na, cap (reach, in limb radii), ends: [round start, round end], half, twin, t: [from, to], dense(t), rel(t, a), paint, keep (below this t nothing is dropped, so the crook of a joint stays sealed)}
+function wrap(k, B, L, o) {
+  if (k.dry) return; const z = LODS[k.lod], nt = Math.max(3, Math.round(o.nt * z)), na = Math.max(4, Math.round(o.na * z)), rows = [], [e0, e1] = o.ends || [0, 0], [t0, t1] = o.t || [0, L.n], ne = k.lod > 1 ? 1 : 3, x = k.x, rel = k.lod < 2 ? o.rel : null, V = [];
+  for (let i = ne; i > 0 && e0; i--) rows.push([t0, -i / ne]); if (o.dense) { const c = [0], N = 200; for (let i = 0; i < N; i++) c.push(c[i] + o.dense(mix(t0, t1, (i + 0.5) / N))); for (let i = 0; i <= nt; i++) { const w = i / nt * c[N]; let j = 0; while (j < N - 1 && c[j + 1] < w) j++; rows.push([mix(t0, t1, (j + (w - c[j]) / (c[j + 1] - c[j])) / N), 0]); } } else for (let i = 0; i <= nt; i++) rows.push([mix(t0, t1, i / nt), 0]); for (let i = 1; i <= ne && e1; i++) rows.push([t1, i / ne]);
+  for (const [t, e] of rows) {
+    const q = L.frame(t), cap = q.r * (typeof o.cap === 'function' ? o.cap(t) : o.cap || 1.5), list = B.q.filter(s => len(sub(s.c, q.p)) < s.R + cap + 0.3), wide = k.lod ? list : B.q.filter(s => len(sub(s.c, q.p)) < s.R + cap + 1), ce = C(e * PI / 2), se = S(e * PI / 2);
+    for (let j = 0; j <= na; j++) {
+      let a = o.half ? (j / na * 2 - 1) : j / na * 2 * PI - PI / 2; if (o.half) a = (a * 0.72 + 0.28 * a * a * a) * PI / 2; const da = L.dir(q, a), d = add(mul(da, ce), mul(q.T, se)); let r = 0, h = 0; if (o.half && (j === 0 || j === na)) d[0] = 0;
+      for (let n = 0; n < 40; n++) { h = -B.sd(mad(q.p, d, r), list); if (h < 0.002 || r > cap) break; r += Math.max(h * 0.95, 0.004); } if (r > cap) r = cap;
+      const p = mad(q.p, d, r), E = 0.018, G4 = [[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]]; let n = [0, 0, 0]; for (const s of G4) { const f = B.sd(mad(p, s, E), list); n = mad(n, s, f); } n = norm(n);
+      let ao = 1; if (k.lod < 2) { let oc = 0, w = 1; for (const s of [0.06, 0.16, 0.36, 0.7]) { oc += w * Math.max(0, s - B.sd(mad(p, n, s), wide)) / s; w *= 0.72; } ao = clamp(1 - oc * 0.44, 0.1, 1); }
+      let ds = 1e9, dm = 1e9; const D = list.map(s => { const g = seg(s, p[0], p[1], p[2]) * s.f; if (s.strut) { const f = print(s, p[0], p[1], p[2]); if (f < ds) ds = f; } if (g < dm) dm = g; return [g, s.t]; }), W = new Map(), put = (b, w) => W.set(b, (W.get(b) || 0) + w);
+      list.forEach((s, i) => { const w = Math.exp(-(D[i][0] - dm) / s.soft); if (w < 0.01) return; put(s.b0, w * (1 - D[i][1])); put(s.b1, w * D[i][1]); });
+      let pos = p; if (rel && r > 0.01) { const f = rel(t, a), u = (rel(t, a + 0.03) - f) / 0.03 / Math.max(r, 0.05), tan = norm(add(mul(q.X, -S(a)), mul(q.F, C(a)))); pos = mad(p, n, f); n = norm(mad(n, tan, -u)); } if (o.half && (j === 0 || j === na)) { pos = [0, pos[1], pos[2]]; n = norm([0, n[1], n[2]]); }
+      const wa = o.half ? a + PI / 2 : Math.abs(((a - PI / 2 + 3 * PI) % (2 * PI)) - PI), shade = ds < 0 ? 1 : 1 - 0.5 * Math.exp(-(((ds - 0.03) / 0.03) ** 2)); let c = { region: ds < -0.055 ? R.BODY : ds > 0.055 ? R.FIN : R.BELLY, s: sat((ds + 0.06) / 0.12), u: t / L.n * 0.3, v: sat(wa / PI + 0.03 * S(t * 6 + wa * 3) + 0.016 * S(t * 15 - wa * 8)), ao: ao * shade, glow: 0, thin: 0 }; if (o.paint) c = o.paint(p, n, c, ds, t, a) || c; V.push([pos, n, [...W], c, r >= cap]);
+    }
+  }
+  for (const s of [1, -1]) { const st = x.p.length / 3; for (const [p, n, W, c] of V) k.vtx([p[0] * s, p[1], p[2]], [n[0] * s, n[1], n[2]], s < 0 ? W.map(([b, w]) => [o.twin(b), w]) : W, c); for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < na; j++) { const a = st + i * (na + 1) + j; if (!(rows[i][0] < o.keep) && V[a - st][4] && V[a - st + 1][4] && V[a - st + na + 1][4] && V[a - st + na + 2][4]) continue; s > 0 ? x.i.push(a, a + 1, a + na + 2, a, a + na + 2, a + na + 1) : x.i.push(a, a + na + 2, a + 1, a, a + na + 1, a + na + 2); } if (o.once) break; }
+}
+// A smooth patch of skin over a grid. f(u, v) gives {p, w, ...}; out(p) points away from the solid.
+function patch(k, nu, nv, f, out, o = {}) {
+  if (k.dry) return; const U = o.raw ? nu : k.seg(nu), V = o.raw ? nv : k.seg(nv), st = k.x.p.length / 3, e = 0.004; let turn = 0;
+  for (let i = 0; i <= U; i++) for (let j = 0; j <= V; j++) { const u = i / U, v = j / V, q = f(u, v), a = f(Math.min(1, u + e), v).p, b = f(Math.max(0, u - e), v).p, c = f(u, Math.min(1, v + e)).p, d = f(u, Math.max(0, v - e)).p; let n = cross(sub(a, b), sub(c, d)); const O = out(q.p, u, v); n = len(n) < 1e-10 ? norm(O) : norm(n); if (dot(n, O) < 0) { n = mul(n, -1); turn--; } else turn++; k.vtx(q.p, n, q.w, { region: R.BODY, u, v, s: 0, ...o, ...q }); }
+  for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) { const a = st + i * (V + 1) + j; turn > 0 ? k.x.i.push(a, a + V + 1, a + V + 2, a, a + V + 2, a + 1) : k.x.i.push(a, a + V + 2, a + V + 1, a, a + 1, a + V + 2); }
+}
+// A scythe: a stout pale spar along the upper edge with a thin dark web hanging from it, drawn by its two edges.
+// o: {out, th(t), rim(t), w(t), n, dark}
+function scythe(k, top, bot, o) {
+  if (k.dry) return; const n = k.seg(o.n || 22), one = top.map(() => 1), T = k.smooth(top, one, n).map(q => q.p), B = k.smooth(bot, one, n).map(q => q.p), P = [], V = [], st = k.x.p.length / 3, pre = o.pre || 0;
+  const loop = k.lod > 1 ? [[0, 0], [0.5, 0.7], [1, 0], [0.5, -0.7]] : k.lod ? [[0, 0], [1.0, 1], [1.7, 0.42], [3, 0], [1.7, -0.42], [1.0, -1]] : [[0, 0.3], [0.45, 0.95], [1.0, 0.95], [1.45, 0.46], [2.2, 0.34], [3, 0.02], [2.2, -0.34], [1.45, -0.46], [1.0, -0.95], [0.45, -0.95]], Q = loop.length;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, a = T[i], b = B[i], w = len(sub(b, a)), i0 = Math.max(0, i - 1), i1 = Math.min(n, i + 1), dir = sub(mix3(T[i1], B[i1], 0.5), mix3(T[i0], B[i0], 0.5)); let ac = sub(b, a); if (len(ac) < 1e-5) ac = sub(B[Math.max(0, n - 2)], T[Math.max(0, n - 2)]); let q = norm(cross(dir, ac)); if (dot(q, o.out) < 0) q = mul(q, -1);
+    const rim = Math.min(0.42, o.rim(t) / Math.max(w, 1e-3)), row = []; for (const [c, e] of loop) { const v = k.lod > 1 ? c : c <= 1 ? c * rim : c <= 2.2 ? mix(rim, 0.72, (c - 1) / 1.2) : mix(0.72, 1, (c - 2.2) / 0.8), nick = v > 0.7 && o.torn ? o.torn(t) : 0; row.push(mad(mix3(a, b, v * (1 - nick)), q, e * o.th(t))); V[i * Q + row.length - 1] = v; } P.push(row);
+  }
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= Q; j++) {
+    const J = j % Q, ii = Math.min(i, n - 1), A = sub(P[Math.min(n, ii + 1)][J], P[Math.max(0, ii - 1)][J]), b = sub(P[ii][(J + 1) % Q], P[ii][(J + Q - 1) % Q]), mid = mix3(T[ii], B[ii], 0.35); let N = cross(b, A); N = len(N) < 1e-9 ? o.out : norm(N); if (dot(N, sub(P[ii][J], mid)) < 0) N = mul(N, -1);
+    const t = i / n, c = k.lod > 1 ? (J === 0 ? 0 : 1.6) : loop[J][0], pale = o.dark ? (o.dark > 1 ? 1 : ss(0.2, 0.75, t)) : 0; k.vtx(P[i][J], N, o.w(t), { region: c < 1.01 ? (pale > 0.9 ? R.BELLY : R.BODY) : c < 1.5 ? R.BELLY : R.FIN, s: c < 1.01 ? pale : 1, u: t, v: V[i * Q + J] * 0.6 + pre, thin: 0, ao: mix(0.55, 1, ss(0, 0.25, t)) * (c > 1.3 && c < 2.9 ? 0.8 : 1), glow: 0 });
+  }
+  for (let i = 0; i < n; i++) for (let j = 0; j < Q; j++) { const a = st + i * (Q + 1) + j; k.x.i.push(a, a + 1, a + Q + 2, a, a + Q + 2, a + Q + 1); }
+}
+
+export default {
+  id: 'xyphorath', name: 'Xyphorath', kind: 'walker', height: 5.8, headSize: 1.55, head: 'head', size: [0.9, 1.08], young: 0.5, herd: [2, 4], walk: 1.7, run: 10.5, voice: 'horn', hunter: true, studioPal: 'verdant', biomes: ['verdant', 'dune', 'lumen', 'ember'], lookLimit: [1.05, 0.5],
+  gait: { stride: 3.6, duty: 0.68, lift: 0.42, runDuty: 0.4, runSpeed: 9.5, bounce: 0.035 },
+  build(k, r, P) {
+    const sweep = r.range(0.88, 1.16), splay = r.range(0.78, 1.3), wild = Array.from({ length: 40 }, () => r.range(-1, 1)), tone = r(), lod = k.lod;
+    // ---- colour: old bone gone grey-brown, over sinew that is nearly black until light finds the purple in it
+    const ink = c => { const l = Math.max(c[0], c[1], c[2], 1e-3); return [c[0] / l * 0.035, c[1] / l * 0.035, c[2] / l * 0.045]; }, bone = mul(mix3(hex('#766b61'), P.sand, 0.05 + 0.05 * tone), 0.9 + 0.2 * tone), grime = mix3(mul(bone, 0.3), hex('#33252c'), 0.4), sinew = mix3(hex('#2d1927'), ink(P.rock[0]), 0.1 + 0.25 * tone), strand = mix3(hex('#544149'), mul(ink(P.rock[1]), 2.2), 0.08 + 0.12 * tone), cold = P.glow ? mix3(P.glow, [0.5, 0.8, 1], 0.5) : mix3([0.42, 0.78, 1], P.sea[1], 0.2);
+    const base = { rough: 0.62, counter: 0.3, c: mul(grime, 0.8), bump: BUMP.WRINKLES, bumpScale: 21, bumpAmt: 0.9, glow: cold, glowAmt: 2.2, pulse: PULSE.BREATHE, pulseSpeed: 0.3, pulseFreq: 0.5 };
+    k.skin(R.BODY, { ...base, a: bone, b: mix3(bone, grime, 0.75), pattern: PATTERN.VEINS, scale: 13, sharp: 0 });
+    k.skin(R.BELLY, { ...base, a: bone, b: sinew, pattern: PATTERN.FADE, scale: 11, sharp: 0.4 });
+    k.skin(R.FIN, { ...base, a: sinew, b: strand, c: mul(sinew, 0.5), pattern: PATTERN.VEINS, scale: 17, sharp: 0.15, rough: 0.74, bumpAmt: 0.8 });
+    k.skin(R.HORN, { ...base, a: mix3(grime, sinew, 0.5), b: mul(sinew, 0.3), pattern: PATTERN.FADE, scale: 9, sharp: 0.2, rough: 0.32, counter: 0, bumpAmt: 0.3 });
+    k.skin(R.CREST, { ...base, a: mix3(hex('#3c1626'), sinew, 0.35), b: mix3(hex('#8a5058'), bone, 0.2), c: mul(sinew, 0.4), pattern: PATTERN.VEINS, scale: 16, sharp: 0.4, rough: 0.4 });
+    k.skin(R.GLOW, { ...base, a: mul(cold, 0.3), b: mul(cold, 0.1), c: mul(cold, 0.2), pattern: 0, glow: [cold[0] * 0.55, cold[1] * 0.85, Math.min(1, cold[2] * 1.1)], glowAmt: 1.9, pulse: PULSE.SPARKLE, pulseSpeed: 0.35, pulseFreq: 2.6, bump: 0 });
+    k.skin(R.EYE, { a: mix3(cold, [1, 1, 1], 0.35), b: mul(cold, 0.4), c: [0.012, 0.01, 0.014], glow: cold, glowAmt: 1.5, pattern: 2 });
+
+    // ---- bones
+    const body = k.bone('body', null, g(690, 425)), chest = k.bone('chest', body, g(775, 415)), hip = k.bone('hip', body, g(620, 425));
+    const neck = k.spine('neck', chest, G([[838, 385], [872, 368], [905, 356], [935, 350]])), head = k.bone('head', neck[2], g(935, 350)), jaw = k.bone('jaw', head, g(945, 378));
+    const L2 = {}, sideOf = new Map(), pairB = (name, par, pt) => { const q = ['L', 'R'].map((n, i) => { const p = g(...pt); p[0] *= i ? 1 : -1; return k.bone(name + n, typeof par === 'function' ? par(n) : par, p); }); sideOf.set(q[1], q[0]); L2[name + 'L'] = q[0]; L2[name + 'R'] = q[1]; return q; };
+    const twin = b => sideOf.get(b) ?? b, B_ = n => L2[n + 'R'];
+    // forelimb: a shoulder strut, two long bones folded back on each other, a wrist, and a hand of four fingers
+    const AX = 0.86, FP = { top: [775, 408, 0.4], up: [908, 508, 0.6], lo: [748, 638, 0.8], wr: [1032, 716, 0.84], hd: [1088, 868, AX] };
+    pairB('top', chest, FP.top); pairB('up', n => L2['top' + n], FP.up); pairB('lo', n => L2['up' + n], FP.lo); pairB('wr', n => L2['lo' + n], FP.wr); pairB('hd', n => L2['wr' + n], FP.hd);
+    const J = g(...FP.hd), FIN = [[-24, 1.42, 0.2], [14, 1.5, 0.1], [58, 1.18, 0.04], [138, 0.92, 0]].map(([a, l, z], i) => { const w = a * PI / 180, d = [S(w), 0, -C(w)], q = (f, y) => [J[0] + d[0] * l * f, y, J[2] + d[2] * l * f]; return { d, l, p: [q(0.08, 0.66), q(0.42, 0.66 - 0.04 * i), q(0.72, 0.4 - 0.03 * i), q(0.86, 0.17), q(1, 0.0)] }; });
+    const fing = FIN.map((f, i) => { const mk = (nm, par, p) => { const q = ['L', 'R'].map((n, j) => k.bone(nm + n, par(n), [p[0] * (j ? 1 : -1), p[1], p[2]])); sideOf.set(q[1], q[0]); L2[nm + 'L'] = q[0]; L2[nm + 'R'] = q[1]; return q[1]; }; const a = mk('fa' + i, n => L2['hd' + n], f.p[0]); return [a, mk('fb' + i, n => L2['fa' + i + n], f.p[1])]; });
+    // hind limb: thigh, shank, a long cannon and a foot
+    const HP = { th: [606, 402, 0.42], sh: [530, 662, 0.66], ca: [322, 592, 0.62], ft: [232, 838, 0.64] }; pairB('th', hip, HP.th); pairB('sh', n => L2['th' + n], HP.sh); pairB('ca', n => L2['sh' + n], HP.ca); pairB('ft', n => L2['ca' + n], HP.ft);
+    const K = g(...HP.ft), tipF = [J[0], 0, J[2] - 0.35], tipB = [K[0], 0, K[2] - 0.2];
+    k.mirror((s, n) => { const t = q => [q[0] * s, q[1], q[2]]; k.leg({ upper: L2['up' + n], lower: L2['lo' + n], foot: L2['wr' + n], tip: t(tipF), pole: [s * 0.25, -0.1, 1], phase: n === 'L' ? 0 : 0.5, runPhase: n === 'L' ? 0 : 0.16, heel: 0.5, lift: 0.95 }); k.leg({ upper: L2['th' + n], lower: L2['sh' + n], foot: L2['ca' + n], tip: t(tipB), pole: [s * 0.2, -0.35, -1], phase: n === 'L' ? 0.75 : 0.25, runPhase: n === 'L' ? 0.52 : 0.64, heel: 0.5, lift: 0.5 }); });
+    // blades and tail
+    const flare = x => (Math.abs(x) < 0.45 ? x : 0.45 + (x - 0.45) * splay); const horn = ['L', 'R'].map((n, i) => { const s = i ? 1 : -1, a = g(830, 236, 0.62), b = g(700, 165, flare(0.86)); a[0] *= s; b[0] *= s; const q = k.bone('horn' + n, head, a); return [q, k.bone('tine' + n, q, b)]; });
+    const sail = [k.bone('sail', body, g(765, 300))]; sail.push(k.bone('sailtip', sail[0], g(590, 300))); pairB('flank', body, [610, 365, 0.28]); pairB('rag', hip, [520, 420, 0.24]);
+    const long = L => L.map(([u, v, x]) => (u < 330 ? [330 - (330 - u) * 1.17, v + (v - 530) * 0.08, x] : [u, v, x])), tp = G([[530, 455], [455, 505], [385, 525], [322, 530]]), tail = k.spine('tail', hip, tp), lash = k.spine('lash', tail[2], G(long([[322, 530], [225, 590], [145, 675], [82, 782]]))); pairB('whip', tail[2], [310, 545, 0.06]); const ember = k.bone('ember', body, g(735, 430));
+
+    // ---- trunk and neck
+    const T = new Body(), top = B_('top'), t4 = { soft: 0.13, k: 0.25 };
+    T.rope(g(850, 385), g(745, 425), 0.6, 0.78, { ...t4, bone: [chest, body], thin: 0.74 }).rope(g(745, 428), g(640, 428), 0.78, 0.54, { ...t4, bone: body, thin: 0.72 }).rope(g(640, 428), g(570, 432), 0.54, 0.47, { ...t4, bone: [body, hip], thin: 0.8 }).rope(g(570, 432), tp[0], 0.47, 0.34, { ...t4, bone: hip, thin: 0.82 });
+    T.rope(tp[0], tp[1], 0.34, 0.23, { soft: 0.09, k: 0.14, bone: tail[0] }).rope(tp[1], tp[2], 0.23, 0.18, { soft: 0.07, k: 0.1, bone: tail[1] }).rope(tp[2], tp[3], 0.18, 0.1, { soft: 0.05, k: 0.08, bone: tail[2] });
+    T.rope(g(850, 385), g(896, 356), 0.6, 0.42, { ...t4, bone: [neck[0], neck[1]], thin: 0.74 }).rope(g(896, 356), g(970, 366), 0.42, 0.34, { ...t4, k: 0.15, bone: [neck[2], head], thin: 0.84 }).rope(g(725, 505), g(775, 540), 0.17, 0.2, { ...t4, k: 0.2, bone: body });
+    // muscle in ropes: neck to shoulder, back, flank and belly
+    for (const [q, ra, rb, bn, x0, x1] of [[[[940, 392], [835, 480]], 0.13, 0.17, [head, chest], 0.2, 0.34], [[[925, 345], [800, 352]], 0.1, 0.16, [neck[2], chest], 0.34, 0.38], [[[935, 368], [818, 412]], 0.1, 0.16, [neck[2], chest], 0.34, 0.44], [[[800, 335], [640, 362]], 0.15, 0.13, [chest, body], 0.24, 0.28], [[[690, 525], [600, 492]], 0.14, 0.12, [body, hip], 0.16, 0.26], [[[740, 478], [600, 452]], 0.15, 0.15, [body, hip], 0.38, 0.34], [[[720, 395], [610, 400]], 0.12, 0.14, [body, hip], 0.42, 0.34], [[[610, 395], [500, 455]], 0.12, 0.1, [hip, tail[0]], 0.3, 0.2]]) T.rope(g(...q[0], x0), g(...q[1], x1), ra, rb, { bone: bn, k: 0.05, soft: 0.1 });
+    T.rope(g(790, 432, 0.36), g(903, 505, 0.6), 0.34, 0.2, { bone: [chest, top], k: 0.12, soft: 0.1 }); // the arm that carries the forelimb
+    const tb = t => (t < 0.5 ? chest : t < 0.72 ? [chest, top] : top);
+    T.lay(k, [[646, 356, 0.05], [690, 360, 0.15], [735, 368, 0.21], [775, 398, 0.2], [815, 440, 0.19], [862, 470, 0.18, 0.86], [910, 504, 0.22, 0.76]], { bones: tb, flat: 0.55, fine: 3 });
+    T.lay(k, [[872, 452, 0.05, 0.84], [905, 478, 0.1, 0.72], [926, 508, 0.13, 0.62], [908, 536, 0.12, 0.64]], { bone: top });
+    T.lay(k, [[660, 358, 0.08], [696, 394, 0.09], [728, 436, 0.085], [756, 462, 0.11], [796, 466, 0.12], [850, 482, 0.13, 0.82], [900, 512, 0.17, 0.74]], { bones: t => (t < 0.6 ? body : t < 0.75 ? chest : [chest, top]), fine: 3 });
+    T.lay(k, [[744, 456, 0.08], [752, 486, 0.075], [742, 512, 0.06], [752, 542, 0.07], [772, 568, 0.05]], { bone: body }).lay(k, [[748, 488, 0.07], [796, 496, 0.08], [850, 508, 0.09, 0.8], [896, 520, 0.12, 0.74]], { bones: t => (t < 0.5 ? body : [chest, top]) }).lay(k, [[700, 494, 0.025], [722, 520, 0.06], [752, 550, 0.07]], { bone: body }).lay(k, [[684, 470, 0.015], [700, 506, 0.045], [735, 545, 0.045]], { bone: body });
+    // hip: a rim of bone round the socket, and splints down the tail
+    T.lay(k, [[652, 398, 0.03], [630, 372, 0.07], [600, 364, 0.085], [570, 380, 0.07], [552, 418, 0.04]], { bone: hip }).lay(k, [[545, 402, 0.03], [505, 446, 0.075], [450, 486, 0.075], [390, 512, 0.06], [330, 522, 0.04]], { bones: t => (t < 0.3 ? hip : t < 0.6 ? tail[0] : t < 0.8 ? tail[1] : tail[2]) }).lay(k, [[550, 474, 0.03], [490, 512, 0.06], [430, 538, 0.05], [370, 542, 0.03]], { bones: t => (t < 0.5 ? tail[0] : tail[1]) }).lay(k, [[800, 318, 0.03], [740, 326, 0.06], [680, 338, 0.05], [620, 352, 0.03]], { bone: body });
+    // openings between the ribs
+    const O1 = g(753, 419, 0.58), O2 = g(712, 452, 0.52); T.cut(O1, [0.4, 0.215, 0.13], 0.8).cut(O2, [0.36, 0.34, 0.12], 0.42);
+    const hollow = p => { let q = -1; for (const [c, r, a, b] of T.cuts) { const Y = p[1] - c[1], Z = p[2] - c[2]; q = Math.max(q, (1 - Math.hypot((p[0] - c[0]) / r[0], (Y * a + Z * b) / r[1], (Z * a - Y * b) / r[2])) * Math.min(r[1], r[2])); } return q; }
+    const trunk = new Limb(k, [tp[3], tp[2], tp[1], tp[0], ...G([[570, 432], [640, 428], [745, 425], [830, 392], [896, 358], [965, 368]])], [0.12, 0.2, 0.26, 0.4, 0.52, 0.6, 0.82, 0.72, 0.5, 0.42]), fibre = (n, a, b) => (t, w) => a * S(w * n + 2 * S(t * b)) + a * 0.5 * S(w * n * 2.3 - t * b * 1.7);
+    const pit = (p, n, c) => { const q = hollow(p); if (q > -0.05) { const w = sat((q + 0.05) / 0.05); c.s = Math.max(c.s, w); c.region = w > 0.98 ? R.FIN : Math.max(c.region, R.BELLY); c.ao *= mix(1, 0.3, w); } };
+    wrap(k, T, trunk, { nt: 72, na: 35, half: true, twin, cap: 1.45, ends: [1, 0], dense: t => 1 + 1.3 * Math.exp(-(((t - 5.6) / 0.6) ** 2)), rel: fibre(17, 0.011, 4), paint: pit });
+    wrap(k, T, new Limb(k, [g(780, 430, 0.3), g(850, 468, 0.5), g(908, 508, 0.6)], [0.4, 0.34, 0.27], 1), { nt: 13, na: 24, twin, cap: t => mix(1.5, 2.7, ss(0.9, 1.4, t)), ends: [0, 1], t: [0.25, 2], paint: pit });
+    // each opening has a stout lip of bone; the hinder one is open to the flank
+    k.mirror(s => T.cuts.forEach(([c, r, a, b], i) => {
+      const n = i ? 9 : 14, P = [], Z = []; for (let j = 0; j <= n; j++) { const w = i ? mix(-0.95, 2.0, j / n) : j / n * 2 * PI, y = S(w) * r[1] * 1.05, z = -C(w) * r[2] * 1.08, p = [0, c[1] + y * a - z * b, c[2] + z * a + y * b]; let x = 1.2; while (x > 0.1 && T.sd([x, p[1], p[2]]) > 0) x -= 0.015; P.push([(x - 0.03) * s, p[1], p[2]]); Z.push((i ? 0.05 * Math.pow(S(PI * (0.04 + 0.92 * j / n)), 0.6) : 0.042 + 0.012 * S(w * 2 + 1)) + 0.004); }
+      if (!k.dry && k.lod < 2) k.tube(P, Z, { bones: [body], region: R.BELLY, seg: 6, steps: i ? 16 : 24, s: 0.2, ao: 0.8 });
+    }));
+    // cold light deep in the ribs: it hides inside the sinew until the animal threatens
+    k.mirror(s => { for (const [o, q] of [[O1, [0.12, 0.2, 0.14]], [O2, [0.14, 0.32, 0.17]]]) k.bead([s * 0.26, o[1], o[2]], q, ember, { region: R.GLOW, glow: 0.75, seg: 12 }); });
+    if (k.lod < 2) k.mirror(s => { for (const [i, z0, z1] of [[0, -0.045, 0.02], [0, 0.03, 0.055], [1, -0.06, -0.02], [1, -0.005, 0.03], [1, 0.05, 0.075]]) { const [c, r, a, b] = T.cuts[i], P = [-1.08, -0.4, 0.4, 1.08].map((e, j) => { const y = e * r[1], z = mix(z0, z1, (e + 1) / 2) + 0.012 * S(j * 2.1 + i); return [s * (0.5 - 0.05 * (1 - e * e) - 0.05 * i), c[1] + y * a - z * b, c[2] + z * a + y * b]; }); k.tube(P, [0.034, 0.014, 0.013, 0.032], { bones: [body], region: R.FIN, seg: 5, steps: 8, ao: 0.5 }); } });
+
+    // ---- forelimb
+    const fp = [FP.up, [842, 566, 0.7], FP.lo, [872, 664, 0.85], FP.wr, [1058, 790, 0.86], FP.hd].map(q => g(...q)), A = new Body(), up = B_('up'), lo = B_('lo'), wr = B_('wr'), hd = B_('hd'), lj = { soft: 0.08, k: 0.1, thin: 0.8 }, fl = new Limb(k, fp, [0.16, 0.28, 0.2, 0.28, 0.16, 0.17, 0.2], 0.8, 5);
+    A.rope(fp[0], fp[1], 0.14, 0.235, { ...lj, bone: up }).rope(fp[1], fp[2], 0.235, 0.18, { ...lj, bone: up }).rope(fp[2], fp[3], 0.17, 0.23, { ...lj, bone: lo }).rope(fp[3], fp[4], 0.23, 0.13, { ...lj, bone: lo }).rope(fp[4], fp[5], 0.15, 0.16, { ...lj, bone: wr }).rope(fp[5], fp[6], 0.16, 0.18, { ...lj, bone: [wr, hd] });
+    const cord = (B, L, t0, a0, t1, a1, ra, rb, o) => B.rope(L.at(t0, a0, -0.16), L.at(t1, a1, -0.16), ra, rb, { k: 0.028, soft: 0.07, ...o });
+    cord(A, fl, 0.3, -70, 1.7, -100, 0.1, 0.09, { bone: up }); cord(A, fl, 0.4, -20, 1.6, -50, 0.1, 0.07, { bone: up }); cord(A, fl, 2.3, -60, 3.8, -40, 0.12, 0.07, { bone: lo }); cord(A, fl, 2.3, -110, 3.7, -90, 0.12, 0.07, { bone: lo }); cord(A, fl, 2.3, 20, 3.6, 30, 0.1, 0.06, { bone: lo }); cord(A, fl, 4.1, -20, 5.8, -10, 0.07, 0.06, { bone: wr }); cord(A, fl, 4.1, 130, 5.8, 110, 0.07, 0.05, { bone: wr });
+    const lean = L => L.map(([t, a, r, l]) => [t, a, r * mix(0.72, 0.95, Math.pow(Math.abs(C(t * PI / 2)), 6)), l]), ub = { bone: up }, lb = { bones: t => (t < 0.9 ? lo : [lo, wr]) }, wb = { bones: t => (t < 0.6 ? wr : [wr, hd]), flat: 0.6 };
+    fl.bone(k, A, lean([[0.06, 60, 0.11], [0.35, 72, 0.12], [0.9, 80, 0.1], [1.35, 55, 0.1], [1.7, 20, 0.09], [2.05, 0, 0.17]]), ub); fl.bone(k, A, lean([[0.08, -20, 0.1], [0.45, -15, 0.1], [0.95, 5, 0.075], [1.4, 35, 0.09]]), ub); fl.bone(k, A, lean([[0.15, -110, 0.06], [0.8, -130, 0.05], [1.6, -110, 0.05], [2, -90, 0.12]]), ub);
+    fl.bone(k, A, lean([[1.85, 60, 0.03], [2.12, 70, 0.1], [2.5, 75, 0.12], [3.0, 70, 0.09], [3.5, 60, 0.085], [4.05, 60, 0.12]]), lb); fl.bone(k, A, lean([[2.0, -10, 0.17], [2.35, 0, 0.12], [2.8, 2, 0.08], [3.25, 20, 0.08], [3.7, 45, 0.09]]), lb); fl.bone(k, A, lean([[2.05, -80, 0.11], [2.6, -85, 0.05], [3.3, -70, 0.04], [3.95, -40, 0.09]]), lb);
+    fl.bone(k, A, lean([[4.0, 50, 0.12], [4.5, 40, 0.075], [5.1, 35, 0.06], [5.9, 30, 0.07]]), wb); fl.bone(k, A, lean([[4.0, -50, 0.1], [4.6, -45, 0.05], [5.3, -40, 0.045], [5.9, -40, 0.06]]), wb);
+    FIN.forEach((f, i) => { const [a, b] = fing[i], q = f.p, z = [1, 1, 0.92, 0.85][i], U = [0, 1, 0]; A.rope(J, q[0], 0.16, 0.13 * z, { bone: hd, k: 0.09, soft: 0.05 }).rope(q[0], q[1], 0.12 * z, 0.105 * z, { bone: a, k: 0.05, soft: 0.05 }).rope(q[1], q[2], 0.1 * z, 0.08 * z, { bone: b, k: 0.03, soft: 0.04 }).rope(q[2], q[3], 0.08 * z, 0.06 * z, { bone: b, k: 0.03, soft: 0.03 }); A.band(k, [mad(q[0], U, 0.12), mad(mix3(q[0], q[1], 0.5), U, 0.1), mad(q[1], U, 0.085), mad(mix3(q[1], q[2], 0.6), U, 0.085)], [U, U, U, U], [0.03, 0.028, 0.06, 0.02], { bones: t => (t < 0.6 ? a : b), k: 0.03, soft: 0.03 }); });
+    const grub = (p, n, c) => { const y = p[1]; if (y < 1.1) c.ao *= mix(0.8, 1, ss(0.1, 1.1, y)); if (y < 2.3 && c.region < R.FIN) { c.s = Math.max(c.s, 0.42 * (1 - ss(0.3, 2.3, y)) + 0.05); c.region = R.BELLY; } };
+    wrap(k, A, fl, { nt: 64, na: 28, twin, cap: 1.55, keep: 5.5, ends: [1, 1], rel: fibre(9, 0.006, 5), paint: grub });
+    FIN.forEach((f, i) => wrap(k, A, new Limb(k, [J, f.p[0], f.p[1], f.p[2], f.p[3]], [0.17, 0.16, 0.13, 0.1, 0.075], 1), { nt: 18, na: 10, twin, cap: 1.5, ends: [0, 1], t: [0.5, 4], paint: grub }));
+    // claws
+    k.mirror((s, n) => FIN.forEach((f, i) => { const m = q => [q[0] * s, q[1], q[2]], c = f.p; k.tube([m(mix3(c[2], c[3], 0.6)), m(mad(mix3(c[3], c[4], 0.35), [0, 1, 0], 0.045)), m(mad(c[4], f.d, 0.05))], [0.074, 0.056, 0.004], { bones: [L2['fb' + i + n]], region: R.HORN, seg: 8, steps: 7, s: [0.1, 0.95] }); }));
+
+    // ---- hind limb
+    const hp = [HP.th, [580, 520, 0.56], HP.sh, [430, 616, 0.66], HP.ca, [285, 700, 0.62], HP.ft].map(q => g(...q)), H = new Body(), th = B_('th'), sh = B_('sh'), ca = B_('ca'), ft = B_('ft'), hl = new Limb(k, hp, [0.32, 0.46, 0.2, 0.23, 0.14, 0.135, 0.14], 0.72, 4), hj = { ...lj, thin: 0.72 };
+    H.rope(hp[0], hp[1], 0.29, 0.37, { ...hj, k: 0.14, bone: th }).rope(hp[1], hp[2], 0.37, 0.17, { ...hj, bone: th }).rope(hp[2], hp[3], 0.18, 0.21, { ...lj, bone: sh }).rope(hp[3], hp[4], 0.21, 0.125, { ...lj, bone: sh }).rope(hp[4], hp[5], 0.125, 0.12, { ...lj, k: 0.06, bone: ca }).rope(hp[5], hp[6], 0.12, 0.13, { ...lj, k: 0.06, bone: [ca, ft] });
+    cord(H, hl, 0.3, -30, 1.8, -30, 0.13, 0.08, { bone: th }); cord(H, hl, 0.5, -85, 1.9, -80, 0.13, 0.08, { bone: th }); cord(H, hl, 0.4, 100, 1.7, 90, 0.12, 0.08, { bone: th }); cord(H, hl, 2.2, 60, 3.7, 40, 0.1, 0.05, { bone: sh }); cord(H, hl, 2.2, 0, 3.7, -10, 0.09, 0.05, { bone: sh }); cord(H, hl, 4.2, -90, 5.8, -90, 0.06, 0.04, { bone: ca });
+    const tt = { bone: th }, sb = { bone: sh }, cb = { bones: t => (t < 0.85 ? ca : [ca, ft]) };
+    hl.bone(k, H, lean([[-0.02, 10, 0.26], [0.3, 40, 0.16], [0.7, 48, 0.15], [1.15, 42, 0.15], [1.6, 25, 0.13], [2.0, 0, 0.19]]), tt); hl.bone(k, H, lean([[0.02, -60, 0.18], [0.5, -80, 0.06], [1.0, -84, 0.05], [1.6, -65, 0.06], [2.0, -30, 0.15]]), tt); hl.bone(k, H, lean([[0.95, 20, 0.05], [1.3, 2, 0.07], [1.75, -10, 0.08]]), tt); hl.bone(k, H, lean([[1.2, 90, 0.03], [1.6, 85, 0.05], [2, 70, 0.13]]), tt);
+    hl.bone(k, H, lean([[2.0, 40, 0.17], [2.4, 40, 0.09], [2.9, 20, 0.07], [3.4, 5, 0.06], [4.0, 0, 0.12]]), sb); hl.bone(k, H, lean([[2.0, -50, 0.13], [2.5, -60, 0.07], [3.2, -65, 0.07], [4.0, -60, 0.11]]), sb); hl.bone(k, H, lean([[4.0, 0, 0.11], [4.5, 0, 0.06], [5.2, 10, 0.055], [5.9, 0, 0.08]]), cb); hl.bone(k, H, lean([[4.0, 100, 0.09], [4.5, 95, 0.05], [5.3, 90, 0.04], [6, 80, 0.07]]), cb);
+    const TOE = [[-22, 0.72], [16, 0.78], [60, 0.62], [172, 0.5]].map(([a, l]) => { const w = a * PI / 180, d = [S(w), 0, -C(w)], q = (f, y) => [K[0] + d[0] * l * f, y, K[2] + d[2] * l * f]; return { d, p: [q(0.14, K[1] * 0.8), q(0.52, 0.29), q(0.8, 0.12), q(1.02, 0)] }; });
+    for (const f of TOE) H.rope(K, f.p[0], 0.13, 0.095, { bone: ft, k: 0.06, soft: 0.04 }).rope(f.p[0], f.p[1], 0.09, 0.08, { bone: ft, k: 0.04 }).rope(f.p[1], f.p[2], 0.078, 0.056, { bone: ft, k: 0.03 }).band(k, [mad(f.p[0], [0, 1, 0], 0.09), mad(f.p[1], [0, 1, 0], 0.065)], [[0, 1, 0], [0, 1, 0]], [0.05, 0.065], { bone: ft, k: 0.03 });
+    wrap(k, H, hl, { nt: 58, na: 26, twin, cap: 1.5, keep: 5.5, ends: [1, 1], rel: fibre(9, 0.007, 5), paint: grub }); for (const f of TOE) wrap(k, H, new Limb(k, [K, ...f.p.slice(0, 3)], [0.13, 0.12, 0.1, 0.07], 1), { nt: 11, na: 9, twin, cap: 1.5, ends: [0, 1], t: [0.4, 3], paint: grub });
+    k.mirror((s, n) => TOE.forEach(f => { const m = q => [q[0] * s, q[1], q[2]], c = f.p; k.tube([m(mix3(c[1], c[2], 0.7)), m(mad(mix3(c[2], c[3], 0.4), [0, 1, 0], 0.035)), m(mad(c[3], f.d, 0.04))], [0.066, 0.046, 0.004], { bones: [L2['ft' + n]], region: R.HORN, seg: 7, steps: 6, s: [0.1, 0.95] }); }));
+
+    // points of bone at the elbows, the hocks and the throat
+    if (lod < 2) k.mirror((s, n) => { const m = q => [q[0] * s, q[1], q[2]], pt = (L, t, a, l, up2, bn, w) => { const q = L.at(t, a, -0.3), d = norm(add(L.dir(L.frame(t), a * PI / 180), up2)); k.tube([m(q), m(mad(mad(q, d, l * 0.55), [0, 1, 0], -0.02)), m(mad(q, d, l))], [w, w * 0.6, 0.004], { bones: [bn], region: R.BELLY, seg: 7, steps: 6, s: [0.35, 0.1], ao: 0.9 }); }; pt(fl, 2.0, -75, 0.42, [0.1, 0.35, 0.3], L2['lo' + n], 0.1); pt(hl, 4.0, 60, 0.4, [0, 0.5, 0.35], L2['ca' + n], 0.075); pt(hl, 2.0, 50, 0.32, [0.1, 0, -0.3], L2['sh' + n], 0.1); });
+    k.tube(G([[905, 408], [930, 420], [950, 424]]), [0.13, 0.07, 0.006], { bones: [neck[1]], region: R.BELLY, seg: 8, steps: 7, s: [1, 0.3], ao: 0.8 });
+
+    // ---- skull: a dark cranium under a long shield of bone
+    const Q = new Body(), hb = { bone: head, soft: 0.05, k: 0.1 };
+    Q.rope(g(890, 338), g(985, 378), 0.38, 0.35, hb).rope(g(985, 378), g(1075, 414), 0.35, 0.26, hb).rope(g(1075, 414), g(1140, 442), 0.26, 0.24, hb).rope(g(925, 362, 0.3), g(1000, 402, 0.34), 0.2, 0.13, { ...hb, k: 0.08 }).rope(g(1000, 402, 0.34), g(1090, 442, 0.26), 0.12, 0.09, { ...hb, k: 0.05 }).rope(g(975, 382, 0.36), g(1046, 412, 0.4), 0.15, 0.1, { ...hb, k: 0.06 });
+    const hs = { bone: head, flat: 0.6 };
+    Q.lay(k, [[1146, 466, 0.06], [1104, 454, 0.05], [1050, 436, 0.055], [1000, 414, 0.07], [950, 386, 0.08], [905, 362, 0.06]], hs).lay(k, [[1068, 398, 0.03], [1040, 398, 0.045], [1012, 392, 0.04], [990, 402, 0.05]], hs).lay(k, [[900, 318, 0.05], [928, 346, 0.06], [958, 384, 0.06]], hs).lay(k, [[1098, 414, 0.045], [1084, 430, 0.045], [1072, 442, 0.045]], hs);
+    const er = 0.07, ec = g(1046, 409, 0.44); ec[0] = Q.drape(1046, 413) - 0.036; Q.cut([ec[0] + 0.09, ec[1], ec[2] - 0.02], [0.13, 0.085, 0.16], -0.3);
+    wrap(k, Q, new Limb(k, G([[885, 336], [985, 378], [1075, 414], [1150, 446]]), [0.4, 0.4, 0.32, 0.28]), { nt: 40, na: 26, half: true, twin, cap: 1.6, ends: [0, 1], rel: fibre(13, 0.006, 6) });
+    k.mirror(s => { const o = (y, z, x) => [(ec[0] + x) * s, ec[1] + y, ec[2] + z]; k.eye(o(0, 0, 0), er, [s * 0.66, -0.04, -0.75], head); k.tube([o(0.085, 0.15, 0.02), o(0.062, 0.05, 0.055), o(0.03, -0.045, 0.06), o(-0.03, -0.13, 0.03)], [0.022, 0.036, 0.036, 0.018], { bones: [head], region: R.BELLY, s: 0.75, seg: 7, steps: 9, ao: 0.6 }); if (lod < 2) k.tube([o(0.01, 0.14, 0.02), o(-0.055, 0.05, 0.05), o(-0.075, -0.04, 0.045), o(-0.05, -0.12, 0.03)], [0.012, 0.024, 0.024, 0.012], { bones: [head], region: R.BELLY, s: 0.9, seg: 6, steps: 8, ao: 0.5 }); });
+    // the shield. Curves run from the back corner to the snout: ridge, edge, foot of the edge, palate.
+    const cv = q => { const L = k.smooth(G(q), q.map(() => 1), 40).map(e => e.p); return t => { const f = clamp(t, 0, 1) * 40, i = Math.min(39, Math.floor(f)); return mix3(L[i], L[i + 1], f - i); }; };
+    const ridge = cv([[895, 256], [945, 282], [1000, 311], [1055, 339], [1105, 362], [1150, 385], [1186, 407]]), edge = cv([[806, 238, 0.8], [872, 276, 0.72], [935, 318, 0.66], [1000, 360, 0.6], [1060, 388, 0.5], [1118, 405, 0.37], [1168, 413, 0.28]]), foot = cv([[806, 239, 0.79], [874, 290, 0.67], [938, 334, 0.6], [1002, 375, 0.55], [1062, 406, 0.41], [1112, 446, 0.31], [1146, 478, 0.24]]), pal = cv([[895, 258], [945, 304], [1000, 338], [1055, 372], [1105, 410], [1140, 450], [1164, 478]]);
+    // Three keels run down it and meet at the snout; the edge is chipped, the front is a blunt, split face with two breathing slits.
+    const nicks = [0.1, 0.24, 0.31, 0.47, 0.6, 0.73].map((t, i) => [t + 0.03 * wild[20 + i], 0.018 + 0.008 * wild[26 + i], 0.06 + 0.035 * wild[32 + i]]), chip = t => { let d = 0; for (const [c, w, h] of nicks) { const x = (t - c) / w; d = Math.max(d, h * Math.max(0, 1 - (x > 0 ? x : -x * 0.45))); } return d; }, keel = (v, c, w) => Math.exp(-(((v - c) / w) ** 2)), hw = [[head, 1]];
+    // the back of the shield is broken into points; roof and underside share them, so it stays closed
+    const back = norm(sub(ridge(0), ridge(0.12))), spur = (t, x) => { const q = Math.max(0, 1 - t / 0.2); return q * q * (0.34 * Math.pow(Math.abs(C(x * PI * 2)), 5) * (x < 0.25 ? 0.7 : x < 0.75 ? 1 + 0.25 * wild[38] : 0.55) + 0.1 * Math.pow(Math.abs(S(x * PI * 4 + 0.6)), 3) - 0.05); };
+    const roof = (t, v) => { const a = ridge(t), b = edge(t), p = mix3(a, b, v), q = ss(0, 0.16, t), z = 1 - 0.55 * t; p[0] -= chip(t) * v * v * v; p[1] += q * z * (0.075 * keel(v, 0, 0.13) - 0.03 * keel(v, 0.27, 0.14) + 0.085 * keel(v, 0.52 - 0.12 * t, 0.13) - 0.02 * keel(v, 0.78, 0.1) + 0.035 * keel(v, 0.95, 0.08) + 0.04 * S(PI * v)) + 0.007 * S(v * 34 + 3 * S(t * 6)) * S(PI * v); return mad(p, back, spur(t, v)); };
+    k.mirror(s => {
+      const m = p => [p[0] * s, p[1], p[2]], side = (t, v) => { const p = mix3(roof(t, 1), mad(foot(t), back, spur(t, 1)), v); p[0] += 0.045 * S(PI * v) * ss(0.55, 0.9, t); p[1] -= v * v * 0.05 * Math.pow(Math.abs(S(t * 24 + 1)), 3) * ss(0.1, 0.3, t); return p; };
+      patch(k, 28, 14, (t, v) => ({ p: m(roof(t, v)), w: hw, u: t * 0.18, v: v * 0.82, ao: mix(0.72, 1, sat(keel(v, 0.52 - 0.12 * t, 0.16) + keel(v, 0, 0.16) + keel(v, 1, 0.12))) }), () => [s * 0.25, 1, -0.2]);
+      patch(k, 28, 3, (t, v) => { return { p: m(side(t, v)), w: hw, u: t * 0.18, v: 0.82 + v * 0.18, ao: mix(1, 0.7, v) }; }, () => [s, -0.1, -0.1]);
+      patch(k, 18, 11, (t, v) => { const open = 1 - ss(0.12, 0.5, t), rib = Math.pow(Math.abs(C((1 - v) * PI * 2)), 3), p = mad(mix3(foot(t), pal(t), v), back, spur(t, 1 - v)); p[1] += (0.075 * (1 - rib) - 0.02) * S(PI * v) * ss(0, 0.1, t) * open; return { p: m(p), w: hw, region: R.BELLY, s: mix(1, sat(1.05 - 0.95 * rib), open), u: t * 0.3, v, ao: mix(0.3, 0.85, open) * mix(0.6, 1, Math.max(rib, 1 - open)), thin: 0.03 }; }, () => [0, -1, 0]);
+      patch(k, 10, 9, (t, v) => { const q = 1 - Math.pow(t, 5), e = side(1, v), a = roof(1, t), p = mix3(mix3(a, mix3(pal(1), foot(1), t), v), e, Math.pow(t, 5)), n = keel(t, 0.47 + 0.3 * (v - 0.4), 0.075) * keel(v, 0.4, 0.17); p[2] -= q * (S(PI * Math.min(1, v * 1.15)) * 0.12 * (1 - t * t) + 0.06 * keel(t, 0, 0.16) * S(PI * (0.1 + 0.8 * v)) - 0.08 * n + 0.022 * S(t * 19 + 1.5 * S(v * 4)) * S(PI * v)); p[1] -= q * v * v * v * 0.07 * Math.abs(S(t * 11)); return { p: m(p), w: hw, region: n > 0.45 ? R.FIN : n > 0.12 ? R.BELLY : R.BODY, s: sat(n * 2.2), u: v * 0.12, v: t * 0.7, ao: 1 - 0.7 * n }; }, () => [0, 0, -1]);
+    });
+    // horns, thorns
+    const E = (q, s = 1, wide = 1) => q.map(([u, v, x = 0]) => { const p = g(u, v, x); p[0] *= s * wide; return p; }), hang = (par, ids, a, b) => t => { const w = ss(a, b, t); return [[par, 1 - w], ...k.along(ids, sat((t - a) / (1 - a))).map(([c, q]) => [c, q * w])].filter(q => q[1] > 0.004); }, tp2 = (a, b, e = 0.55) => t => mix(a, b, t) * Math.pow(Math.max(0, 1 - t), e) + 0.002, rigid = b => () => [[b, 1]];
+    k.mirror((s, n) => {
+      const i = s < 0 ? 0 : 1, out = [s, 0.2, 0];
+      scythe(k, E([[1004, 322, 0.28], [952, 276, 0.38], [890, 232, 0.48], [812, 187, flare(0.62)], [728, 150, flare(0.82)], [652, 124, flare(1.0)], [578, 106, flare(1.16)]], s), E([[985, 348, 0.36], [925, 308, 0.48], [868, 268, 0.57], [800, 225, flare(0.69)], [726, 176, flare(0.86)], [652, 139, flare(1.02)], [578, 107, flare(1.16)]], s), { n: 34, out, th: tp2(0.095, 0.035), rim: t => 0.085 * (1 - t * 0.6), w: hang(head, horn[i], 0.3, 0.52) });
+      scythe(k, E([[945, 362, 0.46], [905, 358, 0.56], [862, 356, 0.66], [820, 357, flare(0.76)]], s), E([[958, 392, 0.46], [908, 376, 0.56], [862, 366, 0.67], [820, 358, flare(0.76)]], s), { n: 12, out, th: tp2(0.05, 0.02), rim: t => 0.05, w: rigid(head) });
+      scythe(k, E([[905, 372, 0.3], [850, 310, 0.3], [812, 285, 0.36], [780, 264, 0.42]], s), E([[880, 392, 0.36], [842, 340, 0.36], [808, 300, 0.4], [780, 265, 0.42]], s), { n: 12, out, dark: 1, th: tp2(0.06, 0.02), rim: t => 0.05, w: t => k.along([neck[1], neck[0]], 0.3) });
+    });
+    scythe(k, E([[960, 295], [900, 256], [855, 230], [810, 206]]), E([[960, 330], [900, 290], [852, 252], [810, 207]]), { n: 16, out: [1, 0, 0], dark: 1, th: tp2(0.07, 0.03), rim: t => 0.06, w: rigid(head) });
+    scythe(k, E([[1085, 352], [1062, 330], [1045, 308], [1030, 282]]), E([[1045, 345], [1040, 325], [1035, 304], [1030, 283]]), { n: 9, out: [1, 0, 0], th: tp2(0.05, 0.02), rim: t => 0.06, w: rigid(head) });
+
+    // ---- jaw: two long rami that meet in a chin, edged with spines behind and fangs before
+    const JW = new Body(), jb = { bone: jaw, soft: 0.04, k: 0.05 }, ram = G([[930, 374, 0.38], [962, 412, 0.36], [1002, 462, 0.31], [1040, 512, 0.22], [1072, 560, 0.12], [1092, 594, 0.04]]);
+    [[0.16, 0.18], [0.18, 0.165], [0.165, 0.135], [0.135, 0.11], [0.11, 0.12]].forEach(([a, b], i) => JW.rope(ram[i], ram[i + 1], a, b, jb));
+    JW.lay(k, [[926, 366, 0.075], [966, 398, 0.055], [1008, 448, 0.045], [1046, 500, 0.045], [1076, 550, 0.055], [1096, 592, 0.1]], { bone: jaw, flat: 0.8 }).lay(k, [[925, 385, 0.06], [956, 428, 0.055], [990, 474, 0.055], [1034, 526, 0.05], [1072, 582, 0.07]], { bone: jaw, flat: 0.8 }).lay(k, [[948, 420, 0.04], [975, 428, 0.035], [990, 430, 0.04]], { bone: jaw }).lay(k, [[1000, 484, 0.035], [1024, 484, 0.03], [1034, 486, 0.035]], { bone: jaw });
+    wrap(k, JW, new Limb(k, ram, [0.18, 0.2, 0.18, 0.155, 0.13, 0.14], 1), { nt: 32, na: 16, twin, cap: 1.7, ends: [1, 1], rel: fibre(6, 0.005, 5) });
+    patch(k, 14, 8, (t, v) => { const q = clamp(t, 0, 1) * 5, i = Math.min(4, Math.floor(q)), p = mix3(ram[i], ram[i + 1], q - i), h = v * 2 - 1, n = norm(sub(ram[i + 1], ram[i])); return { p: [p[0] * h, p[1] + n[2] * -0.1 * (1 - h * h) - 0.05, p[2] + n[1] * 0.1 * (1 - h * h) + 0.03], w: [[jaw, 1]], region: R.CREST, u: t, v: Math.abs(h) * 0.9, ao: 0.4, thin: 0.03 }; }, () => [0, 0.6, -0.8]);
+    k.mirror(s => { for (const [a, b, c, w] of [[[996, 446, 0.42], [988, 470, 0.4], [948, 446, 0.52], 0.07], [[1012, 474, 0.37], [1004, 498, 0.34], [956, 474, 0.46], 0.07], [[1046, 520, 0.27], [1036, 536, 0.24], [996, 520, 0.36], 0.058], [[1068, 552, 0.19], [1060, 568, 0.17], [1030, 557, 0.26], 0.045]]) { const A0 = E([a], s)[0], B0 = E([b], s)[0], c0 = E([c], s)[0], md = mul(add(A0, B0), 0.5), tip = mad(md, sub(c0, md), 1.25); k.tube([md, mad(mix3(md, tip, 0.5), [0, 1, 0], -0.025), tip], [w * 1.25, w * 0.75, 0.003], { bones: [jaw], region: R.BELLY, s: [0.9, 0.1], seg: 7, steps: 6 }); } });
+    const fang = (a, b, w, bn, l0, bend = 0.04) => { const m = mix3(a, b, 0.5); m[2] -= bend; if (k.lod && l0 < 0.15 * k.lod) return; k.tube([a, m, b], [w, w * 0.72, 0.003], { bones: [bn], region: R.BODY, seg: 7, steps: 6, s: 0, ao: 0.9 }); };
+    k.mirror(s => {
+      [[1166, 474, 0.1, 0.13], [1160, 476, 0.19, 0.27], [1144, 472, 0.25, 0.12], [1130, 464, 0.27, 0.33], [1112, 454, 0.3, 0.13], [1098, 448, 0.32, 0.2], [1076, 441, 0.37, 0.1], [1056, 434, 0.38, 0.13]].forEach(([u, v, x, l], i) => { const a = E([[u, v - 6, x]], s)[0]; l *= 1 + 0.18 * wild[i]; fang(a, [a[0] * (1 - 0.06), a[1] - l - 0.05, a[2] + 0.07 * l], 0.034 + 0.085 * l, head, l); });
+      [[1106, 578, 0.05, 0.4, -0.22], [1102, 574, 0.11, 0.3, -0.12], [1090, 562, 0.15, 0.2, -0.03], [1076, 540, 0.19, 0.18, 0], [1062, 518, 0.23, 0.13, 0], [1046, 494, 0.27, 0.12, 0]].forEach(([u, v, x, l, z], i) => { const a = E([[u, v, x]], s)[0]; l *= 1 + 0.18 * wild[i + 10]; fang(a, [a[0] * 1.25, a[1] + l, a[2] + z - 0.06], 0.03 + 0.08 * l, jaw, l, 0.02); });
+    });
+    // the mouth: a wall of dark flesh drawn in strands from the upper jaw to the lower
+    const mouthU = cv([[960, 392, 0.34], [1000, 408, 0.32], [1040, 424, 0.3], [1080, 438, 0.26], [1105, 444, 0.22]]), mouthL = cv([[960, 404, 0.34], [990, 440, 0.3], [1020, 484, 0.24], [1046, 522, 0.17], [1062, 548, 0.1]]);
+    k.mirror(s => patch(k, 12, 9, (t, v) => { const p = mix3(mouthU(t), mouthL(t), v), bow = S(PI * v); p[0] -= 0.05 * bow; p[2] += 0.32 * bow * t * t; p[0] += 0.012 * S(t * 40) * bow; return { p: [p[0] * s, p[1], p[2]], w: [[head, 1 - v], [jaw, v]], region: R.CREST, u: v, v: t * 0.9, s: v, ao: 0.45, thin: 0.03 }; }, () => [s, 0, -0.6]));
+
+    // ---- blades of the back. The first is pierced: its spar leaves the web and arches over an opening.
+    const s0 = [sail[0], sail[1]], sw = p => p.map(([u, v, x]) => [700 + (u - 700) * (u < 700 ? sweep : 1), v, x]);
+    scythe(k, E(sw([[822, 318], [782, 276], [730, 250], [672, 243], [636, 248], [614, 254], [598, 259], [574, 264], [525, 275], [468, 289], [412, 305], [352, 326]])), E(sw([[752, 330], [738, 290], [702, 266], [655, 260], [625, 268], [607, 288], [596, 318], [578, 331], [535, 312], [475, 309], [415, 316], [352, 327]])), { n: 48, out: [1, 0, 0], th: t => mix(0.085, 0.03, t) * Math.pow(1 - t, 0.4) + 0.002, rim: t => mix(0.085, 0.035, t), w: hang(body, s0, 0.02, 0.2) });
+    scythe(k, E(sw([[580, 290], [616, 299], [660, 316], [710, 328], [760, 334]])), E(sw([[570, 322], [616, 350], [660, 366], [710, 370], [760, 374]])), { n: 14, out: [1, 0, 0], dark: 2, th: t => 0.03 + 0.05 * t, rim: () => 0.05, w: t => [[body, ss(0.1, 0.8, t)], [sail[0], 1 - ss(0.1, 0.8, t)]] });
+    scythe(k, E([[752, 312, -0.04], [722, 300, -0.06], [690, 291, -0.08], [650, 284, -0.1]]), E([[726, 345, -0.04], [702, 324, -0.06], [676, 304, -0.08], [650, 285, -0.1]]), { n: 12, out: [1, 0, 0], dark: 1, th: tp2(0.05, 0.02), rim: () => 0.03, w: rigid(body) });
+    const torn = (a, f, q) => t => a * Math.pow(Math.abs(S(t * f + q)), 5) * ss(0.12, 0.4, t);
+    k.mirror((s, n) => {
+      const out = [s, 0.3, 0], fb = L2['flank' + n], rb = L2['rag' + n];
+      scythe(k, E(sw([[670, 338, 0.2], [600, 340, 0.3], [530, 350, 0.38], [460, 366, 0.46], [400, 384, 0.54], [350, 408, 0.6]]), s, 1), E(sw([[620, 420, 0.32], [560, 420, 0.4], [505, 414, 0.46], [450, 397, 0.5], [400, 397, 0.55], [350, 409, 0.6]]), s, 1), { n: 24, out, th: tp2(0.07, 0.03), rim: t => 0.045 * (1 - 0.4 * t), torn: torn(0.25, 9, 1), w: t => { const w = ss(0.12, 0.4, t); return [[body, 1 - w], [fb, w]].filter(q => q[1] > 0.004); } });
+      scythe(k, E(sw([[590, 395, 0.3], [530, 408, 0.36], [475, 430, 0.42], [425, 450, 0.47], [378, 471, 0.52]]), s, 1), E(sw([[560, 470, 0.32], [505, 480, 0.36], [460, 476, 0.42], [420, 464, 0.47], [378, 472, 0.52]]), s, 1), { n: 18, out, dark: 1, th: tp2(0.06, 0.025), rim: t => 0.05, torn: torn(0.3, 8, 0.4), w: t => { const w = ss(0.12, 0.45, t); return [[hip, 1 - w], [rb, w]].filter(q => q[1] > 0.004); } });
+      // the outer tail blades
+      const wh = L2['whip' + n]; scythe(k, E(long([[372, 516, 0.05], [310, 540, 0.14], [255, 580, 0.22], [215, 635, 0.28], [183, 702, flare(0.32)]]), s), E(long([[372, 545, 0.08], [322, 572, 0.17], [275, 608, 0.25], [235, 655, 0.3], [183, 703, flare(0.32)]]), s), { n: 20, out, dark: 1, th: tp2(0.05, 0.02), rim: t => 0.045, torn: torn(0.35, 11, 0.8), w: t => { const w = ss(0.1, 0.4, t); return [[tail[2], 1 - w], [wh, w]].filter(q => q[1] > 0.004); } });
+      scythe(k, E(long([[400, 520, 0.08], [350, 520, 0.18], [290, 545, 0.3], [235, 590, 0.42], [170, 655, flare(0.52)]]), s), E(long([[395, 535, 0.1], [345, 548, 0.2], [290, 572, 0.31], [235, 610, 0.42], [170, 656, flare(0.52)]]), s), { n: 18, out, dark: 1, th: tp2(0.04, 0.02), rim: t => 0.04, torn: torn(0.4, 10, 2.2), w: t => { const w = ss(0.1, 0.4, t); return [[tail[2], 1 - w], [wh, w]].filter(q => q[1] > 0.004); } });
+    });
+    scythe(k, E(long([[400, 508], [345, 510], [290, 522], [225, 562], [155, 640], [108, 715], [80, 784]])), E(long([[400, 545], [345, 556], [290, 566], [240, 598], [185, 660], [130, 722], [80, 785]])), { n: 34, out: [1, 0, 0], th: tp2(0.07, 0.025), rim: t => 0.055 * (1 - 0.3 * t), torn: torn(0.45, 15, 0.3), w: hang(tail[2], lash, 0.1, 0.25) });
+    scythe(k, E([[440, 498], [395, 497], [345, 496], [298, 502]]), E([[440, 525], [395, 517], [345, 508], [298, 503]]), { n: 10, out: [1, 0, 0], th: tp2(0.04, 0.02), rim: t => 0.035, w: t => k.along([tail[1], tail[2]], t) });
+  },
+  pose(p, c) {
+    const K = p.xy || (p.xy = prep(p)), m = c.m, M = c.mem, t = c.t, Gt = c.gait, L = Gt.legs, run = Gt.run, w = Gt.sway, sp = c.speed / c.scale, moving = sp > 0.06, walk = sat(sp * 0.9) * (1 - run), still = 1 - sat(sp * 2), ph = c.phase * 2 * PI;
+    const rest = m.rest, hold = Math.max(m.alert, 0), calm = (1 - 0.9 * hold) * (1 - 0.5 * rest), br = S(t * 1.25 + c.seed * 9), roar = m.call, shake = roar * S(t * 41) * (0.6 + 0.4 * S(t * 7));
+    // for combat: M.lunge 0..1 coils, then springs with both hands out; M.swipe 0..1 is one sweep of one arm (M.arm -1 or 1 picks it)
+    const lg = sat(M.lunge || 0), coil = ss(0, 0.3, lg) * (1 - ss(0.34, 0.6, lg)), leap = ss(0.34, 0.7, lg), sw = sat(M.swipe || 0), arm = (M.arm || (c.seed < 0.5 ? 1 : -1)) > 0 ? 1 : -1, load = ss(0, 0.26, sw) * (1 - ss(0.3, 0.5, sw)), hit = ss(0.3, 0.55, sw) * (1 - ss(0.72, 1, sw));
+
+    // ---- where the hands and feet want to stand. At ease it stands as if caught in mid-stride: one hand far ahead, one drawn under.
+    const turning = sat(Math.abs(c.turn) * 9), at0 = c.world(ZERO), hd0 = c.seed < 0.5 ? -1 : 1; Gt.o.stride = moving || turning > 0.2 ? 3.6 : 16; let worst = 0.34, pick = null; const busy = L.some(l => l.sw > 0);
+    for (let i = 0; i < 4; i++) {
+      const l = L[i], s = Math.sign(l.tip[0]), f = i % 2 === 0, ahead = s === hd0; let ox = 0, oz = f ? 0.5 : -0.5;
+      if (!moving) { const e = 1 - turning, a = m.alert, h = m.show, b = 1 - Math.max(a, h, rest, m.feed, m.fear); ox = s * e * (f ? 0.4 * a + 0.55 * h + 0.3 * m.feed + 0.7 * rest : 0.25 * h + 0.1 * a); oz = e * (f ? b * (ahead ? -0.25 : 1.95) + a * (ahead ? 0.05 : 0.6) + h * 0.75 + rest * 1.0 + m.feed * (ahead ? 0.1 : 0.4) + m.fear * 0.5 : b * (ahead ? 0.3 : -0.55) + a * (ahead ? 0.2 : -0.35) - h * 0.3 - rest * 0.95 - m.feed * 0.2 - m.fear * 0.7); }
+      const q = c.world([ox, 0, oz]), dx = q[0] - at0[0], dy = q[1] - at0[1], dz = q[2] - at0[2], shift = v => c.ground([v[0] + dx, v[1] + dy, v[2] + dz]);
+      if (!l.set || (l.step && l.sw === 0 && !moving)) { l.w = shift(l.set ? l.w : c.world([l.tip[0], 0, l.tip[2]])); l.now = l.w; l.set = 1; l.from = l.from || l.w; l.to = l.to || l.w; }
+      if (l.sw > 0) { const e = l.sw * l.sw * (3 - 2 * l.sw), o = l.to, n = shift(o); l.to = n; l.now = [l.now[0] + (n[0] - o[0]) * e, l.now[1] + (n[1] - o[1]) * e, l.now[2] + (n[2] - o[2]) * e]; }
+      else if (!moving && !busy) { const h = shift(c.world([l.tip[0], 0, l.tip[2]])), e = Math.hypot(h[0] - l.w[0], h[1] - l.w[1], h[2] - l.w[2]) / c.scale; if (e > worst) { worst = e; pick = l; l.goal = h; } }
+      l.step = l.sw > 0; l.air = 0;
+    }
+    if (pick) { pick.from = pick.w; pick.to = pick.goal; pick.sw = 0.001; pick.now = pick.w; pick.step = true; }
+
+    // ---- hands in the air: a reach, a sweep, or an arm thrown up against the light
+    const reach = (l, k, x, y, z, pitch) => { if (k < 0.001) return; const q = c.world([x, y, z]); l.now = [mix(l.now[0], q[0], k), mix(l.now[1], q[1], k), mix(l.now[2], q[2], k)]; l.pitch = mix(l.pitch, pitch, k); l.air = Math.max(l.air, k); if (l.sw === 0) { l.from = l.to = l.w; l.sw = 0.001; l.step = true; } if (!moving && k > 0.4) l.sw = Math.min(l.sw, 0.5); };
+    for (let i = 0; i < 4; i += 2) {
+      const l = L[i], s = Math.sign(l.tip[0]); reach(l, leap, s * 0.95, 1.9, -5.3, -1.5);
+      if (s === arm && sw > 0) { const a = ss(0.02, 0.26, sw) * (1 - ss(0.8, 1, sw)), u = ss(0.28, 0.72, sw), v = 1 - u; reach(l, a, s * (v * v * 2.3 + 2 * u * v * 1.7 - u * u * 1.2), v * v * 3.1 + 2 * u * v * 1.0 + u * u * 1.3, -(v * v * 1.7 + 2 * u * v * 6.6 + u * u * 3.6), mix(-1.3, -0.5, u)); }
+      if (s === -hd0) reach(l, ss(0.25, 0.8, m.fear) * still, s * 0.45, 3.0 + 0.05 * S(t * 9), -3.75 + 0.03 * S(t * 13), -2.7);
+      if (rest > 0.01) { l.pitch = mix(l.pitch, -2.25, rest); l.now = mad(l.now, c.up, 0.78 * rest * c.scale); } const o = L[i + 1]; if (rest > 0.01) o.pitch = mix(o.pitch, 2.5, rest); l.pole = [s * mix(0.25, 0.7, rest), mix(-0.1, 0.3, rest), 1]; o.pole = [s * mix(0.2, 0.55, rest), mix(-0.35, 0.55, rest), -1];
+    }
+
+    // ---- trunk: slung low and rolling at a prowl, bending like a bow at a run, dead still when it stares
+    const beat = S(ph + 0.6), flex = run * beat;
+    p.move('body', 0.07 * w * walk, 0.02 * br * calm - 0.32 * walk - 0.45 * m.alert + 0.3 * m.show - 0.6 * m.fear * (1 - 0.7 * run) - 1.04 * m.feed - 2.32 * rest - 0.25 * run + 0.14 * run * C(ph + 0.4) - 0.95 * coil + 0.15 * leap - 0.12 * load + 0.012 * shake, 0.95 * m.fear * still + 0.45 * coil - 1.15 * leap + 0.25 * m.show - 0.15 * m.alert - 0.25 * hit);
+    p.turn('body', 0.004 * br * calm - 0.02 - 0.06 * m.alert + 0.24 * m.show + 0.05 * roar - 0.24 * m.feed + 0.02 * walk + 0.07 * flex + 0.05 * m.fear - 0.05 * coil + 0.1 * leap + 0.04 * rest, 0.03 * w * walk + arm * (0.12 * load - 0.16 * hit) - 0.2 * c.turn * still, 0.05 * w * walk + arm * 0.05 * hit);
+    p.turn('chest', 0.05 * m.show - 0.16 * flex - 0.12 * m.feed - 0.04 * coil + 0.006 * shake, 0.09 * w * walk + arm * (0.16 * load - 0.26 * hit) + hd0 * 0.2 * rest, 0.09 * S(ph + 0.5) * walk + 0.008 * shake); p.turn('hip', 0.2 * flex + 0.05 * m.fear + 0.06 * coil + 0.006 * shake, -0.08 * w * walk - hd0 * 0.25 * rest, -0.05 * w * walk);
+    // shoulder struts swing after their hands; when a hand passes under the chest, the shoulder is pushed up over it
+    for (let i = 0; i < 4; i += 2) {
+      const l = L[i], n = i >> 1, s = Math.sign(l.tip[0]), q = c.local(l.now); p.turn(K.top[n], clamp(-(q[2] - l.tip[2] - 0.4) * 0.16, -0.25, 0.32) * (1 - 0.7 * rest) + 0.25 * l.air, s * 0.12 * (m.alert + m.show), -s * (0.1 * m.alert + 0.05 * m.show)); p.move(K.top[n], 0, (l.sw > 0 ? -0.06 : 0.1) * walk * (0.5 + 0.5 * S(ph + (s > 0 ? PI : 0))), 0);
+      for (const b of K.arm[n]) p.place(b); const A = p.P[K.arm[n][3]], a = -l.pitch * 0.5, y = K.wr[n][1] - l.tip[1], z = K.wr[n][2] - l.tip[2], d = [A[0] - q[0] - K.wr[n][0] + l.tip[0], A[1] - q[1] - y * C(a) + z * S(a), A[2] - q[2] - y * S(a) - z * C(a)], e = Math.hypot(d[0], d[1], d[2]) || 1, push = Math.max(0, 1.0 - e); if (push > 0) p.move(K.top[n], d[0] / e * push, d[1] / e * push, d[2] / e * push);
+    }
+
+    // ---- neck, skull and jaw. The skull holds its line while the body works under it.
+    const yaw = c.look[0] * (1 - rest), pit = c.look[1] * (1 - rest), up = -0.24 * m.alert + 0.34 * roar + 0.02 * m.show - 0.14 * m.feed - 0.2 * m.fear * (1 - 0.6 * run) - 0.12 * walk - 0.1 * run - 0.1 * coil + 0.12 * leap - 0.12 * rest, side = -hd0 * m.fear * still * 0.95 + hd0 * rest * 0.42 - 0.05 * w * walk;
+    for (let i = 0; i < 3; i++) p.turn(K.neck[i], (up + pit * 0.35) / 3 + 0.008 * S(t * 0.7 - i * 0.7) * calm + 0.008 * shake - 0.05 * flex, (yaw * 0.5 + side * 0.6) / 3 + 0.01 * S(t * 0.37 - i) * calm, 0);
+    p.turn('head', -0.08 + pit * 0.55 + 0.17 * m.alert + 0.4 * roar - 0.16 * m.show - 0.02 * m.feed - 0.12 * m.fear + 0.1 * walk + 0.06 * run - 0.04 * flex + 0.1 * coil + 0.16 * leap + 0.02 * rest + 0.012 * shake, yaw * 0.45 + side * 0.4 + 0.1 * m.show * S(t * 1.1), 0.12 * m.show * S(t * 1.1 + 0.8) + 0.05 * S(t * 0.31) * calm * still + hd0 * 0.14 * m.fear * still + 0.014 * shake);
+    const chew = m.feed * (0.5 + 0.5 * S(t * 4.2)); p.turn('jaw', clamp(-0.06 + 0.03 * br * calm + 0.36 * m.alert + 0.14 * walk - 0.62 * roar - 0.3 * m.show * (0.8 + 0.2 * S(t * 2.3)) + 0.42 * m.fear + 0.38 * rest + 0.05 * m.feed + 0.24 * chew - 0.08 * run + 0.16 * coil - 0.6 * leap - 0.3 * hit + 0.02 * shake, -0.62, 0.46));
+
+    // ---- blades: laid flat to run and hide, raised to warn, fanned wide to threaten
+    const fan = 0.55 * m.alert + 0.75 * roar + 1.05 * m.show + 0.4 * coil + 0.7 * leap - 0.35 * run - 0.55 * m.fear - 0.35 * rest + 0.04 * br * calm, hum = roar * 0.04 * S(t * 37) + m.show * 0.02 * S(t * 23), lag = -0.03 * S(ph * 2) * walk - 0.05 * run * S(ph - 0.9);
+    p.turn(K.sail[0], -0.22 * fan - 0.12 * m.show + lag + hum); p.turn(K.sail[1], -0.14 * fan + lag + hum);
+    for (let i = 0; i < 2; i++) { const s = i ? 1 : -1; p.turn(K.horn[i], -0.05 * fan, s * 0.05 * fan); p.turn(K.tine[i], -0.05 * fan + hum * 0.5, s * 0.08 * fan); p.turn(K.flank[i], -0.24 * fan - 0.55 * m.show + lag + hum, s * (0.3 * fan + 0.6 * m.show + hum), -s * 0.3 * m.show); p.turn(K.rag[i], -0.1 * fan - 0.4 * m.show + lag, s * (0.35 * fan + 0.4 * m.show + hum), -s * 0.15 * m.show); p.turn(K.whip[i], -0.12 * fan - 0.3 * m.show + 0.04 * S(t * 0.9 + i), s * (0.25 * fan + 0.4 * m.show + 0.05 * S(t * 0.7 + i * 2)), 0); }
+    const whip = (0.05 + 0.13 * m.show + 0.06 * roar) * (1 - 0.95 * hold); for (let i = 0; i < 3; i++) { p.turn(K.tail[i], -0.05 * fan - 0.24 * m.show - 0.04 * run - 0.05 * walk + 0.1 * m.fear + rest * [0.02, -0.08, -0.05][i] + 0.05 * run * S(ph - 1.2 - i * 0.6), whip * S(t * (0.8 + 1.4 * m.show) - i * 0.6) - 0.06 * S(ph - i * 0.5) * walk + hd0 * rest * 0.45 - c.turn * 0.1, 0); p.turn(K.lash[i], -0.04 * fan - 0.05 * run + rest * [-0.05, -0.1, -0.05][i] + 0.07 * run * S(ph - 2.6 - i * 0.7), 1.3 * whip * S(t * (0.8 + 1.4 * m.show) - 1.8 - i * 0.7) - 0.08 * S(ph - 1.6 - i * 0.6) * walk + hd0 * rest * 0.5, 0); }
+    for (let n = 0; n < 3; n++) { // the tail never sinks into the ground: it bends up along it
+      for (const b of K.trail) p.place(b); let up = 0; const o = p.P[K.tail[0]], see = (q, h) => { const gap = h + 0.35 * rest; if (q[1] < gap) up = Math.max(up, (gap - q[1]) / Math.max(1, Math.hypot(q[0] - o[0], q[2] - o[2]))); }; see(p.P[K.lash[0]], 0.35); see(p.P[K.lash[1]], 0.3); see(p.P[K.lash[2]], 0.25); see(p.point(K.lash[2], K.end), 0.2); for (const q of K.ends) see(p.point(q[0], q[1]), 0.2);
+      if (up > 0.001) { up = Math.min(up, 0.9); for (const [b, w] of [[K.tail[0], 0.45], [K.tail[2], 0.25], [K.lash[0], 0.2], [K.lash[1], 0.1]]) { const Q = p.R[p.b[b].parent], ax = norm([Q[0], Q[3], Q[6]]); p.turn(b, -up * w * ax[0], -up * w * ax[1], -up * w * ax[2]); } } }
+    for (const b of K.skull) p.scale(b, c.young ? 1.2 : 1.08); p.scale('ember', 0.3 + 0.86 * sat(m.show * 1.1 + 0.55 * roar + 0.6 * leap) * (0.92 + 0.08 * S(t * 6.3)));
+
+    // ---- hands stay flat under load, hang from the wrist as they swing, and open wide to seize
+    for (let i = 0; i < 4; i += 2) {
+      const l = L[i], j = i >> 1, s = Math.sign(l.tip[0]), a = l.sw > 0 ? S(PI * l.sw) : 0, k = l.air, flat = l.pitch * 0.5 * (1 - k); p.turn(K.hd[j], flat - 0.32 * a * (1 - k) + 0.15 * k, 0, 0); const drum = still * (1 - k) * (0.25 * m.alert + 0.05) * (1 - rest);
+      for (let n = 0; n < 4; n++) { const [cx, cz, sg] = AXIS[n], lift = drum * Math.pow(Math.max(0, S(t * 2.2 - n * 0.7 + j * 2.1)), 6), x = -0.19 * a * (1 - k) + 0.32 * k + lift - 0.1 * rest, y = -0.42 * a * (1 - k) - 0.42 * k - 0.3 * lift; p.turn(K.fa[j][n], x * cx, -s * sg * 0.16 * Math.max(m.alert, m.show, k), s * x * cz); p.turn(K.fb[j][n], y * cx, 0, s * y * cz); }
+      const o = L[i + 1], b = o.sw > 0 ? S(PI * o.sw) : 0; p.turn(K.ft[j], o.pitch * 0.5 * (1 - 0.7 * b) - 0.45 * b, 0, 0);
+    }
+  }
+};
+const ZERO = [0, 0, 0], AXIS = [-24, 14, 58, 138].map(a => [C(a * PI / 180), S(a * PI / 180), Math.sign(a)]);
+function prep(p) { const id = n => p.id(n), two = n => [id(n + 'L'), id(n + 'R')], run = (n, k) => Array.from({ length: k }, (_, i) => id(n + i)), fin = q => ['L', 'R'].map(n => [0, 1, 2, 3].map(i => id(q + i + n))); return { top: two('top'), arm: ['L', 'R'].map(n => ['body', 'chest', 'top' + n, 'up' + n].map(id)), wr: ['L', 'R'].map(n => p.b[id('wr' + n)].at), neck: run('neck', 3), sail: [id('sail'), id('sailtip')], horn: two('horn'), tine: two('tine'), flank: two('flank'), rag: two('rag'), whip: two('whip'), tail: run('tail', 3), lash: run('lash', 3), trail: ['body', 'hip', ...[0, 1, 2].map(i => 'tail' + i), ...[0, 1, 2].map(i => 'lash' + i), 'whipL', 'whipR'].map(id), end: g(37, 805), ends: [[id('whipL'), g(143, 670, -0.55)], [id('whipR'), g(143, 670, 0.55)], [id('whipL'), g(158, 716, -0.34)], [id('whipR'), g(158, 716, 0.34)]], skull: [id('head'), id('jaw'), ...two('horn'), ...two('tine')], hd: two('hd'), ft: two('ft'), fa: fin('fa'), fb: fin('fb') }; }

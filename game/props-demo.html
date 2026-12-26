@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Farlantern: hero models</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font:13px/1.5 system-ui,sans-serif;color:#efe9dc}#view{width:100vw;height:100vh;display:block;touch-action:none}
+#bar{position:fixed;left:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 32px)}#bar button{font:inherit;color:inherit;background:rgba(16,20,26,.62);border:1px solid rgba(239,233,220,.22);border-radius:6px;padding:5px 11px;cursor:pointer}
+#bar button:hover,#bar button:focus-visible{background:rgba(48,60,72,.8);outline:none;border-color:rgba(239,233,220,.6)}#bar.off{display:none}#note{position:fixed;left:16px;top:14px;text-shadow:0 1px 4px #000}
+</style></head>
+<body><canvas id="view"></canvas><div id="note">Loading</div><div id="bar"></div>
+<script type="module">
+// Looks at the hero models in the real renderer. Drag to turn, wheel to come closer. ?old=1 shows the first versions, ?mat=0 leaves out the fine surface detail.
+import { createGL } from './js/gl.js';
+import { Renderer } from './js/renderer.js';
+import { World } from './js/world.js';
+import * as M from './js/math.js';
+import * as Old from './js/meshes.js';
+import * as New from './js/props.js';
+const { norm, add, mul, mad, dot, cross, len, sub, flat, frame, rotAxis, clamp, TAU } = M, q = new URLSearchParams(location.search), PD = (window.PD = { New, M }), $ = id => document.getElementById(id), canvas = $('view'), D = TAU / 360;
+const old = q.get('old') === '1', SRC = old ? Old : { ...Old, ...New };
+
+async function boot() {
+  const g = createGL(canvas); if (!g) throw new Error('This page needs WebGL2 with float textures.'); const R = new Renderer(g, canvas, q.get('q') || 'high'); PD.R = R; await R.init(() => {});
+  if (!old && q.get('mat') !== '0' && New.fineProps) PD.fine = New.fineProps(R);
+  const W = new World(R); PD.W = W; W.load(+(q.get('seed') || 1)); const B = W.sys.bodies[+(q.get('body') || 1)], start = W.findStart(B, W.sys.bodies[0], 19); R.pickClouds(B, start.d, start.f); R.fade = 0;
+  const t0 = performance.now(), mesh = {}, cost = (PD.cost = {}); for (const n of ['shipMesh', 'gearMesh', 'lanternMesh', 'explorerMesh', 'crystalMesh', 'canopyMesh']) if (SRC[n]) { const t = performance.now(), m = SRC[n](); if (n === 'explorerMesh') PD.body = m; cost[n] = [m.n / 3, Math.round(performance.now() - t)]; mesh[n] = g.model(m); }
+  const parts = !old && New.lanternParts ? New.lanternParts().map(p => ({ ...p, m: g.model(p.mesh) })) : []; cost.parts = [parts.length, 0]; cost.total = [0, Math.round(performance.now() - t0)];
+  // Stand everything on the ground around the opening spot.
+  const right = norm(cross(start.f, start.d)), at = (x, z) => norm(mad(mad(start.d, right, x / B.R), start.f, z / B.R)), put = (x, z, yaw, lift = 0) => { const d = at(x, z), f = rotAxis(flat(start.f, d), d, yaw), r = norm(cross(f, d)); return { f: { f, u: d, r }, p: W.at(B, d, W.height(B, d) + lift), d }; };
+  const gy = old ? 1.85 : New.SHIP?.gear?.y !== undefined ? -New.SHIP.gear.y : 1.85, S = (PD.S = { ship: put(0, 16, 2.2, gy), lantern: put(-46, 60, 0.4), explorer: put(9, 9, 2.6), crystal: put(14, 5, 0) }); PD.lit = 0; PD.gear = 1; PD.air = 0; PD.pose = 'idle'; PD.panel = old ? 1 : +(q.get('panel') || 0); PD.t = 0;
+  const bones = new Float32Array(256), I16 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; for (let i = 0; i < 16; i++) bones.set(I16, i * 16);
+  // The real traveller, if its module is there: walks in a circle for the camera.
+  let me = null; try { const { Player } = await import('./js/player.js'); me = PD.me = new Player(W, R, { mesh: PD.body }); me.place(B, S.explorer.d, S.explorer.f.f); } catch (e) { me = null; console.log('no player module: ' + e.message); }
+  const GO = { idle: {}, walk: { move: [0, 0.8] }, run: { move: [0, 1], run: true }, jet: { move: [0, 0.6], up: 1 } }, stepMe = dt => { const g = GO[PD.pose] || {}; me.update(dt, { move: [0, 0], look: [PD.pose === 'idle' ? 0 : -dt * 0.35, 0], up: 0, down: 0, roll: 0, ...g }, cam); me.third = true; if (PD.pose === 'jet' && me.fuel < 0.2) me.fuel = 1; if (me.c) { me.c.k = 1; me.c.d = 4; } me.draw(dt); if (!old && New.poseCloth) New.poseCloth(me.bones, dt, (PD.cl ||= {}).speed === undefined ? Object.assign(PD.cl, { speed: 0 }) : Object.assign(PD.cl, { speed: me.speed, wind: 0.4 })); const st = me.stand(); S.explorer.f = st.F; S.explorer.p = st.p; };
+  const cam = (PD.cam = { pos: [0, 0, 0], f: frame([0, 0, 1], [0, 1, 0]), fov: 0.9 }), V = (PD.V = { t: 'ship', az: 35, el: 8, dist: 16, fov: 50, at: [0, 0.4, -1], sunEl: 24, sunAz: 80, sway: 0 });
+  const aim = { ship: [0, 0.4, -1], lantern: [0, 8, 0], explorer: [0, 1.1, 0], crystal: [0, 0.4, 0] };
+  PD.look = o => { if (o.t && !o.at) V.at = aim[o.t]; Object.assign(V, o); const u = start.d, a = rotAxis(start.f, u, -V.sunAz * D), r = norm(cross(a, u)); W.setSun(rotAxis(a, r, V.sunEl * D), norm(add(mul(u, 0.35), r))); R.reset = 2; PD.frames = 0; };
+  const place = () => { const s = S[V.t], o = s.f, lift = V.t === 'ship' ? PD.air : 0, c = mad(mad(mad(s.p, o.r, V.at[0]), o.u, V.at[1] + lift), o.f, -V.at[2]), az = V.az * D, el = V.el * D, d = add(add(mul(o.f, Math.cos(az) * Math.cos(el)), mul(o.r, Math.sin(az) * Math.cos(el))), mul(o.u, Math.sin(el))); let p = mad(c, d, V.dist); const n = W.dir(B, p), h = W.surface(B, n) + 0.25, e = len(sub(p, B.pos)) - B.R; if (e < h) p = W.at(B, n, h); cam.pos = p; cam.f = frame(sub(c, p), o.u); cam.fov = V.fov * D; };
+  // Take away trees and plants that stand in the way.
+  R.gone = new Map(); const room = { ship: [11, 5], lantern: [15, 9], explorer: [4, 0.5], crystal: [3, 1.2] }; const clear = () => { for (const t of R.tiles || []) for (let k = 0; k < t.rules.length; k++) { const a = t.lists[k], sl = t.rules[k].slot; if (!a) continue; for (let i = 0; i < a.length; i += 6) { const p = [a[i] + t.c[0] + B.pos[0], a[i + 1] + t.c[1] + B.pos[1], a[i + 2] + t.c[2] + B.pos[2]]; for (const n in S) if (len(sub(p, S[n].p)) < room[n][sl < 3 ? 0 : 1]) { let g = R.gone.get(t.key); if (!g) R.gone.set(t.key, (g = new Set())); g.add(k * 100000 + i); } } } };
+  const draw = dt => {
+    if (PD.frames % 10 === 1) clear();
+    PD.t += dt; const b = R.bodies = [], s = S.ship, up = mad(s.p, s.f.u, PD.air), show = PD.only ? n => PD.only === n : () => true; R.lights = []; R.beams = [];
+    if (show('ship')) { b.push({ m: mesh.shipMesh, f: s.f, p: up, panel: PD.panel, glow: PD.power ?? (PD.air ? 1.1 : 0.25) }); if (PD.gear) b.push({ m: mesh.gearMesh, f: s.f, p: up, panel: 0, glow: 1 }); if (mesh.canopyMesh && PD.fine) b.push({ m: mesh.canopyMesh, f: s.f, p: up, noShadow: true }); if (!old && New.SHIP) R.lights.push({ p: mad(mad(up, s.f.u, 0.3), s.f.f, -4.6), r: 14, c: [1.2, 5, 6] }); }
+    if (show('lantern')) { const L = S.lantern, k = PD.lit; b.push({ m: mesh.lanternMesh, f: L.f, p: L.p, glow: old ? 0.05 + k : 0.05 + k * 0.95 }); for (const p of parts) { const o = New.poseLantern(p, k, PD.t, L.f, L.p, p.o || (p.o = {})); b.push({ m: p.m, f: o.f, p: o.p, glow: 0.05 + k * 0.95 }); } if (k > 0.01) { const c = mad(L.p, L.f.u, (New.LANTERN?.core || [0, 7.5, 0])[1]); R.lights.push({ p: c, r: 60, c: [90 * k, 48 * k, 17 * k] }); } }
+    if (show('explorer')) { const E = S.explorer; if (me) stepMe(dt); else b.push({ m: mesh.explorerMesh, f: E.f, p: E.p, bones, glow: 1 }); if (!old && New.EXPLORER) { const l = New.EXPLORER.lamp; R.lights.push({ p: mad(mad(E.p, E.f.u, l[1]), E.f.f, 0.42), r: 9, c: [1.6, 0.9, 0.36] }); } }
+    if (show('crystal') && mesh.crystalMesh) b.push({ m: mesh.crystalMesh, f: S.crystal.f, p: S.crystal.p, glow: 1 });
+  };
+  let last = performance.now(); PD.frames = 0; const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; try { V.az += V.sway * dt; place(); draw(PD.still ? 0 : dt); const sun = W.sun(), u = W.dir(B, cam.pos), night = M.ss(0.05, -0.18, dot(u, sun)); R.render({ cam, act: B, sun, sunRot: W.sunRot(), sunCol: W.sunCol, night, ...W.shine(cam.pos, B), near: V.near || 0.08 }, dt); PD.frames++; } catch (e) { PD.error = String(e.stack || e); console.error(PD.error); return; } requestAnimationFrame(loop); };
+  PD.look({}); requestAnimationFrame(loop); PD.settled = (n = 40, max = 9000) => new Promise(ok => { const a = performance.now(), k = () => (R.surf.stats.queue === 0 && PD.frames > n) || performance.now() - a > max ? ok({ frames: PD.frames, ms: Math.round(performance.now() - a) }) : setTimeout(k, 40); k(); });
+  // Controls
+  const SUN = [['Day', 32, 75], ['Low sun', 7, 60], ['Dusk', -1, 25], ['Night', -22, 200]], bar = $('bar'), btn = (t, f) => { const e = document.createElement('button'); e.textContent = t; e.onclick = f; bar.append(e); }; const D0 = { ship: 17, lantern: 34, explorer: 3.4, crystal: 2.4 };
+  for (const t of ['ship', 'lantern', 'explorer', 'crystal']) btn(t[0].toUpperCase() + t.slice(1), () => PD.look({ t, dist: D0[t], el: 6 })); for (const [t, e, a] of SUN) btn(t, () => PD.look({ sunEl: e, sunAz: a })); btn('Light the lantern', () => { const to = PD.lit > 0.5 ? 0 : 1, k = () => { PD.lit = clamp(PD.lit + (to ? 0.006 : -0.012), 0, 1); if (PD.lit !== to) requestAnimationFrame(k); }; k(); }); btn('Walk', () => (PD.pose = { idle: 'walk', walk: 'run', run: 'jet', jet: 'idle' }[PD.pose])); btn('Take off', () => { PD.air = PD.air ? 0 : 6; PD.gear = PD.air ? 0 : 1; });
+  if (q.get('ui') === '0') { bar.className = 'off'; $('note').textContent = ''; } else $('note').textContent = 'Drag to turn, wheel to come closer'; let dn = null; canvas.onpointerdown = e => { dn = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); }; canvas.onpointermove = e => { if (!dn) return; V.az += (e.clientX - dn[0]) * 0.3; V.el = clamp(V.el + (e.clientY - dn[1]) * 0.25, -25, 88); dn = [e.clientX, e.clientY]; }; canvas.onpointerup = () => (dn = null); canvas.onwheel = e => { V.dist = clamp(V.dist * Math.exp(e.deltaY * 0.001), 0.4, 400); };
+  PD.ready = true;
+}
+boot().catch(e => { PD.error = String(e.stack || e); $('note').textContent = 'This page could not start. ' + e.message; console.error(PD.error); });
+</script></body></html>
