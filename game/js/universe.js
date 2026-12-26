@@ -43,7 +43,7 @@ const BIOMES = {
     label: 'Volcanic', T: { bias: 0.05, contW: 90000, ocean: 160, plain: 380, mtn: 4200, mtnW: 12000, mLo: -0.05, mHi: 0.4, hill: 220, terr: 0.35, terrH: 60, moist: -0.3, forest: -0.4, temp: 1 }, sea: 2, wind: 0.9,
     pals: [
       { g: ['#2e2927', '#3a3230', '#4a3c34'], rock: ['#1c1a1c', '#4a4344'], sand: '#38302c', soil: '#2a2220', snow: '#8f8780', leaf: ['#ff7a30', '#c23a1c', '#ffb050'], bark: '#1f1c1e', sea: ['#ff4a0c', '#ffb040'], sky: [3.2, 1.5, 0.95] }],
-    trees: ['coral', 'shard'], plants: ['bulb'], grass: 0, atm: { d: 0.7, mie: 10, HM: 1300, fog: 2.2, fogH: 130, tint: [0.72, 0.42, 0.28], glow: [22, 4.4, 0.7], gH: 420 }, cloudCol: [0.2, 0.155, 0.15], cirrus: 0.2, cloud: [0.45, 0.58], ash: 1, fauna: 0
+    trees: ['coral', 'shard'], plants: ['bulb'], grass: 0, atm: { d: 0.7, mie: 10, HM: 1300, fog: 2.2, fogH: 130, tint: [0.72, 0.42, 0.28], glow: [50, 10.5, 1.7], gH: 640 }, cloudCol: [0.2, 0.155, 0.15], cirrus: 0.2, cloud: [0.45, 0.58], ash: 1, fauna: 0
   },
   lumen: {
     label: 'Luminous', T: { bias: 0.12, contW: 110000, ocean: 600, plain: 500, mtn: 2900, spire: 380, spireW: 560, river: 1, moist: 0.25, forest: 0.25, temp: 0.6 }, sea: 1, wind: 0.4,
