@@ -15,5 +15,7 @@ import crystalback from './crystalback.js';
 import hollowcrest from './hollowcrest.js';
 import kilnwalker from './kilnwalker.js';
 import xyphorath from './xyphorath.js';
+import geet from './geet.js';
+import windharrow from './windharrow.js';
 
-export const SPECIES = [strider, shellback, skyeel, manta, belldrifter, moths, leviathan, hopper, crawler, roller, stalker, wader, crystalback, hollowcrest, kilnwalker, xyphorath];
+export const SPECIES = [strider, shellback, skyeel, manta, belldrifter, moths, leviathan, hopper, crawler, roller, stalker, wader, crystalback, hollowcrest, kilnwalker, xyphorath, geet, windharrow];
