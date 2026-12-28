@@ -1,4 +1,4 @@
-# Farlantern
+# Farlantern; built to burn remaining tokens
 
 An original space-exploration game for the browser: fly from orbit to the ground with no loading screen, and relight the lanterns that open the way to the next star.
 
