@@ -21,9 +21,9 @@ const BIOMES = {
   archipelago: {
     label: 'Tidal', T: { bias: -0.03, contW: 60000, ocean: 420, plain: 700, mtn: 2300, mtnW: 9000, mMaskW: 24000, coastMtn: 0.05, moist: 0.2, forest: 0.18, spire: 190, spireW: 520, temp: 0.8 }, sea: 1, wind: 0.8,
     pals: [
-      { g: ['#4f8f3a', '#8fb44a', '#c7bd62'], rock: ['#57524c', '#8d8272'], sand: '#f3e3bf', soil: '#6b5238', snow: '#ffffff', leaf: ['#3c8f3e', '#6cb04a', '#f5c945'], bark: '#7a634a', sea: ['#045277', '#25c7c0'], sky: [0.9, 2.3, 5.8] },
-      { g: ['#7a57a8', '#a77fc0', '#d8a9c0'], rock: ['#4d4a5c', '#807a92'], sand: '#f7dfd6', soil: '#54405a', snow: '#ffffff', leaf: ['#8a4fc0', '#e08ac0', '#ffd0a8'], bark: '#5d4c6b', sea: ['#083f78', '#35c4d8'], sky: [1.5, 2.2, 5.2] }],
-    trees: ['frond', 'umbrella', 'coral'], plants: ['pad', 'flower', 'fern'], grass: 0.8, atm: { d: 1, mie: 0.8, fog: 0.4 }, cloud: [0.4, 0.55], fauna: 1
+      { g: ['#4f8f3a', '#8fb44a', '#c7bd62'], rock: ['#57524c', '#8d8272'], sand: '#f3e3bf', soil: '#6b5238', snow: '#ffffff', leaf: ['#3c8f3e', '#6cb04a', '#f5c945'], bark: '#7a634a', sea: ['#045277', '#25c7c0'], sky: [0.8, 2.35, 5.6] },
+      { g: ['#7a57a8', '#a77fc0', '#d8a9c0'], rock: ['#4d4a5c', '#807a92'], sand: '#f7dfd6', soil: '#54405a', snow: '#ffffff', leaf: ['#8a4fc0', '#e08ac0', '#ffd0a8'], bark: '#5d4c6b', sea: ['#083f78', '#35c4d8'], sky: [0.9, 2.3, 5.7] }],
+    trees: ['frond', 'umbrella', 'coral'], plants: ['pad', 'flower', 'fern'], grass: 0.8, atm: { d: 0.95, mie: 0.7, fog: 0.4 }, cloud: [0.52, 0.6], fauna: 1
   },
   dune: {
     label: 'Arid', T: { bias: 0.6, ocean: 200, plain: 500, dune: 46, duneW: 420, canyon: 420, canyonW: 26000, terr: 0.85, terrH: 130, hill: 90, mtn: 2600, mLo: 0.1, moist: -0.35, forest: -0.35, temp: 0.95 }, sea: 0, wind: 1,
@@ -76,7 +76,7 @@ function makeWorld(seed, kind, r, F, o = {}) {
   if (B.atm) {
     const a = { ...B.atm, ...(B.atm.pal && B.atm.pal[pi]) }, H = 36000 * Math.sqrt(k), HR = 6000 * Math.sqrt(k), sc = 0.076 * a.d / HR, sk = pal.sky;
     const mie = 0.0065 * a.mie / 900;
-    w.atm = { H, HR, HM: a.HM || 850, bR: sk.map(v => v * sc), bM: mie, g: a.g || 0.78, bA: (a.abs || (sk[2] > sk[0] ? [0.79, 0.86, 0.075] : [0.21, 0.23, 0.02])).map(v => v * 1e-5), fog: 0.00004 * a.fog, fogH: a.fogH || 110, dens: a.d, tint: a.tint || [1, 1, 1], aur: a.aur || 0, glow: (a.glow || [0, 0, 0]).map(v => v * 1e-6), gH: a.gH || 150 };
+    w.atm = { H, HR, HM: a.HM || 850, bR: sk.map(v => v * sc), bM: mie, g: a.g || 0.78, bA: (a.abs || (sk[2] > sk[0] ? [1.1, 1.06, 0.07] : [0.21, 0.23, 0.02])).map(v => v * 1e-5), fog: 0.00004 * a.fog, fogH: a.fogH || 110, dens: a.d, tint: a.tint || [1, 1, 1], aur: a.aur || 0, glow: (a.glow || [0, 0, 0]).map(v => v * 1e-6), gH: a.gH || 150 };
     const c = B.cloud; w.cloud = c ? { cov: r.range(c[0], c[1]), b: 2000, t: 9000, seed: r() * 100, col: B.cloudCol || [1, 1, 1], cir: B.cirrus ?? 0.5 } : null;
   } else { w.atm = null; w.cloud = null; }
   w.flora = []; const rr = rng(hash(seed, 77));
@@ -89,7 +89,7 @@ function makeGiant(seed, r, F, ringed, o = {}) {
   const R = F * 2 / Math.PI, pal = (o.pal != null ? GAS[o.pal] : r.pick(GAS)).map(hex);
   return {
     kind: 'giant', label: 'Gas giant', seed, F, R, name: makeName(r), sea: 0, gas: true, pal: { bands: pal }, T: { R, F, seed, gas: true }, grass: 0, wind: 0, flora: [], animals: [], fauna: 0, cloud: null, biome: { label: 'Gas giant' },
-    atm: { H: R * 0.034, HR: R * 0.0052, HM: R * 0.003, bR: [1.3, 1.9, 2.9].map(v => v * 0.034 / (R * 0.0052)), bM: 0.035 / (R * 0.003), g: 0.7, bA: [0, 0, 0], fog: 0, fogH: 100, dens: 1, tint: [1, 1, 1], aur: 0, glow: [0, 0, 0], gH: 100 },
+    atm: { H: R * 0.034, HR: R * 0.0052, HM: R * 0.0024, bR: [0.8, 1.5, 2.7].map(v => v * 0.026 / (R * 0.0052)), bM: 0.05 / (R * 0.0024), g: 0.7, bA: [0, 0, 0], fog: 0, fogH: 100, dens: 1, tint: [1, 0.86, 0.68], aur: 0, glow: [0, 0, 0], gH: 100 },
     ring: ringed ? { inner: R * r.range(1.32, 1.45), outer: R * r.range(2.1, 2.45), n: [0, 1, 0], col: pal, seed: r() * 50 } : null
   };
 }
