@@ -137,12 +137,12 @@ export function makeTerrain(T) {
         const s = 1 / Math.max(d, 1e-5), ex = tx * s, ey = ty * s, ez = tz * s, e = Math.max(0, 1 - q), H = T.volc * (0.62 + 0.5 * cI) * k, rim = 0.075 + 0.02 * n0(ex * 1.7, ey * 1.7, ez * 1.7 + id);
         const p = e * e * (0.55 + 0.45 * e), pr = (1 - rim) * (1 - rim) * (0.55 + 0.45 * (1 - rim)), la = d * W; let gl = -0.3, am = 1, fr = 4.6;
         for (let i = 0; i < 6 && la / fr > minW * 2.2; i++) { const g = n0(ex * fr + i * 5 + q * 1.3, ey * fr + id, ez * fr + q * fr * 0.4); gl += am * Math.sqrt(g * g + 0.012); fr *= 2.1; am *= 0.55; } // gullies, finer ones between the wide ones
-        h = h * (1 - 0.7 * ss(0, 0.35, e)); h += H * (q < rim ? pr - 0.075 * ss(rim, rim * 0.62, q) : p) + H * 0.12 * gl * ss(rim, 0.24, q) * ss(1.1, 0.35, q); mm *= ss(0, 0.5, q - 0.75);
+        h = h * (1 - 0.7 * k * ss(0, 0.35, e)); h += H * (q < rim ? pr - 0.075 * ss(rim, rim * 0.62, q) : p) + H * 0.12 * gl * ss(rim, 0.24, q) * ss(1.1, 0.35, q); mm *= 1 - k * (1 - ss(0, 0.5, q - 0.75));
         const wa = 0.75 * q * n0(x / 1900, y / 1900, z / 1900) + 0.1 * q * n0(x / 420, y / 420, z / 420), f = Math.abs(n0(ex * 2.1 + wa, ey * 2.1 + id, ez * 2.1 - wa + q * 0.25)) * la * 0.55, w = Math.max(8 + 40 * q, minW * 0.8), run = ss(1.15, 0.6, q + 0.5 * n0(ex * 2.6 + 9, ey * 2.6, ez * 2.6 + id));
-        hot = Math.max(1 - ss(rim * 0.6, rim * 0.68, q), Math.max((1 - ss(w * 0.4, w * 1.7, f)), 0.2 * (1 - ss(w, w * 5, f))) * run) * k; if (q > rim) h -= 9 * hot;
+        hot = Math.max(1 - ss(rim * 0.6, rim * 0.68, q), Math.max((1 - ss(w * 0.4, w * 1.7, f)), 0.2 * (1 - ss(w, w * 5, f))) * run) * k; if (q > rim) h -= 9 * hot * ss(rim, rim * 1.2, q);
       }
     }
-    if (mm > 0.001) { const r = swiss(qx + 5000, qy, qz, T.mtnW, minW, T.mGain, T.mWarp); h += T.mtn * mm * (r * r * 0.42 + r * 0.12); }
+    if (mm > 0.001) { const r = swiss(qx + 5000, qy, qz, T.mtnW, minW, T.mGain, T.mWarp); h += T.mtn * (mm - 0.001) * (r * r * 0.42 + r * 0.12); }
     if (T.dune) {
       const n = n0(x / T.duneW / 5, y / T.duneW / 5, z / T.duneW / 5) * 2.2 + n0(x / T.duneW / 1.4, y / T.duneW / 1.4, z / T.duneW / 1.4) * 0.32;
       const ph = (x * 0.62 + y * 0.35 + z * 0.7) / T.duneW + n; let t = ph - Math.floor(ph);
@@ -158,8 +158,8 @@ export function makeTerrain(T) {
       const w = T.terr * land; h = h * (1 - w) + w * (f + ss(0.68, 0.9, t) * 0.86 + t * 0.14 - 0.35 * n0(x / 700, y / 700, z / 700)) * st;
     }
     if (T.spire && minW < T.spireW * 0.5) {
-      const w = ss(0.02, 0.3, n0(qx / 16000 + 13, qy / 16000, qz / 16000)) * ss(-0.05, 0.04, c) * (1 - ss(0.2, 0.6, mm));
-      if (w > 0.01) for (let o = 0; o < (minW < T.spireW * 0.12 ? 2 : 1); o++) {
+      const w = ss(0.02, 0.3, n0(qx / 16000 + 13, qy / 16000, qz / 16000)) * ss(-0.05, 0.04, c) * (1 - ss(0.2, 0.6, mm)) - 0.01;
+      if (w > 0) for (let o = 0; o < (minW < T.spireW * 0.12 ? 2 : 1); o++) {
         const cs = T.spireW * (o ? 0.45 : 1), wob = 0.1 * n0(x / cs * 3, y / cs * 3, z / cs * 3) + (cs / 14 > minW ? 0.035 * n0(x / cs * 11, y / cs * 11, z / cs * 11) : 0);
         cell(x / cs, y / cs, z / cs, 0.8);
         const rad = 0.24 + 0.17 * cJ, q = (cD + wob) / rad, e = (T.talus ? 0.3 * (1 - ss(0.55, 1.12, q)) + 0.7 * (1 - ss(0.56, 0.68, q)) : 1 - ss(0.62, 1.12, q)) * ss(0, 0.12, cE);
@@ -178,12 +178,12 @@ export function makeTerrain(T) {
     }
     if (T.river && c > 0) {
       const n = Math.abs(n0(qx / T.riverW + 50, qy / T.riverW, qz / T.riverW) + 0.28 * n0(qx / T.riverW * 3.3, qy / T.riverW * 3.3, qz / T.riverW * 3.3) + 0.05 * n0(qx / T.riverW * 13, qy / T.riverW * 13, qz / T.riverW * 13));
-      const v = (1 - ss(0.012, 0.13, n)) * (1 - ss(160, 520, h)), b = 1 - ss(0.012, 0.035, n);
+      const o = ss(0, 0.004, c), v = (1 - ss(0.012, 0.13, n)) * (1 - ss(160, 520, h)) * o, b = (1 - ss(0.012, 0.035, n)) * o;
       h = h * (1 - 0.86 * v) + (4 + (h > 0 ? 0 : h)) * 0.86 * v; h -= b * v * 13 * T.river;
     }
     if (T.shelf) { // glaciers: a broken ice front at the sea, and crevasse fields inland
       h += T.shelf * (0.7 + 0.5 * n0(x / 900, y / 900, z / 900)) * ss(0.003, 0.0036, c + 0.0024 * n0(x / 620, y / 620, z / 620) + (minW < 60 ? 0.0011 * n0(x / 95, y / 95, z / 95) + (minW < 9 ? 0.00035 * n0(x / 17, y / 17, z / 17) : 0) : 0));
-      if (minW < 24 && h > 12) { const k = ss(0.08, 0.3, n0(x / 2300, y / 2300 + 17, z / 2300)); if (k > 0) h -= 26 * k * (1 - ss(0.006, 0.045, Math.abs(n0(x / 260, y / 90, z / 260) + 0.25 * n0(x / 70, y / 70, z / 70)))); }
+      if (minW < 24 && h > 12) { const k = ss(0.08, 0.3, n0(x / 2300, y / 2300 + 17, z / 2300)); if (k > 0) h -= Math.min(26, (h - 12) * 0.8) * k * (1 - ss(0.006, 0.045, Math.abs(n0(x / 260, y / 90, z / 260) + 0.25 * n0(x / 70, y / 70, z / 70)))); }
     }
     if (T.flats && h > -30 && h < 15) { const k = ss(-30, -9, h) * (1 - ss(5, 15, h)); h += k * (h * 0.05 + 1.1 * n0(x / 230 + 3, y / 230, z / 230) + (minW < 30 ? 0.55 * n0(x / 58, y / 58, z / 58) : 0) - 0.12 - h); } // tidal flats: sand bars a hand's breadth above the water
     out.h = h; out.mtn = mm;
