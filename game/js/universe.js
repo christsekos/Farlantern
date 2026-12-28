@@ -19,11 +19,11 @@ const BIOMES = {
     trees: ['bloom', 'umbrella', 'spire', 'frond'], plants: ['fern', 'flower', 'tuft', 'pad'], grass: 1, atm: { d: 1, mie: 1, fog: 1 }, cloud: [0.44, 0.54], fauna: 1
   },
   archipelago: {
-    label: 'Tidal', T: { bias: -0.03, contW: 60000, ocean: 420, plain: 700, mtn: 2300, mtnW: 9000, mMaskW: 24000, coastMtn: 0.05, moist: 0.2, forest: 0.18, spire: 190, spireW: 520, talus: 1, flats: 1, temp: 0.8 }, sea: 1, wind: 0.8,
+    label: 'Tidal', T: { bias: -0.03, contW: 60000, ocean: 420, plain: 700, mtn: 2300, mtnW: 9000, mMaskW: 24000, coastMtn: 0.05, moist: 0.3, forest: 0.18, spire: 190, spireW: 520, talus: 1, flats: 1, temp: 0.8 }, sea: 1, wind: 0.8,
     pals: [
       { g: ['#4e7a3c', '#8ba052', '#c4b872'], rock: ['#57524c', '#8d8272'], sand: '#f3e3bf', soil: '#6b5238', snow: '#ffffff', leaf: ['#3f7440', '#6f9a4c', '#eec458'], bark: '#7a634a', sea: ['#045277', '#25c7c0'], sky: [0.9, 2.3, 5.8] },
       { g: ['#7a57a8', '#a77fc0', '#d8a9c0'], rock: ['#4d4a5c', '#807a92'], sand: '#f7dfd6', soil: '#54405a', snow: '#ffffff', leaf: ['#8a4fc0', '#e08ac0', '#ffd0a8'], bark: '#5d4c6b', sea: ['#083f78', '#35c4d8'], sky: [1.5, 2.2, 5.2] }],
-    trees: ['frond', 'umbrella', 'coral'], plants: ['pad', 'flower', 'fern'], grass: 0.8, atm: { d: 1, mie: 0.8, fog: 0.4 }, cloud: [0.4, 0.55], fauna: 1
+    trees: ['frond', 'umbrella', 'fan'], plants: ['pad', 'flower', 'fern'], grass: 0.8, atm: { d: 1, mie: 0.8, fog: 0.4 }, cloud: [0.4, 0.55], fauna: 1
   },
   dune: {
     label: 'Arid', T: { bias: 0.6, ocean: 200, plain: 500, dune: 46, duneW: 420, spire: 210, spireW: 820, talus: 1, canyon: 420, canyonW: 26000, terr: 0.85, terrH: 130, hill: 90, mtn: 2600, mLo: 0.1, moist: -0.35, forest: -0.35, temp: 0.95 }, sea: 0, wind: 1,
@@ -48,9 +48,9 @@ const BIOMES = {
   lumen: {
     label: 'Luminous', T: { bias: 0.12, contW: 110000, ocean: 600, plain: 500, mtn: 2900, spire: 380, spireW: 560, river: 1, moist: 0.25, forest: 0.25, temp: 0.6 }, sea: 1, wind: 0.4,
     pals: [
-      { g: ['#2b4f6e', '#3f7a86', '#6a5aa0'], rock: ['#3a3550', '#6c6288'], sand: '#a99ac0', soil: '#352c48', snow: '#e8e4ff', leaf: ['#7a3fd0', '#28b0c0', '#f060b0'], bark: '#3c3458', sea: ['#1a2a70', '#4a70e0'], sky: [2.4, 1.7, 4.4], glow: '#46f0e0' },
-      { g: ['#3d3a6a', '#7a4a90', '#c05a90'], rock: ['#2e2f48', '#5f6088'], sand: '#c0a0b8', soil: '#30284a', snow: '#f0e8ff', leaf: ['#e04a90', '#6a5ae0', '#50d8c8'], bark: '#2f2c4c', sea: ['#30206a', '#9050d8'], sky: [2.9, 1.7, 3.8], glow: '#ff7ad0' }],
-    trees: ['cap', 'coil', 'bubble', 'cap'], plants: ['bulb', 'fern', 'bulb'], grass: 0.9, atm: { d: 1, mie: 1.4, fog: 2 }, cloud: [0.36, 0.5], spores: 1, islands: 1, fauna: 1
+      { g: ['#2b4f6e', '#3f7a86', '#6a5aa0'], rock: ['#3a3550', '#6c6288'], sand: '#a99ac0', soil: '#352c48', snow: '#e8e4ff', leaf: ['#7a3fd0', '#28b0c0', '#f060b0'], bark: '#50466c', sea: ['#1a2a70', '#4a70e0'], sky: [2.4, 1.7, 4.4], glow: '#46f0e0' },
+      { g: ['#34406c', '#5f4f8c', '#a5708f'], rock: ['#34344c', '#6d6c94'], sand: '#c0a0b8', soil: '#30284a', snow: '#f0e8ff', leaf: ['#8a4c94', '#3f7fae', '#f08c9c'], bark: '#574e72', sea: ['#30206a', '#9050d8'], sky: [2.9, 1.7, 3.8], glow: '#ff7ad0' }],
+    trees: ['cap', 'harp', 'vessel', 'cap'], plants: ['bulb', 'fern', 'bulb'], grass: 0.9, atm: { d: 1, mie: 1.4, fog: 2 }, cloud: [0.36, 0.5], spores: 1, islands: 1, fauna: 1
   },
   barren: {
     label: 'Barren', T: { bias: 0.7, plain: 300, crater: 900, craterW: 42000, hill: 60, hillW: 4000, mtn: 1500, mLo: 0.15, mHi: 0.6, moist: -0.5, forest: -1, temp: 0.4 }, sea: 0, wind: 0,
@@ -69,10 +69,11 @@ const GAS = [
 const EXTRA = { verdant: ['shrub', 'log', 'reeds', 'umbel', 'flower', 'sward'], archipelago: ['shrub', 'log', 'reeds', 'umbel', 'sward'], lumen: ['shrub', 'log', 'reeds', 'umbel', 'sward'], dune: ['shrub', 'log'], glacial: ['shrub', 'surf'], ember: ['shrub'], barren: ['slab'] };
 // Per slot: leaf atlas layer, share of trees in autumn colour, how much instances differ in shape, scale of the surface detail.
 function leafKinds(w, r) {
-  const K = Array.from({ length: 16 }, () => [6, 0, 0, 0]), L = { bloom: [0, 1, 3], umbrella: [7, 0, 1], spire: [4], frond: [6] };
+  const K = Array.from({ length: 16 }, () => [6, 0, 0, 0]), L = { bloom: [0, 1, 3], umbrella: [7, 0, 1], spire: [4], frond: [6], vessel: [7, 1], bubble: [7] };
   for (const e of w.extra) if (e.kind === 'shrub') K[e.slot] = [r.pick([0, 1]), 0.35, 0, 0];
   if (w.kind === 'archipelago' || w.kind === 'dune') K[6][0] = K[7][0] = 8; // bedded rock
   for (const f of w.flora) K[f.slot] = [r.pick(L[f.kind] || [6]), f.kind === 'bloom' || f.kind === 'umbrella' ? r.range(0.4, 0.9) : 0, f.type === 'tree' ? (f.kind === 'spire' ? 0.35 : 1) : 0, 0];
+  if (w.kind === 'lumen') for (const f of [...w.flora, ...w.extra]) K[f.slot][1] = -1; // no autumn here: below zero means leaves that shine a little of their own
   return K;
 }
 function makeWorld(seed, kind, r, F, o = {}) {
@@ -151,7 +152,7 @@ function makeSystemLite(seed) { const s = makeSystem(seed); return { seed, name:
 export function scatterRules(w) {
   const big = [], small = [], B = w.kind, tree = w.flora.filter(f => f.type === 'tree'), plant = w.flora.filter(f => f.type === 'plant');
   const lush = { verdant: 1, archipelago: 0.9, lumen: 0.8, dune: 0.05, glacial: 0.7, ember: 0.12 }[B] || 0;
-  const S = { bloom: [5, 17], umbrella: [6, 18], spire: [5, 24], frond: [5, 13], cap: [5, 17], coil: [4, 11], coral: [3, 8], column: [3, 8], bubble: [4, 10], shard: B === 'glacial' ? [3, 16] : [4, 17] };
+  const S = { bloom: [5, 17], umbrella: [6, 18], spire: [5, 24], frond: [5, 13], cap: [5, 17], harp: [4, 12], vessel: [5, 15], coral: [3, 8], fan: [3, 9], column: [3, 8], bubble: [4, 10], shard: B === 'glacial' ? [3, 16] : [4, 17] };
   const lone = w.dry || B === 'ember' || B === 'glacial';
   tree.forEach((f, i) => big.push({ slot: f.slot, dens: (i ? 0.26 : 0.6) * lush * (w.dry ? 2.2 : 1), forest: lone ? 0 : 0.985, mo0: 0, mo1: 1.3, h0: f.kind === 'frond' ? 1 : 4, h1: w.T.treeLine, slope: 0.75, s0: S[f.kind][0], s1: S[f.kind][1], sink: 0.02, age: 1, zone: 230, zo: i * 17 + 23 }));
   if (B === 'verdant' || B === 'archipelago') tree.forEach((f, i) => { if (f.kind !== 'frond') big.push({ slot: f.slot, dens: i ? 0.07 : 0.2, forest: 0, mo0: 0, mo1: 1.3, h0: 3, h1: w.T.treeLine, slope: 0.8, s0: 1.2, s1: f.kind === 'spire' ? 6.5 : 4.2, sink: 0.02, zone: 105, zo: 77 + i * 13, z0: 0.02, zmin: 0.05 }); }); // thickets of young trees out on the grass

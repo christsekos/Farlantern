@@ -138,8 +138,8 @@ export function makeTerrain(T) {
         const p = e * e * (0.55 + 0.45 * e), pr = (1 - rim) * (1 - rim) * (0.55 + 0.45 * (1 - rim)), la = d * W; let gl = -0.3, am = 1, fr = 4.6;
         for (let i = 0; i < 6 && la / fr > minW * 2.2; i++) { const g = n0(ex * fr + i * 5 + q * 1.3, ey * fr + id, ez * fr + q * fr * 0.4); gl += am * Math.sqrt(g * g + 0.012); fr *= 2.1; am *= 0.55; } // gullies, finer ones between the wide ones
         h = h * (1 - 0.7 * k * ss(0, 0.35, e)); h += H * (q < rim ? pr - 0.075 * ss(rim, rim * 0.62, q) : p) + H * 0.12 * gl * ss(rim, 0.24, q) * ss(1.1, 0.35, q); mm *= 1 - k * (1 - ss(0, 0.5, q - 0.75));
-        const wa = 0.75 * q * n0(x / 1900, y / 1900, z / 1900) + 0.1 * q * n0(x / 420, y / 420, z / 420), f = Math.abs(n0(ex * 2.1 + wa, ey * 2.1 + id, ez * 2.1 - wa + q * 0.25)) * la * 0.55, w = Math.max(8 + 40 * q, minW * 0.8), run = ss(1.15, 0.6, q + 0.5 * n0(ex * 2.6 + 9, ey * 2.6, ez * 2.6 + id));
-        hot = Math.max(1 - ss(rim * 0.6, rim * 0.68, q), Math.max((1 - ss(w * 0.4, w * 1.7, f)), 0.2 * (1 - ss(w, w * 5, f))) * run) * k; if (q > rim) h -= 9 * hot * ss(rim, rim * 1.2, q);
+        const wa = 0.75 * q * n0(x / 1900, y / 1900, z / 1900) + 0.1 * q * n0(x / 420, y / 420, z / 420), f = Math.abs(n0(ex * 2.1 + wa, ey * 2.1 + id, ez * 2.1 - wa + q * 0.25)) * la * 0.55, w0 = 8 + 40 * q, w = Math.max(w0, minW * 0.8), dim = Math.pow(Math.min(1, 1.6 * w0 / w), 0.6), run = ss(1.15, 0.6, q + 0.5 * n0(ex * 2.6 + 9, ey * 2.6, ez * 2.6 + id));
+        hot = Math.max(1 - ss(rim * 0.6, rim * 0.68, q), Math.max((1 - ss(w * 0.4, w * 1.7, f)), 0.2 * (1 - ss(w, w * 5, f))) * run * dim) * k; if (q > rim) h -= 9 * hot * ss(rim, rim * 1.2, q);
       }
     }
     if (mm > 0.001) { const r = swiss(qx + 5000, qy, qz, T.mtnW, minW, T.mGain, T.mWarp); h += T.mtn * (mm - 0.001) * (r * r * 0.42 + r * 0.12); }
