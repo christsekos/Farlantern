@@ -30,7 +30,7 @@ const BIOMES = {
     pals: [
       { g: ['#c08a4a', '#c79a5c', '#b98348'], rock: ['#8e4527', '#d08a55'], sand: '#e0a765', soil: '#a4683a', snow: '#f4e3cf', leaf: ['#7f8f4d', '#a8a25a', '#d98a5a'], bark: '#6d5138', sea: ['#0f5a62', '#3cb0a2'], sky: [0.5, 2.5, 3.9] },
       { g: ['#c9a59a', '#d8b8a4', '#b98f8a'], rock: ['#6a3f4e', '#c98f86'], sand: '#f0d0b8', soil: '#94605c', snow: '#fff0ea', leaf: ['#5d8f86', '#90b8a4', '#e8b070'], bark: '#6d5560', sea: ['#0f5a62', '#3cb0a2'], sky: [1.5, 1.9, 4.1] }],
-    trees: ['column', 'umbrella', 'bubble'], plants: ['tuft', 'bulb'], grass: 0.12, atm: { d: 1, mie: 10, HM: 760, g: 0.68, fog: 5.5, fogH: 230, aur: 0.8, pal: [{ tint: [1, 0.66, 0.32] }, { tint: [1, 0.68, 0.62] }] }, cloudCol: [1, 0.93, 0.85], cirrus: 0.8, cloud: [0.14, 0.26], fauna: 1
+    trees: ['column', 'umbrella', 'bubble'], plants: ['tuft', 'bulb'], grass: 0.12, atm: { d: 1, mie: 6.4, HM: 1500, g: 0.68, fog: 5.5, fogH: 230, aur: 0.8, pal: [{ tint: [1, 0.66, 0.32] }, { tint: [1, 0.68, 0.62] }] }, cloudCol: [1, 0.93, 0.85], cirrus: 0.95, cloud: [0.3, 0.42], fauna: 1
   },
   glacial: {
     label: 'Glacial', T: { bias: 0.1, contW: 120000, ocean: 700, plain: 500, mtn: 4300, mtnW: 13000, mLo: -0.1, mHi: 0.4, hill: 190, temp: 0.02, moist: 0, forest: -0.12, treeLine: 900, river: 1 }, sea: 3, wind: 1.1,
@@ -43,7 +43,7 @@ const BIOMES = {
     label: 'Volcanic', T: { bias: 0.05, contW: 90000, ocean: 160, plain: 380, mtn: 4200, mtnW: 12000, mLo: -0.05, mHi: 0.4, hill: 220, terr: 0.35, terrH: 60, moist: -0.3, forest: -0.4, temp: 1 }, sea: 2, wind: 0.9,
     pals: [
       { g: ['#2e2927', '#3a3230', '#4a3c34'], rock: ['#1c1a1c', '#4a4344'], sand: '#38302c', soil: '#2a2220', snow: '#8f8780', leaf: ['#ff7a30', '#c23a1c', '#ffb050'], bark: '#1f1c1e', sea: ['#ff4a0c', '#ffb040'], sky: [3.5, 1.45, 1.05] }],
-    trees: ['coral', 'shard'], plants: ['bulb'], grass: 0, atm: { d: 0.36, mie: 4.2, HM: 820, fog: 2.6, fogH: 150, tint: [0.76, 0.46, 0.33], abs: [0.2, 1.8, 2.6], glow: [50, 10.5, 1.7], gH: 640 }, cloudCol: [0.115, 0.098, 0.1], cirrus: 0.45, cloud: [0.56, 0.66], ash: 1, fauna: 0
+    trees: ['coral', 'shard'], plants: ['bulb'], grass: 0, atm: { d: 0.27, mie: 3.1, HM: 820, fog: 2.6, fogH: 150, tint: [0.7, 0.45, 0.34], abs: [0.35, 1.9, 2.6], glow: [30, 5.6, 0.9], gH: 640 }, cloudCol: [0.055, 0.035, 0.032], cirrus: 0.12, cloud: [0.56, 0.66], ash: 1, fauna: 0
   },
   lumen: {
     label: 'Luminous', T: { bias: 0.12, contW: 110000, ocean: 600, plain: 500, mtn: 2900, spire: 380, spireW: 560, river: 1, moist: 0.25, forest: 0.25, temp: 0.6 }, sea: 1, wind: 0.4,
