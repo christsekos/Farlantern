@@ -75,7 +75,7 @@ export class Fauna {
     let see = clamp(190 * Math.pow(h, 0.8) * K.see, 120, 1500); const alt = def.alt || (def.kind === 'flyer' ? [18, 60] : def.kind === 'swarm' ? [0.6, 2.4] : [2.5, 8]); if (K.group === 'air') see = Math.max(see, alt[1] * 2.4 + 160); if (K.group === 'ground' && h < 7) see = Math.min(see, 620); const cell = K.group === 'ground' ? clamp(see * 0.42, 75, h < 7 ? 230 : 460) : see * (K.group === 'air' ? 0.5 : 0.62);
     const hunter = def.hunter ?? def.predator ?? /stalk|hunt|prowl/.test(id2), giant = def.giant ?? (h >= 7.5 && K.group !== 'air'), nocturnal = def.nocturnal ?? (def.kind === 'swarm' || def.kind === 'drifter' || hunter || r() < 0.22), sp0 = r();
     return {
-      def, sp, id, K, kind: KIND[def.kind] ? def.kind : 'walker', group: K.group, h, w, l, r: clamp(w * 0.6 + l * (K.group === 'ground' ? 0.42 : 0.32), h * 0.12, h * 0.9), walk, run, alt, see, cell, depth: def.depth || [h * 0.8 + 1, h * 3 + 8], hunter, giant, nocturnal, herd: def.herd || [2, 5], voice: def.voice || 'chirp',
+      def, sp, id, K, kind: KIND[def.kind] ? def.kind : 'walker', group: K.group, h, w, l, r: clamp(w * 0.6 + l * (K.group === 'ground' ? 0.42 : 0.32), h * 0.12, h * 0.9), walk, run, alt, see, cell, depth: def.depth || [h * 0.8 + 1, h * 3 + 8], hunter, giant, nocturnal, herd: def.herd || [2, 5], companion: !!def.companion, voice: def.voice || 'chirp',
       slope: def.slope ?? K.slope, p: K.p * (hunter ? 0.55 : 1) * (giant ? 0.7 : 1), minH: b.sea === 1 ? (K.group === 'ground' ? -(def.wade ?? h * (def.shore ?? /wade|shore/.test(id2) ? 0.18 : 0.09)) : 0.4) : b.sea === 2 ? 2.4 : -1e9, treeline: Math.max(300, b.T.treeLine || 1500) * 1.05,
       arm, spin: Math.min((def.spin ?? 2.3) / (1 + 0.2 * h), nimble), shy: def.shy ?? (hunter ? 0.35 : 0.3 + 0.5 * sp0), curious: def.curious ?? (0.45 + 0.5 * r()), breach: def.breach ?? (h > 4 || l > 5), shore: def.shore ?? /wade|shore/.test(id2)
     };
@@ -178,7 +178,8 @@ export class Fauna {
   go(a, q, pace, stop) { const ai = a.ai, v = tang(sub(q, a.pos), ai.up), d = len(v); if (d < stop) { ai.pace = 0; return true; } ai.dir = mul(v, 1 / d); ai.pace = Math.min(pace, Math.max(ai.T.walk * 0.4, (d - stop * 0.5) * 0.8)); return false; }
 
   // ------------------------------------------------------------------ one frame
-  // ctx: {pos, vel, mode, ship, night, pulse, awake?, eye?, focus?}
+  // ctx: {pos, vel, mode, ship, night, pulse, awake?, eye?, focus?, lead?, menace?}. lead: a place worth finding, such as the nearest
+  // unlit lantern; menace: where the nearest Quell is. Species with companion: true point out the one and warn of the other.
   update(dt, ctx) {
     this.song.length = 0; this.events.length = 0; const b = this.body; if (!(dt > 0) || !ctx || !fin(ctx.pos) || !b || b.gas || !b.terrain) return; dt = Math.min(dt, 0.1); const t0 = clock(); this.time += dt; this.trunkTurn = false; this.stats.thinks = 0;
     this.sense(dt, ctx); if (!this.kinds.length) return; const c = this.c; this.G.anchor(this.spot ||= this.dir(c.pos)); if (dot(this.spot, c.dir) < 1 - 0.5 * (1200 / b.R) ** 2) { this.spot = c.dir; this.G.anchor(c.dir); }
@@ -196,7 +197,7 @@ export class Fauna {
   // A broken species must never take the frame down with it.
   fault(T, e) { if (!T.broken) { T.broken = true; console.error('creature', T.def.id, e); } T.p = -1; for (const h of this.herds) if (h.T === T) for (const a of [...h.members]) this.remove(a); }
   sense(dt, x) {
-    const { c, body: b } = this, v = fin(x.vel) ? x.vel : [0, 0, 0]; c.pos = x.pos; c.dir = c.up = this.dir(x.pos); c.vel = v; c.mode = x.mode || 'foot'; c.foot = c.mode !== 'ship'; c.fast = len(v); c.speed = len(tang(v, c.up)); const s = dist(x.pos, b.pos) - b.R; c.gh = b.sea ? Math.max(0, this.G.h(c.up)) : this.G.h(c.up); c.alt = s - c.gh; c.night = Number.isFinite(x.night) ? sat(x.night) : 0; c.still = c.foot && c.speed < 0.6 ? c.still + dt : 0; c.eye = fin(x.eye) ? x.eye : mad(x.pos, c.up, c.foot ? 1.55 : 0.5); c.focus = x.focus && x.focus.ai ? x.focus : null; c.riding = c.mode === 'ride';
+    const { c, body: b } = this, v = fin(x.vel) ? x.vel : [0, 0, 0]; c.pos = x.pos; c.dir = c.up = this.dir(x.pos); c.vel = v; c.mode = x.mode || 'foot'; c.foot = c.mode !== 'ship'; c.fast = len(v); c.speed = len(tang(v, c.up)); const s = dist(x.pos, b.pos) - b.R; c.gh = b.sea ? Math.max(0, this.G.h(c.up)) : this.G.h(c.up); c.alt = s - c.gh; c.night = Number.isFinite(x.night) ? sat(x.night) : 0; c.still = c.foot && c.speed < 0.6 ? c.still + dt : 0; c.eye = fin(x.eye) ? x.eye : mad(x.pos, c.up, c.foot ? 1.55 : 0.5); c.focus = x.focus && x.focus.ai ? x.focus : null; c.riding = c.mode === 'ride'; c.lead = fin(x.lead) ? x.lead : null; c.menace = fin(x.menace) ? x.menace : null;
     const P = x.pulse, T = c.threats; c.pulse = P && fin(P.p) && Number.isFinite(P.r) ? P : P ? { p: x.pos, r: (c.pulseR = (c.pulseR || 0) + 70 * dt) } : null; if (!P) c.pulseR = 0; T.length = 0; c.solid.length = 0; const S = x.ship;
     if (S && fin(S.pos)) { const sv = fin(S.vel) ? S.vel : [0, 0, 0], sp = len(sv), d = this.dir(S.pos), al = dist(S.pos, b.pos) - b.R - this.G.h(d); if (!S.landed && al < 170 && sp > 16) T.push({ p: S.pos, v: sv, R: clamp(50 + sp * 0.8, 60, 210) * (1 - 0.4 * sat(al / 170)), k: 1 }); else if (!S.landed && al < 45) T.push({ p: S.pos, v: sv, R: 34, k: 0.55 }); if (S.landed || al < 6) { const q = sub(S.pos, b.pos); c.solid.push([q[0], q[1], q[2], 7]); } }
     for (let i = this.alarms.length - 1; i >= 0; i--) { const q = this.alarms[i]; if (this.time > q.until) { this.alarms.splice(i, 1); continue; } T.push(q); }
@@ -303,6 +304,7 @@ export class Fauna {
       else { if (!ai.spot || ai.act !== 'shore') { ai.act = 'shore'; const e = flat(tang(sub(h.wet || h.goal, h.goal), up), up), s = cross(up, e); ai.spot = this.dir(mad(h.goal, s, ai.slot[1] * 1.1 + (ai.i ? 0 : 0.01))); ai.spot = this.at(ai.spot, 0); ai.spotF = e; } const st = this.go(a, ai.spot, slow, 1 + T.r); const wet = this.G.h(norm(mad(up, ai.hd, (T.l * 0.8 + 0.6) / this.body.R))) < 0.12; if (st || wet && ai.tight > 0.8) { ai.pace = 0; ai.face = ai.spotF; w.feed = Math.sin(this.time * 0.35 + ai.ph) > -0.55 ? 1 : 0; } }
     } else this.grazeThink(a, h, slow, fast);
     // make room, then find a way that can be walked
+    if (ai.guard && a.friend && ai.pace === 0) push = null; // on guard it holds its ground in a crowd
     if (push) { if (ai.pace > 0) ai.dir = flat(ai.tight < 0.8 && ai.flee <= 0 ? push : mad(ai.dir, push, ai.flee > 0 ? 1.6 : 1), up); else if (ai.tight < 0.82 && w.rest === 0 && a.m.rest < 0.3) { ai.dir = flat(push, up); ai.pace = slow * 0.6; w.feed = 0; } } if (push && ai.tight < 0.85 && ai.flee <= 0 && ai.pace > 0 && dot(ai.dir, ai.hd) < 0.25) { ai.face = ai.dir; ai.pace = 0; } /* too close: turn first, then step away */ ai.pace *= Math.max(ai.flee > 0 ? 0.55 : 0.3, room);
     if (ai.pace > 0) { ai.dir = this.heading(a, ai.dir, 1.2 + ai.r + Math.max(a.speed, ai.pace) * (ai.flee > 0 ? 1.3 : 0.9)); if (ai.stuck > 14 && ai.flee <= 0) { ai.stuck = 0; ai.spot = null; if (a === L) { h.goal = null; h.mode = 'graze'; h.t = 6; } } }
   }
@@ -314,6 +316,20 @@ export class Fauna {
     if (!ai.spot) { const o = M || null, base = o ? o.pos : h.goal || h.centre, R = o ? (o.ai.r + ai.r) * 1.6 + 1 : 3 + T.r * 2.2 * Math.sqrt(h.members.length), t = r() * TAU; if (a.young && r() < 0.35) { ai.romp = 6; } const e = rotAxis(anyPerp(up), up, t), q = this.dir(mad(base, e, R * (0.4 + 0.6 * r()) * (ai.romp > 0 ? 2.2 : 1))), g = this.G.h(q); if (g < T.minH + 0.2) { ai.act = 'idle'; ai.actT = 1; return; } ai.spot = this.at(q, g); ai.since = this.time; }
     if (this.go(a, ai.spot, slow * (ai.romp > 0 ? 2.5 : 0.8), 0.7 + ai.r * 0.6) || this.time - ai.since > 14) { ai.spot = null; ai.act = !T.hunter && r() < 0.72 ? 'feed' : 'idle'; ai.actT = ai.act === 'feed' ? r.range(5, 16) : r.range(2, 6); }
   }
+  // A small clever friend. Near the Quell it backs in beside the traveller, faces the danger and calls. Otherwise, now and then, it runs
+  // some way towards the lead, looks back and waits there. Returns false when it would rather just follow.
+  guide(a, pv, pd, slow, fast) {
+    const { c } = this, ai = a.ai, up = ai.up, w = a.want, t = this.time;
+    if (c.menace && dist(c.menace, c.pos) < 45) {
+      const v = tang(sub(c.menace, c.pos), up), d = len(v) || 1, q = mad(c.pos, v, -(1.6 + ai.r) / d); ai.scout = 0; ai.scoutAt = t + 12; ai.guard = pd < (ai.guard ? 4.6 : 2.8) + ai.r; /* anywhere at the traveller's side will do */ if (!ai.guard) { this.go(a, q, pd > 6 ? fast : slow * 1.6, 0.4); w.alert = 1; return true; } ai.pace = 0;
+      ai.face = mul(v, 1 / d); a.lookAt = c.menace; w.alert = 1; w.show = 1; if (t > (ai.warnAt || 0)) { ai.warnAt = t + 3.5; this.sing(a, 0); } return true;
+    } ai.guard = false;
+    const far = c.lead ? len(tang(sub(c.lead, c.pos), up)) : 0; if (!c.lead || far < 16 || c.speed > 5 || pd > 60) { ai.scout = 0; return false; }
+    if (!ai.scout) { if (ai.scoutAt === undefined) ai.scoutAt = t + 5; if (t < ai.scoutAt || pd > 14) return false; ai.scout = t; this.sing(a, 0); }
+    const v = tang(sub(c.lead, c.pos), up), ahead = Math.min(18, far - 8), q = mad(c.pos, v, ahead / far); if (t - ai.scout > 26) { ai.scout = 0; ai.scoutAt = t + 14; return false; }
+    if (!this.go(a, q, Math.min(fast * 0.7, slow * 3 + c.speed), 2.2 + ai.r)) { a.lookAt = null; w.alert = 0.4; return true; }
+    ai.face = mul(pv, -1 / pd); a.lookAt = c.eye; w.alert = 0.5; if (t > (ai.warnAt || 0)) { ai.warnAt = t + 7; ai.showAt = t; this.sing(a, 0); } return true;
+  }
   huntThink(a, h, slow, fast) {
     const { c } = this, ai = a.ai, up = ai.up, P = h.prey; if (!P || !P.members.length || !h.goal) return; const v = tang(sub(P.centre, a.pos), up), d = len(v) || 1; if (h.mode === 'rush') { if (d > P.size * 0.6 + 8 && ai.d > 12) { ai.dir = mul(v, 1 / d); ai.pace = fast * 0.8; a.want.alert = 0.8; } return; }
     if (c.foot && ai.d < 22 && !c.riding) { const q = tang(sub(a.pos, c.pos), up); ai.dir = flat(q, up); ai.pace = slow * 1.8; a.want.alert = 0.7; a.lookAt = c.eye; return; } // slips away from people
@@ -322,7 +338,7 @@ export class Fauna {
   }
   // A friend walks with you, waits when you stop, and stays put when you fly off.
   friendThink(a, h, pv, pd, slow, fast) {
-    const { c } = this, ai = a.ai, up = ai.up, T = ai.T, stop = 1.9 + ai.r + T.h * a.scale * 0.3; if (!c.foot || pd > 160 || c.alt > 30) { this.grazeThink(a, h, slow, fast); return; } h.home = a.pos; if (pd < stop * 0.6 && c.speed > 0.3) { ai.dir = flat(add(mul(pv, 1 / pd), cross(up, flat(pv, up))), up); ai.pace = slow; return; }
+    const { c } = this, ai = a.ai, up = ai.up, T = ai.T, stop = 1.9 + ai.r + T.h * a.scale * 0.3; if (!c.foot || pd > 160 || c.alt > 30) { this.grazeThink(a, h, slow, fast); return; } h.home = a.pos; if (pd < stop * 0.6 && c.speed > 0.3) { ai.dir = flat(add(mul(pv, 1 / pd), cross(up, flat(pv, up))), up); ai.pace = slow; return; } ai.guard = ai.guard && !!c.menace; if (T.companion && this.guide(a, pv, pd, slow, fast)) return;
     if (pd > stop * (ai.go ? 1.15 : 1.9)) { ai.go = true; ai.dir = mul(pv, -1 / pd); ai.pace = Math.min(fast, pd > 11 ? fast * sat(pd / 30 + 0.3) : Math.max(slow, c.speed * 1.05)); ai.act = 'idle'; ai.actT = 2; return; } ai.go = false; if (c.still > 9 && ai.k > 0.2) { if (ai.act !== 'feed' && ai.actT < 0) { ai.act = 'feed'; ai.actT = 7; } if (ai.act === 'feed' && ai.actT > 0) { a.want.feed = 1; return; } if (ai.actT < 0) { ai.act = 'idle'; ai.actT = 5; } } ai.face = mul(pv, -1 / pd); ai.gaze = 'you'; ai.look = 1; a.lookAt = c.eye; if (a.r() < 0.003) this.sing(a, 0);
   }
   moveGround(a, dt) {

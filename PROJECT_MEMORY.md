@@ -35,6 +35,9 @@ Farlantern is an original space-exploration game that runs in a browser. You fly
 | 19 | Real action: enemies made of living darkness (the Quell), fought with light, plus sieges at lanterns, mounted chases, storms and one giant warden per world. Danger can be set to Full, Light or Off. Design in `docs/GAME.md` | The owner does not want the game to be only discovery, and likes the idea of bonding with and riding creatures in a glowing world | Reverses the earlier no-combat plan. New enemy models, a combat module, balancing and fight music |
 | 20 | Combat is flowing movement with light (sweep, gather, turn, ride), not shooting | Gives the game its own signature, agreed with the owner | Needs strong player animation, arcs of light and careful timing |
 | 21 | Third species from the owner's own design: Xyphorath (`xyphorath`), a pack predator that hunts the player | The owner supplied the design and name | Needs lunge and swipe poses and pack behaviour; no gore |
+| 22 | Geet joins as a small clever companion, designed by the owner | Pairs in meadows and deserts; not rideable. A friend runs ahead towards the nearest unlit lantern, looks back and waits, and stands guard and calls when the Quell is near. `companion: true` in a species turns this on; fauna.js reads `ctx.lead` and `ctx.menace`, which game.js still has to pass. |  |
+| 23 | Windharrow is a new original fast mount | It fills the role of a second design idea that was too close to a creature from a film. Everything in Farlantern has to be our own, so it got a new body, colours and name instead of small changes. |  |
+| 24 | Dusk stalker, Tuft hopper and Shard bearer are redesigned from the silhouette up | The art director found each too close to something known. Polishing would not have fixed that. |  |
 
 ## Architecture
 

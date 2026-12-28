@@ -27,3 +27,7 @@ Positive x rotation lifts the front (looks up). Every mood must be visibly diffe
 - Real anatomy: weight, joints, muscle under skin, a head with expression and living eyes that are clearly visible.
 - No tearing, no parts floating loose, no holes, in any mood and at any level of detail. Slip 0. `bad` 0.
 - Level 0 under 60k triangles, level 1 under 16k, level 2 under 5k, build under 1.5 s.
+
+## Companions
+
+`companion: true` makes a befriended ground animal scout and stand guard. It needs two places in the context given to `fauna.update()`: `lead` (the nearest unlit lantern) and `menace` (the nearest Quell). Without them it follows like any other friend.
