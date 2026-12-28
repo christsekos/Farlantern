@@ -1,6 +1,5 @@
 /* Farlantern interface. Deep ink, ivory engraving, and amber only where there is light.
    --u is one unit (1px on a 1600x900 window), set by ui.js. Text never goes below 13px. */
-@import url('https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Marcellus&display=swap');
 
 .fl {
   --u: 1px;

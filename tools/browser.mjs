@@ -50,7 +50,7 @@ export async function open({ size = [1600, 900], gpu = 'high', kind = 'game' } =
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required', `--window-size=${size[0]},${size[1]}`, 'about:blank'];
   if (gpu === 'high') args.unshift('--force_high_performance_gpu'); if (gpu === 'low') args.unshift('--force_low_power_gpu');
   const ch = spawn(exe, args, { stdio: ['ignore', 'ignore', 'pipe'] });
-  const wsUrl = await new Promise((ok, no) => { let b = ''; const t = setTimeout(() => no(new Error('Chrome did not start')), 20000); ch.stderr.on('data', d => { b += d; const m = b.match(/ws:\/\/\S+/); if (m) { clearTimeout(t); ok(m[0]); } }); });
+  const wsUrl = await new Promise((ok, no) => { let b = ''; const t = setTimeout(() => { ch.kill(); srv.close(); release(); no(new Error('Chrome did not start')); }, 60000); ch.stderr.on('data', d => { b += d; const m = b.match(/ws:\/\/\S+/); if (m) { clearTimeout(t); ok(m[0]); } }); });
   const ws = new WebSocket(wsUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
   let id = 0; const wait = new Map(), log = []; let sid = null;
   ws.onmessage = e => {
