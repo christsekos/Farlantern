@@ -45,4 +45,8 @@ console.log('Figures at 25 / 60 / 144 frames a second and at uneven frames');
   const { Input } = await import('../game/js/input.js'), L = {}, on = (t, fn) => { (L[t] ||= []).push(fn); }, canvas = { addEventListener: on }; globalThis.addEventListener = on; globalThis.document = { addEventListener: on, pointerLockElement: canvas }; const i = new Input(canvas); i.enabled = true; i.read(1 / 60);
   L.pointerlockchange[0](); L.mousemove[0]({ movementX: 700, movementY: -300 }); const a = i.read(1 / 60).look; ok(a[0] === 0 && a[1] === 0, 'the jump when the mouse is caught does not turn the view', f(a.map(x => x * 57.3), 1) + ' deg'); L.mousemove[0]({ movementX: 10, movementY: 0 }); ok(i.read(1 / 60).look[0] > 0.02, 'and the next movement does');
 }
+{
+  const { Input } = await import('../game/js/input.js'), on = () => {}; globalThis.addEventListener = on; globalThis.document = { addEventListener: on }; let step = []; const a = RATES.map(r => { const i = new Input({ addEventListener: on }); let sum = 0, last = 0, big = 0; const go = s => { for (const dt of frames(r, s)) { const x = i.read(dt).look[0] * 57.3; sum += x; big = Math.max(big, Math.abs(x / dt - last)); last = x / dt; } }; i.down.add('ArrowRight'); go(1); i.down.clear(); go(1); step.push(big); return sum; });
+  ok(spread(a) < 0.1, 'an arrow key turns the view the same amount', f(a) + ' deg, biggest change of turning speed in one frame ' + f(step, 0) + ' deg/s');
+}
 console.log(bad ? `${bad} of ${count} failed` : `All ${count} passed`); process.exit(bad ? 1 : 0);

@@ -14,12 +14,12 @@ export class Input {
   // Only ever called from a click or key press. Refusal is fine: dragging with the mouse still looks around.
   lock() { try { const p = this.canvas.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch { /* not allowed here */ } }
   unlock() { try { if (this.locked) document.exitPointerLock(); } catch { /* fine */ } }
-  clear() { this.down.clear(); this.btn.clear(); this.hit.clear(); this.dx = this.dy = 0; }
+  clear() { this.down.clear(); this.btn.clear(); this.hit.clear(); this.dx = this.dy = 0; this.soft = [0, 0]; }
   is(...k) { return k.some(c => this.down.has(c)); }
   pressed(...k) { return k.some(c => this.hit.has(c)); }
-  // Arrow keys turn at a steady rate per second, whatever the frame rate.
+  // Arrow keys turn at a steady rate per second, whatever the frame rate, and reach it within a twentieth of a second.
   read(dt = 1 / 60) {
-    const k = 0.0021 * this.sens, q = Math.min(dt, 0.1) * 60, ax = (p, n) => (this.is(...p) ? 1 : 0) - (this.is(...n) ? 1 : 0), kx = ax(['ArrowRight'], ['ArrowLeft']) * 0.028 * q, ky = ax(['ArrowUp'], ['ArrowDown']) * 0.022 * q;
+    const k = 0.0021 * this.sens, ax = (p, n) => (this.is(...p) ? 1 : 0) - (this.is(...n) ? 1 : 0), T = Math.min(dt, 0.1), e = Math.exp(-24 * T), ease = (n, to) => { const d = this.soft[n] - to; this.soft[n] = to + d * e; return to * T + d * (1 - e) / 24; }, kx = ease(0, ax(['ArrowRight'], ['ArrowLeft'])) * 1.68, ky = ease(1, ax(['ArrowUp'], ['ArrowDown'])) * 1.32;
     const o = { move: [ax(['KeyD'], ['KeyA']), ax(['KeyW'], ['KeyS'])], look: [this.dx * k + kx, (this.invert ? 1 : -1) * this.dy * k + ky], up: this.is('Space') ? 1 : 0, down: this.is('KeyC', 'ControlLeft') ? 1 : 0, roll: ax(['KeyE'], ['KeyQ']), run: this.is('ShiftLeft', 'ShiftRight'), jump: this.pressed('Space'), boost: this.is('ShiftLeft', 'ShiftRight'), pulse: this.is('KeyR'), brake: this.is('KeyB') };
     this.dx = this.dy = 0; this.most = Math.max(160, 9600 * Math.min(dt, 0.1)); return o; // the browser sends one report per frame, so a slow frame may bring a longer one
   }
