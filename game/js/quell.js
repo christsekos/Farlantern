@@ -58,8 +58,8 @@ void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; vQ=c; vec3 p=i0.xy
 const SMOKE_FS = HEAD + COLS + `in vec2 vQ; in float vZ; flat in vec4 vA; flat in vec3 vL,vH,vS,vE; flat in vec2 vR; flat in float vG; out vec4 o; uniform sampler2D uZ; uniform sampler3D uN3;
 void main(){ float r2=dot(vQ,vQ); if(r2>1.) discard; ivec2 fp=min(ivec2(gl_FragCoord.xy)*2+ivec2(int(uFrame)&1,(int(uFrame)>>1)&1),textureSize(uZ,0)-1); float z=texelFetch(uZ,fp,0).r,dz=z>0.?uNear/z-vZ:1e6; if(dz<=0.) discard;
  float h=sqrt(1.-r2),R=vR.x,s=vA.y; vec3 b=vec3(vQ*vec2(vR.y,1.),h*.7),k=b*(.2+.03*R)+vec3(s*3.17,s*7.31+uTime*.021,s*1.7-uTime*.013); float w=textureLod(uN3,k*.8,0.).b-.5; k+=w*.16; float n=textureLod(uN3,k,0.).r,m=textureLod(uN3,k*2.9+uTime*.02,0.).b;
- float D=h*1.2+(n-.55)*2.1+(m-.5)*1.15-.5-vA.x*1.05; if(D<=0.) discard; D=min(D*1.7,1.); float a=1.-exp(-D*vA.z*3.4*h-D*D*vA.z*.8); a*=sat(dz/(R*.45)); a=min(a,.985);
- vec3 lk=normalize(vH)*.05; float occ=sat(.62+(n-textureLod(uN3,k+lk,0.).r)*3.2),N=dot(b,vH); vec3 c=vec3(.017,.0168,.021)*(vS*(.1+.6*sat(N*.6+.4)*occ)+vE*(.5+.35*b.y))/PI;
+ float D=h*1.2+(n-.55)*2.1+(m-.5)*1.15-.5-vA.x*1.05; if(D<=0.) discard; D=min(D*1.7,1.); float a=1.-exp(-D*vA.z*3.4*h-D*D*vA.z*.8); a*=sat(dz/(R*.45)); a=min(a,.955);
+ vec3 lk=normalize(vH)*.05; float occ=sat(.55+(n-textureLod(uN3,k+lk,0.).r)*4.6),N=dot(b,vH); vec3 c=vec3(.034,.0328,.041)*(.35+.65*sat((n-.3)*2.2))*(vS*(.05+.75*sat(N*.6+.4)*occ)+vE*(.5+.35*b.y))/PI;
  float ls=length(vL); if(ls>.001){ float f=sat(dot(b,vL/ls)*.6+.45); vec3 g=mix(COLD*vec3(.75,.7,1.),HOT*vec3(1.,.8,.6),vA.w); c+=g*vG*ls*(f*f*f*1.2+.02)*(1.3-D)*(.3+1.4*n*n); }
  o=vec4(c*a,a); }`;
 const LIFT_FS = HEAD + `in vec2 vUV; out vec4 o; uniform sampler2D uSm,uZ; uniform vec2 uHR;
@@ -74,7 +74,7 @@ void main(){ float z=texelFetch(uZ,ivec2(gl_FragCoord.xy),0).r,d=dot(vRel,normal
  if(vK.y<.5){ vec3 c=vec3(u*L*.11-uTime*.5,v*.09+s*.37,s*3.7+uTime*.04); float n=textureLod(uN3,c,0.).b-.5,m=textureLod(uN3,c*vec3(1.7,3.5,1.)+.3,0.).b-.5,w=v+n*.62,f=.5+.5*cos(w*9.+s*20.+u*2.5),g=.5+.5*cos(w*23.+s*7.+m*4.); f*=f; g*=g*g;
   float y=v*.5+.5,body=smoothstep(1.,.93,v)*smoothstep(0.,.55,y+m*.7-.04)*(.25+.95*y*y),lead=exp(-(v-.9)*(v-.9)*230.),x=I*(body*(.3+.5*f+.32*g)+lead*1.25); if(x<.003) discard; o=vec4(fire(x*.92)*vC.rgb*x*vG*2.,sat(x*1.2)*.85); return; }
  if(vK.y<1.5){ float a=exp(-v*v*5.)*smoothstep(1.,.7,abs(v))*I; o=vec4(fire(a*1.25)*vC.rgb*a*vG*2.3,sat(a)*.6); return; }
- vec3 c=vec3(u*L*.21-uTime*.05,v*.17*sqrt(L*.2)+s*.71,s*2.3+uTime*.045); float n=textureLod(uN3,c,0.).b-.5,m=textureLod(uN3,c*3.1,0.).b-.5,e=(1.-abs(v))*1.5+n*2.+m*.95-.34-u*.5; float a=smoothstep(0.,.2,e)*sat(vC.a)*soft; if(a<.004) discard; float ed=smoothstep(.34,.02,e),nl=abs(dot(normalize(vN),uSun));
+ vec3 c=vec3(u*L*.21-uTime*.05,v*.17*sqrt(L*.2)+s*.71,s*2.3+uTime*.045); float n=textureLod(uN3,c,0.).b-.5,m=textureLod(uN3,c*3.1,0.).b-.5,e=(1.-abs(v))*1.5+n*2.+m*.95-.34-u*.5-(1.-sat(vC.a))*1.5; float a=smoothstep(0.,.2,e)*sat(vC.a)*soft; if(a<.004) discard; float ed=smoothstep(.34,.02,e),nl=abs(dot(normalize(vN),uSun));
   o=vec4(((vec3(.012,.012,.017)*uSunCol*(.05+.12*nl)*(.012+smoothstep(-.02,.32,dot(uUp,uSun)))*sat((uFarK-.14)/.8)+vec3(.012,.012,.017)*uShineC*.3)+COLD*vG*ed*vC.r*mix(.34,vC.r,sat((uFarK-.14)/.8))*.5+HOT*vG*ed*vC.g*1.5)*a,a*.97); }`;
 // Sparks and flares: kind 0 flying ember, 1 the cold spark, 2 warm glow, 3 dark fleck.
 const SPARK_VS = HEAD + GAIN + `layout(location=0) in vec4 i0; layout(location=1) in vec4 i1; layout(location=2) in vec4 i2; uniform sampler2D uZ; out vec2 vQ; out vec4 vC; flat out vec2 vK; flat out float vG,vS;
@@ -97,7 +97,7 @@ const EMB = 1500, PUF = 620;
 class Fx {
   static of(R) { return R.fxShared || (R.fxShared = new Fx(R)); }
   constructor(R) {
-    this.R = R; this.t = 0; this.seen = -1; this.tick = 0; this.night = 0; this.c = [0, 0, 0]; this.up = [0, 1, 0]; this.ok = false;
+    this.R = R; this.t = 0; this.see = 0; this.seen = -1; this.tick = 0; this.night = 0; this.c = [0, 0, 0]; this.up = [0, 1, 0]; this.ok = false;
     this.shards = new Batch(16, 1800); this.smoke = new Batch(16, 900); this.rib = new Batch(16, 5600); this.spark = new Batch(12, 1800); this.pool = new Batch(12, 72);
     // loose particles: embers and flecks, and puffs of smoke left behind
     this.eP = new Float64Array(EMB * 3); this.eV = new Float32Array(EMB * 3); this.eA = new Float32Array(EMB * 4); this.ei = 0; // age, life, size, kind
@@ -122,18 +122,20 @@ class Fx {
     }
     for (let i = 0; i < PUF; i++) {
       const j = i * 8, L = pA[j + 1]; if (L <= 0) continue; const a = (pA[j] += dt); if (a >= L) { pA[j + 1] = 0; continue; } const k = i * 3, u = a / L, dr = exp(-dt * 1.7), l = 0.35 * dt; for (let q = 0; q < 3; q++) { pV[k + q] = pV[k + q] * dr + U[q] * l; pP[k + q] += pV[k + q] * dt; } if (sm.n >= sm.cap) continue;
-      const D = sm.d, o = sm.n++ * 16; D[o] = pP[k] - c[0]; D[o + 1] = pP[k + 1] - c[1]; D[o + 2] = pP[k + 2] - c[2]; D[o + 3] = mix(pA[j + 2], pA[j + 3], 1 - (1 - u) * (1 - u)); D[o + 4] = u * 0.85; D[o + 5] = pA[j + 5]; D[o + 6] = pA[j + 4] * min(1, a * 9) * (1 - u * u); D[o + 7] = pA[j + 7]; const g = pA[j + 6] * (1 - u) * (1 - u); D[o + 8] = -U[0] * g; D[o + 9] = -U[1] * g; D[o + 10] = -U[2] * g; D[o + 11] = pA[j + 5] * 6 + a * 0.3; D[o + 12] = pV[k]; D[o + 13] = pV[k + 1]; D[o + 14] = pV[k + 2];
+      const D = sm.d, o = sm.n++ * 16; D[o] = pP[k] - c[0]; D[o + 1] = pP[k + 1] - c[1]; D[o + 2] = pP[k + 2] - c[2]; const S = (D[o + 3] = mix(pA[j + 2], pA[j + 3], 1 - (1 - u) * (1 - u))), h = this.veil(D[o], D[o + 1], D[o + 2], S); D[o + 4] = u * 0.85 + h; D[o + 5] = pA[j + 5]; D[o + 6] = pA[j + 4] * min(1, a * 9) * (1 - u * u) * (1 - 0.8 * h); D[o + 7] = pA[j + 7]; const g = pA[j + 6] * (1 - u) * (1 - u); D[o + 8] = -U[0] * g; D[o + 9] = -U[1] * g; D[o + 10] = -U[2] * g; D[o + 11] = pA[j + 5] * 6 + a * 0.3; D[o + 12] = pV[k]; D[o + 13] = pV[k + 1]; D[o + 14] = pV[k + 2];
     }
   }
+  // 0..1: how much a soft lump of radius r at (x y z) from the eye stands in front of the traveller. Smoke and cloth tear open there.
+  veil(x, y, z, r) { const l = this.see; if (!l) return 0; const t = x * SEE[0] + y * SEE[1] + z * SEE[2]; if (t <= 0 || t > l - 0.2) return 0; const R = 0.35 + 0.65 * t / l; return ss(R + 0.8, R, hypot(x - SEE[0] * t, y - SEE[1] * t, z - SEE[2] * t) - r * 0.6) * ss(l - 0.2, l - 0.9, t); }
   // kind 0 warm ember, 1 cold glint, 3 dark fleck
   ember(x, y, z, vx, vy, vz, size, life, kind = 0) { const i = (this.ei = (this.ei + 1) % EMB), k = i * 3, j = i * 4; this.eP[k] = x; this.eP[k + 1] = y; this.eP[k + 2] = z; this.eV[k] = vx; this.eV[k + 1] = vy; this.eV[k + 2] = vz; this.eA[j] = 0; this.eA[j + 1] = life; this.eA[j + 2] = size; this.eA[j + 3] = kind; }
   puff(x, y, z, vx, vy, vz, s0, s1, life, dens = 1, glow = 0, warm = 0) { const i = (this.pi = (this.pi + 1) % PUF), k = i * 3, j = i * 8, A = this.pA; this.pP[k] = x; this.pP[k + 1] = y; this.pP[k + 2] = z; this.pV[k] = vx; this.pV[k + 1] = vy; this.pV[k + 2] = vz; A[j] = 0; A[j + 1] = life; A[j + 2] = s0; A[j + 3] = s1; A[j + 4] = dens; A[j + 5] = random(); A[j + 6] = glow; A[j + 7] = warm; }
-  cloud(x, y, z, size, age, seed, dens, warm, lx, ly, lz, rot, vx = 0, vy = 0, vz = 0) { const b = this.smoke; if (b.n >= b.cap) return; const D = b.d, o = b.n++ * 16; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = size; D[o + 4] = age; D[o + 5] = seed; D[o + 6] = dens; D[o + 7] = warm; D[o + 8] = lx; D[o + 9] = ly; D[o + 10] = lz; D[o + 11] = rot; D[o + 12] = vx; D[o + 13] = vy; D[o + 14] = vz; }
+  cloud(x, y, z, size, age, seed, dens, warm, lx, ly, lz, rot, vx = 0, vy = 0, vz = 0) { const b = this.smoke; if (b.n >= b.cap) return; const h = this.veil(x, y, z, size), D = b.d, o = b.n++ * 16; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = size; D[o + 4] = age + h; D[o + 5] = seed; D[o + 6] = dens * (1 - 0.8 * h); D[o + 7] = warm; D[o + 8] = lx; D[o + 9] = ly; D[o + 10] = lz; D[o + 11] = rot; D[o + 12] = vx; D[o + 13] = vy; D[o + 14] = vz; }
   glow(x, y, z, size, kind, seed, r, g, b, a) { const B = this.spark; if (B.n >= B.cap || a < 0.004) return; const D = B.d, o = B.n++ * 12; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = size; D[o + 4] = seed; D[o + 5] = D[o + 6] = 0; D[o + 7] = kind; D[o + 8] = r; D[o + 9] = g; D[o + 10] = b; D[o + 11] = a; }
   // kind 0 dark, 1 light, 2 + r ring of light with radius r
   patch(x, y, z, R, r, g, b, a, U, kind) { const B = this.pool; if (B.n >= B.cap || a < 0.004) return; const D = B.d, o = B.n++ * 12; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = R; D[o + 4] = r; D[o + 5] = g; D[o + 6] = b; D[o + 7] = a; D[o + 8] = U[0]; D[o + 9] = U[1]; D[o + 10] = U[2]; D[o + 11] = kind; }
   // One point of a ribbon. The last point has more = 0.
-  pt(x, y, z, w, sx, sy, sz, u, r, g, b, a, seed, kind, len, more) { const B = this.rib; if (B.n >= B.cap) { if (B.n) B.d[(B.n - 1) * 16 + 15] = 0; return; } const D = B.d, o = B.n++ * 16; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = w; D[o + 4] = sx; D[o + 5] = sy; D[o + 6] = sz; D[o + 7] = u; D[o + 8] = r; D[o + 9] = g; D[o + 10] = b; D[o + 11] = a; D[o + 12] = seed; D[o + 13] = kind; D[o + 14] = len; D[o + 15] = more; }
+  pt(x, y, z, w, sx, sy, sz, u, r, g, b, a, seed, kind, len, more) { const B = this.rib; if (B.n >= B.cap) { if (B.n) B.d[(B.n - 1) * 16 + 15] = 0; return; } const D = B.d, o = B.n++ * 16; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = w; D[o + 4] = sx; D[o + 5] = sy; D[o + 6] = sz; D[o + 7] = u; D[o + 8] = r; D[o + 9] = g; D[o + 10] = b; D[o + 11] = kind > 1 ? a * (1 - 0.96 * this.veil(x, y, z, w)) : a; D[o + 12] = seed; D[o + 13] = kind; D[o + 14] = len; D[o + 15] = more; }
   // A real light in the scene, ahead of the ones already asked for (the renderer uses the first eight).
   lamp(x, y, z, r, cr, cg, cb) { const c = this.c, L = this.R.lights; if (L) L.unshift({ p: [x + c[0], y + c[1], z + c[2]], r, c: [cr, cg, cb] }); }
 
@@ -188,7 +190,7 @@ export class QuellLook {
 
   // who: the traveller's chest. Whatever stands between the eye and it crumbles away.
   draw(list, cam, dt, night = 0, who = null) {
-    const fx = this.fx; fx.begin(cam, dt, night); dt = min(dt, 0.05); this.n++; this.lamps = 0; const c = cam.pos; this.near = []; this.see = 0; if (who) { const l = hypot(who[0] - c[0], who[1] - c[1], who[2] - c[2]); if (l > 1.5 && l < 30) { this.see = l; for (let i = 0; i < 3; i++) SEE[i] = (who[i] - c[i]) / l; } }
+    const fx = this.fx; fx.begin(cam, dt, night); dt = min(dt, 0.05); this.n++; this.lamps = 0; const c = cam.pos; this.near = []; this.see = fx.see = 0; if (who) { const l = hypot(who[0] - c[0], who[1] - c[1], who[2] - c[2]); if (l > 1.5 && l < 30) { this.see = fx.see = l; for (let i = 0; i < 3; i++) SEE[i] = (who[i] - c[i]) / l; } }
     for (const it of list || []) {
       if (!it || !it.pos || !it.f || !it.up) continue; const S = SIZE[it.kind]; if (!S) continue; const st = this.state(it), s = (it.scale || 1), dx = it.pos[0] - c[0], dy = it.pos[1] - c[1], dz = it.pos[2] - c[2], d = hypot(dx, dy, dz); if (d > S * s * 320) continue; O[0] = dx; O[1] = dy; O[2] = dz; st.d = d; st.lod = clamp(d / (S * s * 14), 0, 1);
       this.follow(st, it, dt); if (it.kind === 'shade') this.shade(st, it, s * 1.2, dt); else if (it.kind === 'wisp') this.wisp(st, it, s, dt); else this.warden(st, it, s, dt);
@@ -211,15 +213,15 @@ export class QuellLook {
     const q = st.q, o = i * 9, v = st.v, tx = (B[0] * x + B[3] * y + B[6] * z) * s - v[0] * lag, ty = (B[1] * x + B[4] * y + B[7] * z) * s - v[1] * lag, tz = (B[2] * x + B[5] * y + B[8] * z) * s - v[2] * lag, ax = B[0] * dx + B[3] * dy + B[6] * dz, ay = B[1] * dx + B[4] * dy + B[7] * dz, az = B[2] * dx + B[5] * dy + B[8] * dz;
     if (!st.on[i] || snap) { st.on[i] = 1; q[o] = tx; q[o + 1] = ty; q[o + 2] = tz; q[o + 3] = q[o + 4] = q[o + 5] = 0; q[o + 6] = ax; q[o + 7] = ay; q[o + 8] = az; }
     else { const k = om * om * dt, c = max(0, 1 - 1.25 * om * dt), e = 1 - exp(-om * 0.9 * dt); q[o + 3] = q[o + 3] * c + (tx - q[o]) * k; q[o + 4] = q[o + 4] * c + (ty - q[o + 1]) * k; q[o + 5] = q[o + 5] * c + (tz - q[o + 2]) * k; q[o] += q[o + 3] * dt; q[o + 1] += q[o + 4] * dt; q[o + 2] += q[o + 5] * dt; q[o + 6] += (ax - q[o + 6]) * e; q[o + 7] += (ay - q[o + 7]) * e; q[o + 8] += (az - q[o + 8]) * e; }
-    const gx = q[o + 6], gy = q[o + 7], gz = q[o + 8], hl = L * s * 0.5; if (this.see || st.veil[i] > 0) { const h = this.see ? this.hides(O[0] + q[o], O[1] + q[o + 1], O[2] + q[o + 2], gx, gy, gz, hl, W * s * 0.5) : 0, e = (st.veil[i] += clamp(h - st.veil[i], -dt * 1.6, dt * 3.2)); if (e > 0.01 && e > dis) { dis = e; st.thin = 1; } else st.thin = 0; } else st.thin = 0; st.tips[i * 3] = q[o] + gx * hl; st.tips[i * 3 + 1] = q[o + 1] + gy * hl; st.tips[i * 3 + 2] = q[o + 2] + gz * hl; if (L * s < 0.012 || dis >= 0.98) return;
+    const gx = q[o + 6], gy = q[o + 7], gz = q[o + 8], hl = L * s * 0.5; if (this.see || st.veil[i] > 0) { const h = this.see ? this.hides(O[0] + q[o], O[1] + q[o + 1], O[2] + q[o + 2], gx, gy, gz, hl, W * s * 0.5, st.kind === 'warden' ? 0.3 : 0.8) : 0, e = (st.veil[i] += clamp(h - st.veil[i], -dt * 1.6, dt * (st.kind === 'warden' ? 4 : 9))); if (e > 0.01 && e > dis) { dis = e; st.thin = 1; } else st.thin = 0; } else st.thin = 0; st.tips[i * 3] = q[o] + gx * hl; st.tips[i * 3 + 1] = q[o + 1] + gy * hl; st.tips[i * 3 + 2] = q[o + 2] + gz * hl; if (L * s < 0.012 || dis >= 0.98) return;
     const b = this.fx.shards; if (b.n >= b.cap) return; const D = b.d, n = b.n++ * 16, rn = st.rn; D[n] = O[0] + q[o]; D[n + 1] = O[1] + q[o + 1]; D[n + 2] = O[2] + q[o + 2]; D[n + 3] = L * s; D[n + 4] = gx; D[n + 5] = gy; D[n + 6] = gz; D[n + 7] = W * s; D[n + 8] = B[0] * nx + B[3] * ny + B[6] * nz; D[n + 9] = B[1] * nx + B[4] * ny + B[7] * nz; D[n + 10] = B[2] * nx + B[5] * ny + B[8] * nz; D[n + 11] = T * s; D[n + 12] = rn[i * 4 + 3] * 37 + 1; D[n + 13] = st.burn * (0.5 + 0.5 * rn[i * 4]); D[n + 14] = cold; D[n + 15] = st.thin ? -2 - dis : st.cool || st.D <= 0 ? -dis : dis; /* below -2: worn thin only for the eye */
     // crumbling edges shed embers
     if (dis > 0.04 && st.D > 0 && random() < dt * (34 + 20 * min(1, L * s * 0.2)) * (st.kind === 'shade' ? 1 : st.kind === 'wisp' ? 0.8 : 0.5)) { const a = (random() - 0.5) * 2 * hl, w = (random() - 0.5) * W * s, c = this.fx.c, z = 0.25 + 0.35 * min(3, s * L * 0.3); this.fx.ember(D[n] + gx * a + D[n + 8] * w + c[0], D[n + 1] + gy * a + D[n + 9] * w + c[1], D[n + 2] + gz * a + D[n + 10] * w + c[2], v[0] * 0.3 + (random() - 0.5) * 2.4 * z + B[3] * z * 1.6, v[1] * 0.3 + (random() - 0.5) * 2.4 * z + B[4] * z * 1.6, v[2] * 0.3 + (random() - 0.5) * 2.4 * z + B[5] * z * 1.6, (0.008 + 0.017 * random() * random()) * (1 + 0.7 * min(5, L * s * 0.25)), 0.9 + 1.7 * random(), st.cool ? (random() < 0.3 ? 1 : 3) : 0); }
   }
   // 0..1: how much a splinter at (x y z) from the eye stands in front of the traveller. g: its long axis, hl and hw: half its length and width.
-  hides(x, y, z, gx, gy, gz, hl, hw) {
+  hides(x, y, z, gx, gy, gz, hl, hw, gap = 0.8) {
     const S = SEE, b = gx * S[0] + gy * S[1] + gz * S[2], d = x * S[0] + y * S[1] + z * S[2], e = x * gx + y * gy + z * gz, k = 1 - b * b; let u = k > 1e-3 ? clamp((d * b - e) / k, -hl, hl) : 0, t = clamp(d + u * b, 0, this.see); u = clamp(t * b - e, -hl, hl);
-    const f = hypot(x + gx * u - S[0] * t, y + gy * u - S[1] * t, z + gz * u - S[2] * t) - hw * 0.7, R = 0.35 + 0.9 * (t / this.see); return t > this.see - 0.8 ? 0 : ss(R + 0.9, R, f);
+    const f = hypot(x + gx * u - S[0] * t, y + gy * u - S[1] * t, z + gz * u - S[2] * t) - hw * 0.7, R = 0.35 + 0.9 * (t / this.see); return t > this.see - gap ? 0 : ss(R + 0.9, R, f);
   }
   lx(x, y, z, k) { return B[k] * x + B[3 + k] * y + B[6 + k] * z; }
   // The cold spark with its flare, light and the pool of dark under it.
@@ -376,8 +378,8 @@ export class LightLook {
     else if (e.type === 'burn') { const w = e.kind === 'warden'; run('pyre', w ? 3.4 : 1.2, { size: w ? 6 : 1 }); spit(w ? 170 : 30, w ? 11 : 3, w ? 15 : 5, w ? 0.07 : 0.026, w ? 3.6 : 1.7, 0, w ? 5 : 0.8, w ? 3 : 0.3); }
     else if (e.type === 'slam') { const r = e.r || 4; if (e.low) { dust(18, r * 0.55, 7, 0.6, 2.2, 1.4, 0.5); return; } run('shock', e.fall ? 0.55 : 1, { r0: r * 0.5, R: r * (e.fall ? 1.6 : 2.7), high: e.fall ? 0.6 : 1.5 }); dust(e.fall ? 5 : 20, r * 0.7, e.fall ? 3 : 9, r * 0.12, r * 0.42, 1.7, 0.75, 0.3, 0.3); spit(e.fall ? 6 : 34, r * 1.4, e.fall ? 4 : 9, 0.05, 1.3, 1, 0.3, r * 0.4); spit(e.fall ? 4 : 30, r * 1.2, e.fall ? 4 : 11, 0.09, 1.8, 3, 0.3, r * 0.4); }
     else if (e.type === 'warden') { run('shock', 1.8, { r0: 4, R: e.stage ? 26 : 34, high: e.stage ? 2.4 : 1.7 }); dust(24, 5, e.stage ? 13 : 7, 1.4, 5.5, 3.4, 0.8, 0.6, 0.5); spit(60, 8, 12, 0.08, 2.4, 1, 0.5, 5); spit(50, 9, 14, 0.12, 2.6, 3, 0.5, 5); }
-    else if (e.type === 'siege' || e.type === 'wave') dust(e.type === 'siege' ? 46 : 26, 32, -4.2, 1.6, 4.4, 5.5, 0.9, 0.7);
-    else if (e.type === 'fall') { spit(70, 1.6, 5, 0.03, 3, 0, 1, 0.3); dust(12, 0.6, 2.5, 0.5, 2, 2, 0.8); }
+    else if (e.type === 'siege' || e.type === 'wave') dust(e.type === 'siege' ? 46 : 26, 32, -4.2, 2.2, 6.2, 5.5, 0.42, 1.6);
+    else if (e.type === 'fall') { spit(70, 1.6, 5, 0.03, 3, 0, 1, 0.3); dust(9, 0.6, 2.8, 0.45, 1.8, 1.7, 0.42); }
     else if (e.type === 'clear') run('dawn', 6.5, {});
   }
   // A blow of light that lands: threads flung out in the direction of the stroke round a short flash.

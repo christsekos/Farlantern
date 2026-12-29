@@ -57,7 +57,7 @@ Farlantern is an original space-exploration game that runs in a browser. You fly
 | `game/js/creatures/flesh.js`, `rig.js`, `kit.js`, `skin.js` | Creature toolkit: bodies, movement, assembly, skin shader |
 | `game/js/game.js` | Joins everything: modes, tools, camera, markers, fight display |
 | `game/js/player.js`, `ship.js`, `input.js`, `save.js` | Walking, jetpack and riding; flying and landing; controls; saving |
-| `game/js/fauna.js`, `creatures/species/*.js` | Herds, moods, friendship and riding; one file for each of the 16 species |
+| `game/js/fauna.js`, `creatures/species/*.js` | Herds, moods, friendship and riding; one file for each of the 18 species |
 | `game/js/action.js`, `quell.js` | Fight rules (sieges, packs, warden, storms, flame runs); how the Quell and the light look |
 | `game/js/audio.js`, `ui.js`, `ui.css`, `props.js` | Music and sound; menus and display; detailed ship, suit and lantern models |
 | `tools/play.mjs`, `tour.mjs`, `fight.mjs` | Start the real game, play through ground and flight actions, fight with real buttons |
@@ -117,33 +117,44 @@ Part of the drop may be clock speed: the lighting pass also got faster (1.8 to 0
 18. Fighting added: the Quell, light moves, lantern sieges, one warden per world. Scripted fights with real buttons were won at the first lantern (42 s) and at the fifth with its warden (73 s, 5 hits taken).
 19. Befriending, mounting and riding Pæonixum tested on the first world.
 20. Work paused at the owner's request partway through polish. Everything unfinished was then uploaded, also at the owner's request.
+21. Resumed on 2026-12-28. Small fixes: gallop no longer lurches, Pæonixum loads without a freeze, arrow-key look can follow real frame time, saves have room for befriended animals, test browsers free their slot when a start fails.
+22. Geet and Windharrow built, reviewed and refined. Dusk stalker, Shard bearer and Tuft hopper redesigned; Tripod wader, Glass crawler and Rondelback finished. All 18 species are registered, and Geet has the companion role.
+23. `art/land`: vertical steps in the ground removed, new trees for the luminous and tidal worlds, fractured ice, cleaner limb joints. `art/sky`: domed clouds, aurora curtains, ice halo, better water, torn belts on the giant, rainbow, meteors, ash clouds.
+24. Paused again by the owner on 2026-12-28 with the fight check, landscapes and sky polish cut off partway. Everything was uploaded on 2026-12-29, still paused.
 
-## Where it stands (2026-12-26)
+## Where it stands (2026-12-29)
 
-**The project is paused.** The game starts and can be played from start to first lanterns, but it is not finished or published.
+**The project is paused by the owner. Do not resume until they say so.** The game starts and can be played from the start to the first lanterns, but it is not finished or published.
 
 | Branch | Holds | State |
 |---|---|---|
-| `build/farlantern` | The game | Runs. Includes polish that was stopped partway: fight visuals, explorer moves, 13 species |
-| `art/land` | New trees, plants, ground and landforms | Stopped before review. Not merged |
-| `art/sky` | New clouds, air, sea, nights, giant and rings | Reviewed, final polish stopped partway; its last commit is unfinished and was not rendered. Not merged |
+| `build/farlantern` | The game, all 18 species | Runs. The last fight edits (`action.js`, `game.js`, `quell.js`) were cut off partway through a check and have not been seen in a real fight |
+| `art/land` | New trees, plants, ground and landforms | Still being painted; art review and final polish not started. Not merged |
+| `art/sky` | New clouds, air, sea, nights, giant and rings | Final polish cut off near the end. Not merged |
 
-**Checked on the uploaded game:** save, sound (1230), menus (280), movement (68), models (2857), fighting rules (117) and animals (94) all pass, and the real game starts with no error in about 27 s on a busy machine.
+**Checked on the uploaded game (2026-12-29):** fighting rules (117), movement (68) and animals with the real species (122) all pass, and the real game starts with no error in about 28 s. Save, sound, menu and model tests were not rerun this time; the three edited files are outside what they cover. The art branches were only checked for syntax errors.
 
-**Not checked:** the newest fight visuals and explorer moves in a real fight, the look of the newest species polish, either art branch joined with the game, most other worlds, Xyphorath packs in fights, speed on integrated graphics, and nobody has played it by hand.
+**What the last fight edits do**
+- After losing a fight, the light returns only once the ground under the traveller has loaded.
+- Smoke, cloth and warden slabs open up where they would hide the explorer.
+- The camera steps aside when a large animal blocks the view.
+- Smoke is lighter and shows more shape, and nobody can walk in between the warden's slabs.
+
+**Not checked:** these edits in a real fight, the newest species on a real world, either art branch joined with the game, most other worlds, Xyphorath packs in fights, speed on integrated graphics, and nobody has played it by hand.
 
 **Known faults**
-- Seen before the newest fight polish, so they may be fixed: hard-edged see-through rectangles in some fight pictures, the explorer hidden behind the lantern stone, the warden reading as slabs up close, stiff explorer moves.
 - The riding camera is too far back, and labels overlap near the ship.
-- Befriended animals are lost on reload, photo mode closes at once, and the cockpit is not drawn.
+- Befriended animals are lost on reload (the save format is ready, `game.js` does not use it yet), photo mode closes at once, and the cockpit is not drawn.
+- Geet cannot find real lanterns or the Quell until `game.js` passes `lead` and `menace` to the animals.
+- The Tripod wader still jumps up to 66 cm in one frame when it changes speed. The Veil strider was not measured.
 - Members of a herd or pack look alike, and dark skin in shade turns blue on green worlds.
 - Pæonixum does not hum near water yet.
 
 ## Next steps, in order
 
-1. Finish the fight check and the last species polish.
-2. Work through `docs/JOINING.md`.
-3. Finish `art/land` and `art/sky`, merge both into `build/farlantern`, and render every world again. Both change shaders and worlds, so expect conflicts.
+1. Finish the fight check, with real fights and pictures.
+2. Work through `docs/JOINING.md`, including the creature notes at its end.
+3. Finish `art/land` (paint, review, polish) and `art/sky` (last polish), merge both into `build/farlantern`, and render every world again. Both change `shaders.js` and `universe.js`, so expect conflicts.
 4. Playtest by hand, fix bugs, and measure speed with nothing else running, including on integrated graphics.
-5. Publish a private playable page.
-6. Later: a bigger goal or ending for the whole game.
+5. Publish a private playable page and prepare the overview with screenshots.
+6. Later: a bigger goal or ending for the whole game, and a trial of a Blender-made warden.

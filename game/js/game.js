@@ -3,6 +3,7 @@ import { createGL } from './gl.js';
 import { Renderer, QUALITY } from './renderer.js';
 import { World, DAY } from './world.js';
 import { neighbours } from './universe.js';
+import { dirFace } from './terrain.js';
 import { Input, NO_INPUT } from './input.js';
 import { Player } from './player.js';
 import { Ship } from './ship.js';
@@ -24,6 +25,7 @@ const PARTS = { // air life per kind of world: [day, night]
   lumen: [{ size: 40, r: 0.024, n: 420, vel: [0.2, 0.22, 0.1], col: [0.7, 1.8, 1.7], a: 0.55, sway: 1, blink: 1 }, { size: 40, r: 0.028, n: 560, vel: [0.2, 0.24, 0.1], col: [0.8, 3.2, 3], a: 0.95, sway: 1.1, blink: 1 }]
 };
 const GLOOM = [1.5, 0.85]; // the widest the lens opens by day: without and with the dark about
+const SKIRT = [5.6, 6, 4.2]; // how far out the slabs of the warden stand in each of its shapes: nobody walks in between them
 const PLAIN = { tree: 'Tree', plant: 'Plant' }, KINDS = { bloom: 'Crown tree', umbrella: 'Parasol tree', spire: 'Spire tree', frond: 'Frond palm', cap: 'Lantern cap', coil: 'Coil tree', coral: 'Coral tree', column: 'Pillar plant', bubble: 'Bubble tree', shard: 'Shard tree', fern: 'Fern', flower: 'Wildflower', tuft: 'Tuft', pad: 'Pad plant', bulb: 'Glow bulb' };
 
 export async function start(canvas, FL, url) {
@@ -93,7 +95,7 @@ class Game {
   }
   // ---- what the traveller can do right now
   act(dt) {
-    const { input: I, player: P, ship: S, fauna: F, body: b, s, action: A } = this; let prompt = null, hold = null; const E = I.is('KeyE'); if (A.down) { this.prompt = null; this.hold = 0; return; } this.tools(dt);
+    const { input: I, player: P, ship: S, fauna: F, body: b, s, action: A } = this; let prompt = null, hold = null; const E = I.is('KeyE'); if (A.down || this.arrive) { this.prompt = null; this.hold = 0; return; } this.tools(dt);
     if (this.mode === 'ship') {
       if (I.pressed('KeyF')) { if (S.landed) this.leave(); else if (b && !b.gas) S.land(); } if (S.landed && I.pressed('Space', 'KeyW')) S.takeoff(); if (S.landed) prompt = { key: 'F', text: 'Step outside' }; else if (S.alt < 260 && !S.landing && b && !b.gas) prompt = { key: 'F', text: 'Land' };
     } else if (this.mode === 'ride') { prompt = { key: 'F', text: 'Climb down' }; if (I.pressed('KeyF')) { P.dismount(); this.rideA = null; this.mode = 'foot'; this.sound.play('mount'); } }
@@ -137,7 +139,7 @@ class Game {
   mood(g, el) { const R = this.R; R.vig = 0.3 + 0.27 * g; if (g < 0.002) return {}; const c = this.W.sunCol, day = ss(-0.05, 0.12, el), o = { sat: mix(1.3, 1.04, g), sunCol: [c[0] * (1 - 0.72 * g), c[1] * (1 - 0.66 * g), c[2] * (1 - 0.5 * g)] }; if (day > 0) o.expLim = [0.02, Math.exp(mix(Math.log(GLOOM[0]), Math.log(GLOOM[1]), g * day))]; return o; }
   // Danger, once a frame: action.js decides, this spends the light, moves the traveller and tells the player.
   brave(dt, pos, vel, mode, night, b) {
-    const { action: A, player: P, ship: S, s, ui, sound, cam } = this; A.update(dt, { pos, vel, f: mode === 'ship' ? S.fr.f : this.facing(), mode, ship: { pos: S.pos, vel: S.vel, landed: S.landed }, ride: this.rideA, night, awake: this.awake(b), light: s.light, lit: Object.keys(s.lit).length, setting: this.set.danger, fauna: this.fauna, taught: s.taught, home: this.startAt.b === b ? this.startAt : null }); this.gain(A.settle()); if (mode === 'foot') P.vel = mad(P.vel, A.push, dt * (P.grounded ? 12 : 1)); const lamp = (this.lamp = b.lanterns.find(L => dist(L.p, pos) < 40)); P.solids = A.list.filter(e => e.kind === 'warden' && e.dissolve < 0.5).map(e => ({ p: e.pos, r: 3.2, h: 20 })); if (lamp) for (const o of Props.LANTERN.solids) P.solids.push({ p: mad(mad(mad(lamp.p, lamp.f.r, o.p[0]), lamp.d, o.p[1]), lamp.f.f, -o.p[2]), r: o.r, h: o.h });
+    const { action: A, player: P, ship: S, W, s, ui, sound, cam } = this; A.update(dt, { pos, vel, f: mode === 'ship' ? S.fr.f : this.facing(), mode, ship: { pos: S.pos, vel: S.vel, landed: S.landed }, ride: this.rideA, night, awake: this.awake(b), light: s.light, lit: Object.keys(s.lit).length, setting: this.set.danger, fauna: this.fauna, taught: s.taught, home: this.startAt.b === b ? this.startAt : null }); this.gain(A.settle()); if (mode === 'foot') P.vel = mad(P.vel, A.push, dt * (P.grounded ? 12 : 1)); const lamp = (this.lamp = b.lanterns.find(L => dist(L.p, pos) < 40)); P.solids = A.list.filter(e => e.kind === 'warden' && e.dissolve < 0.5).map(e => { const v = sub(pos, e.pos), l = len(mad(v, e.up, -dot(v, e.up))); e.skirt = Math.min(SKIRT[e.stage] || 5, Math.max(e.skirt || 0, l - 0.3) + 3 * dt); return { p: e.pos, r: e.skirt, h: 20 }; }); if (lamp) for (const o of Props.LANTERN.solids) P.solids.push({ p: mad(mad(mad(lamp.p, lamp.f.r, o.p[0]), lamp.d, o.p[1]), lamp.f.f, -o.p[2]), r: o.r, h: o.h });
     // while the dark is here nobody slips in between the petals; who stands inside is eased out
     if (lamp && A.hold && A.hold.L === lamp) { const v = sub(pos, lamp.p), l = len(mad(v, lamp.d, -dot(v, lamp.d))); this.ring = Math.min(3.75, Math.max(this.ring || 0, l - 0.3) + 2.2 * dt); P.solids.push({ p: lamp.p, r: this.ring, h: 20 }); } else this.ring = 0;
     // wild animals run before the dark gathers
@@ -153,23 +155,27 @@ class Game {
       else if (e.type === 'storm' && !e.done) ui.discover({ title: 'Storm wall', sub: 'Outrun it, or find shelter', kind: 'Storm', reward: 0 });
       else if (e.type === 'throw' || (e.type === 'fall' && this.mode === 'ride')) { P.dismount(); this.rideA = null; this.mode = 'foot'; }
       if (e.type === 'fall') { ui.discover({ title: 'Your light went out', sub: e.to.lantern ? 'A lantern calls you back' : 'You wake where you began', kind: 'Fall', reward: 0 }); }
-      else if (e.type === 'wake') { P.place(b, e.d, e.f); P.act('wake'); if (e.ship) S.place(b, e.ship, e.f, true); this.rideA = null; this.mode = 'foot'; this.blend = null; this.eye.rest(); this.R.reset = 2; this.fadeTo = 0; this.save(); }
+      else if (e.type === 'wake') { const far = dist(W.at(b, e.d, 0), pos) > 1500; P.place(b, e.d, e.f); P.act('wake'); this.arrive = { t: 0, far }; if (far) for (const n of this.R.surf.nodes) n.used = 0; /* the old ground may go at once */ if (e.ship) S.place(b, e.ship, e.f, true); this.rideA = null; this.mode = 'foot'; this.blend = null; this.eye.rest(); this.R.reset = 2; this.save(); }
     }
     if (A.down && !A.down.woke) this.fadeTo = A.down.t > 0.75 ? 1 : 0; // first the fall is seen, then the light goes
+    // the light returns once there is ground to stand on: the last lantern may be half a world away
+    const q = this.arrive; if (q) { const S = this.R.surf; q.t += dt; this.R.loading = q.far; if (q.far) S.K = this.R.q.K * 0.5; /* the near ground first, the fine distance later */ if (!q.far || q.t > 0.5 && this.footing(b) >= b.maxL - 1 || q.t > 5) { this.arrive = null; S.K = this.R.q.K; this.R.loading = false; this.fadeTo = 0; P.act('wake'); } }
   }
+  // How fine the ground under the traveller is by now, as a level of the patch tree.
+  footing(b) { const q = dirFace(sub(this.player.pos, b.pos)); let n = b.roots[q.f]; for (;;) { const N = 2 << n.l, x = Math.min(N - 1, Math.floor((q.u + 1) / 2 * N)), y = Math.min(N - 1, Math.floor((q.v + 1) / 2 * N)); if (!n.kids || !n.kids.every(k => k.ready)) return n.ready ? n.l : -1; n = n.kids[(x & 1) + 2 * (y & 1)]; } }
   board() { this.mode = 'ship'; this.s.taught.board = 1; this.sound.play('ui-select'); this.blend = { pos: [...this.cam.pos], f: this.cam.f, k: 0 }; }
   leave() { const { W, ship: S, player: P } = this, b = W.nearest(S.pos), q = S.enterPoint ? S.enterPoint() : mad(S.pos, S.fr.r, -4), d = W.dir(b, Array.isArray(q) ? q : q.p); P.place(b, d, flat(S.fr.f, d)); this.mode = 'foot'; this.blend = { pos: [...this.cam.pos], f: this.cam.f, k: 0 }; if (!this.s.landed[b.key]) { this.s.landed[b.key] = { name: b.name, label: b.label, system: W.sys.name }; this.gain(GAIN.world); this.ui.discover({ title: b.name, sub: b.label + ' world', kind: 'First steps', reward: GAIN.world }); this.sound.play('discover'); } this.save(); }
   // ---- one frame
   frame(real) {
     const dt = this.tempo(real), { R, W, cam, player: P, ship: S, fauna: F, input: I, ui, s } = this, busy = !!ui.open && !this.photo; this.clock += dt; if (!busy) W.t += dt; s.played += real; this.pace(real); if (this.fadeTo !== undefined && !this.warping) R.fade = mix(R.fade, this.fadeTo, damp(this.fadeTo && this.action.down ? 5 : 2.4, dt));
-    const inp = busy || this.photo || this.warping || this.mode === 'title' || this.action.down ? NO_INPUT() : I.read(), A = this.action; if (!busy && !this.photo && !this.warping && this.mode !== 'title') this.act(dt); const live = !(busy && this.mode !== 'title') && !this.photo;
+    const inp = busy || this.photo || this.warping || this.mode === 'title' || this.action.down || this.arrive ? NO_INPUT() : I.read(), A = this.action; if (!busy && !this.photo && !this.warping && this.mode !== 'title') this.act(dt); const live = !(busy && this.mode !== 'title') && !this.photo;
     R.bodies.length = R.lights.length = R.beams.length = 0; const idle = NO_INPUT();
     if (live) { if (this.mode === 'ship') { S.update(dt, inp); P.pos = [...S.pos]; } else { S.update(dt, idle); if (this.mode === 'ride' && this.rideA) { if (A.boost > 0) { inp.run = true; inp.up = Math.max(inp.up, A.boost); } F.ride(this.rideA, inp, dt); } this.steer(inp, real); inp.move[0] *= A.slow ?? 1; inp.move[1] *= A.slow ?? 1; P.update(dt, inp, cam); } }
     const mode = this.mode === 'title' ? 'foot' : this.mode, pos = mode === 'ship' ? S.pos : P.pos, act = W.nearest(pos), up = W.dir(act, pos), alt = len(sub(pos, act.pos)) - act.R; if (act !== this.body) { this.body = act; F.setBody(act); A.setBody(act); this.crys = []; }
     const sun = W.sun(), night = ss(0.05, -0.18, dot(up, sun)); if (live && this.mode !== 'title' && !this.warping) this.brave(dt, pos, mode === 'ship' ? S.vel : P.vel, mode, night, act); if (live) F.update(dt, { pos, vel: mode === 'ship' ? S.vel : P.vel, mode, ship: { pos: S.pos, vel: S.vel, landed: S.landed }, night, pulse: this.pulse, awake: this.awake(act) }); 
     // camera
     if (this.photo) this.flyPhoto(dt); else if (this.mode === 'title') this.drift(dt); else { (mode === 'ship' ? S : P).camera(cam, dt, inp); if (this.set.fov && mode !== 'ship') cam.fov = this.set.fov * Math.PI / 180;
-      if (this.show && (this.show.t -= real) <= 0) this.show = null; const L = this.lamp, Q = this.show && this.show.L; if (mode === 'foot' && P.third) this.eye.update(cam, P, { foe: A.fight || A.danger > 0.3 ? A.focus() : null, show: Q ? { p: mad(Q.p, Q.d, 5), d: 21, top: 12 } : null, rocks: A.rocks, beasts: F.list, lamp: L, k: L ? this.lift[L.id] : 0, fight: A.danger > 0.3 }, real), this.eye.veil.forEach(s => A.part(s)); else this.eye.rest(); this.shake(real);
+      if (this.show && (this.show.t -= real) <= 0) this.show = null; const L = this.lamp, Q = this.show && this.show.L; if (mode === 'foot' && P.third) this.eye.update(cam, P, { foe: !A.down && (A.fight || A.danger > 0.3) ? A.focus() : null, show: Q ? { p: mad(Q.p, Q.d, 5), d: 21, top: 12 } : null, rocks: A.rocks, beasts: F.list, dark: A.list, down: !!A.down, lamp: L, k: L ? this.lift[L.id] : 0, fight: A.danger > 0.3 }, real), this.eye.veil.forEach(s => A.part(s)); else this.eye.rest(); this.shake(real);
       const B = this.blend; if (B) { B.k += dt / 0.9; const k = ss(0, 1, B.k); if (B.k >= 1 || dist(B.pos, cam.pos) > 400) this.blend = null; else { cam.pos = mad(mul(B.pos, 1 - k), cam.pos, k); cam.f = frame(add(mul(B.f.f, 1 - k), mul(cam.f.f, k)), add(mul(B.f.u, 1 - k), mul(cam.f.u, k))); } } }
     if (mode !== 'ship' || S.landed || !S.cockpit) S.draw(dt); if (mode !== 'ship' && !(this.photo && this.photo.hide)) P.draw(dt); this.lanterns(dt, act, night); F.draw(cam); A.draw(cam, live ? dt : 0);
     if (this.pulse) { const q = this.pulse; q.r += dt * (q.v || 70); if (q.r > (q.max || 110)) this.pulse = null; } R.pulse = this.pulse; this.marks = Math.max(0, this.marks - dt); if (this.warping) this.stepWarp(dt); else R.warp = mix(R.warp, mode === 'ship' && S.pulse > 0.02 ? Math.min(0.42, S.pulse * 0.42) : 0, damp(3, dt));
