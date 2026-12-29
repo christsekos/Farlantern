@@ -113,7 +113,7 @@ export class Player {
     this.air = 0; this.coyote = 0; this.want = 0; this.armed = false; this.lock = 0; this.jetT = 0; this.wet = false; this.n = this.up; this.gAlt = 0;
     this.a = { ph: 0, feet: null, air: 0, swim: 0, jet: 0, ride: 0, run: 0, lean: 0, side: 0, yo: 0, vz: 0, dip: 0, dipV: 0, hip: 0, yaw: 0, look: [0, 0], turn: 0, stroke: 0, move: 0, go: 0, hd: 0, chest: 0, wring: 0, lamp: 1 };
     this.x = { kind: '', t: 0, T: 0, w: 8, side: 1, pw: 1, dir: null, tab: null, ph: 0, dx: 0, dz: 0 }; this.v = blank(); this.o = blank(); this.ov = blank(); this.dv = blank(); this.plan = this.v; this.sore = null; this.cloth = null; this.reachT = []; this.gather = 0;
-    this.c = { d: 4.6, dv: 0, lag: [0, 0, 0], yo: 0, k: this.third ? 1 : 0, lift: 0, fov: 1.05, big: 0, hop: [0, 0, 0] }; this.near = []; this.nearT = 0;
+    this.c = { d: 4.6, dv: 0, dip: 0, lag: [0, 0, 0], yo: 0, k: this.third ? 1 : 0, lift: 0, fov: 1.05, big: 0, hop: [0, 0, 0] }; this.near = []; this.nearT = 0;
   }
   place(b, d, f) {
     if (!b) return; const w = this.world; d = finite(d) && len(d) > 1e-6 ? norm(d) : [0, 1, 0]; this.body = b; this.up = d; this.f = level(f, d); this.head = this.f; this.pitch = -0.1; this.vel = [0, 0, 0]; this.speed = 0; this.riding = null; this.hot = 0; this.rest();
@@ -376,7 +376,7 @@ export class Player {
     if (!cam || !this.body) return; dt = frameTime(dt); const w = this.world, b = this.body, c = this.c, a = this.a; if (this.riding) this.sit(); const up = this.up, size = this.riding ? bulk(this.riding) : 0, big = c.big = Math.abs(c.big - size) < 0.01 ? size : mix(c.big, size, damp(2.6, dt)); this.aim();
     c.k = mix(c.k, this.third ? 1 : 0, damp(9, dt)); if (Math.abs(c.k - (this.third ? 1 : 0)) < 0.004) c.k = this.third ? 1 : 0;
     // The pivot trails a little behind the body, as if on a spring.
-    const e = Math.exp(-13 * dt), rel = this.vel; c.lag = c.lag.map((v, i) => v * e + rel[i] * (1 - e) / 13); const cap = len(c.lag); if (cap > 1.1) c.lag = mul(c.lag, 1.1 / cap); c.yo = mix(c.yo, a.yo + a.dip * 0.55, damp(20, dt));
+    const e = Math.exp(-13 * dt), rel = this.vel; c.lag = c.lag.map((v, i) => v * e + rel[i] * (1 - e) / 13); const cap = len(c.lag); if (cap > 1.1) c.lag = mul(c.lag, 1.1 / cap); c.dip = mix(c.dip, a.dip * 0.55, damp(20, dt)); c.yo = a.yo + c.dip; // the bumps are taken out in the same frame they come in
     c.fov = mix(c.fov, 1.05 + 0.07 * a.run + 0.1 * a.jet * sat(this.speed / 10), damp(3.5, dt)); const swim = this.a.swim, rk = a.ride * ss(0, 1, c.k); let V = this.view; // on a mount the eye stands a little to the right and above, and looks across its back
     if (rk > 0.001) { const o = this.riding ? (c.ang = OVER[this.riding.sp?.def?.id] || SIDE) : c.ang || SIDE; V = rotAxis(V, up, o[0] * rk); const r = norm(cross(V, up)), v = rotAxis(V, r, -o[1] * rk); if (dot(v, up) > -0.96) V = v; } const F = frame(V, up);
     // The rider sits on the animal's back, but the camera takes only the slow part of its bouncing.
