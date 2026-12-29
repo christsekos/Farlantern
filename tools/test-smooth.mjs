@@ -1,0 +1,48 @@
+// How smooth do walking, looking and flying feel? Measures camera steps at several frame rates, without a picture: node tools/test-smooth.mjs
+// Every step is divided by the time it took, so uneven frames do not count against the movement itself.
+import { World } from '../game/js/world.js'; import { makeTerrain } from '../game/js/terrain.js'; import * as M from '../game/js/math.js'; import { Player, altitude } from '../game/js/player.js'; import { Ship } from '../game/js/ship.js';
+const only = process.argv[2], R = { bodies: [], lights: [], beams: [], setSystem(s) { for (const b of s.bodies) b.terrain = makeTerrain(b.T); } }, W = new World(R); W.load(1); const B = W.sys.bodies, home = B[1], st = W.findStart(home, B[0], 19), rough = B.filter(b => !b.gas);
+let bad = 0, count = 0; const ok = (c, name, info = '') => { count++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL ') + name + '  ' + info); };
+const I = o => ({ move: [0, 0], look: [0, 0], up: 0, down: 0, roll: 0, ...o }), RATES = ['25', '60', '144', 'uneven'], f = (a, n = 2) => a.map(x => x.toFixed(n)).join(' / '), spread = a => Math.max(...a) - Math.min(...a);
+// Frame lengths that add up to s seconds exactly; uneven ones run from 5 to 45 ms. Every rate has a frame on each full second, and keys change there, so that only the movement itself is compared.
+const frames = (rate, s) => { if (rate !== 'uneven') { const n = Math.round(s * +rate); return Array(n).fill(s / n); } const r = M.rng(7), a = []; let t = 0; while (t < s) { const d = Math.min(Math.floor(t + 1 + 1e-6) - t, r.range(0.005, 0.045)); a.push(d); t += d; } return a; };
+// Plays `keys(t)` and returns camera figures: jolt = typical change of speed (m/s), up = the same for height only, pop = most the camera moved beside the traveller in one frame (m), turn = change of turning speed (deg/s).
+const play = (P, rate, s, keys, each) => {
+  const cam = {}; let t = 0, last = null, v0 = null, w0 = null, n = 0; const o = { jolt: 0, up: 0, pop: 0, turn: 0, worst: 0, hidden: 0 }, start = P.pos; let m = 0;
+  for (const dt of frames(rate, s)) {
+    const i = keys(t, dt); P.update(dt, i); P.camera(cam, dt, i); R.bodies.length = R.lights.length = R.beams.length = 0; t = Math.round((t + dt) * 1e6) / 1e6;
+    const now = { c: cam.pos, p: P.pos, f: cam.f.f }; if (last) { const v = M.mul(M.sub(now.c, last.c), 1 / dt), rel = M.dist(M.sub(now.c, now.p), M.sub(last.c, last.p)), w = Math.asin(Math.min(1, M.len(M.cross(last.f, now.f)))) / dt * 57.3; o.pop = Math.max(o.pop, rel); if (v0) { const j = M.sub(v, v0), up = W.dir(P.body, P.pos); o.jolt += M.len(j) ** 2; o.up += M.dot(j, up) ** 2; o.worst = Math.max(o.worst, M.len(j)); o.turn += (w - w0) ** 2; n++; } v0 = v; w0 = w; } last = now; m++; if (P.head) { const e = M.mad(P.pos, P.up, 1.5); for (let k = 1; k < 8; k++) { const q = M.mix3(e, now.c, k / 8), d = W.dir(P.body, q); if (altitude(P.body, q) < W.surface(P.body, d) - 0.1 || (P.near || []).some(s => s.h > 20 && M.len(M.mad(M.sub(q, s.p), P.up, -M.dot(M.sub(q, s.p), P.up))) < s.r)) { o.hidden += 100; break; } } } if (each) each(P, cam, t, dt);
+  }
+  o.jolt = Math.sqrt(o.jolt / n); o.up = Math.sqrt(o.up / n); o.turn = Math.sqrt(o.turn / n); o.hidden /= m; o.cam = cam; o.way = M.dist(P.pos, start); o.end = P.pos; return o;
+};
+const all = fn => RATES.map(fn), man = (b = home, d = st.d, face = st.f) => { const P = new Player(W, R); P.place(b, d, face); return P; }, ends = a => Math.max(...a.map(x => M.dist(x.end, a[1].end))), row = (name, a, info = '') => console.log('       ' + name.padEnd(30) + 'jolt ' + f(a.map(x => x.jolt)) + '   up ' + f(a.map(x => x.up)) + '   pop ' + f(a.map(x => x.pop)) + '   turn ' + f(a.map(x => x.turn), 1) + '   ends ' + ends(a).toFixed(2) + ' m   hidden ' + f(a.map(x => x.hidden), 0) + ' % ' + info);
+console.log('Figures at 25 / 60 / 144 frames a second and at uneven frames');
+{
+  const run = all(r => { const P = man(); play(P, r, 1, () => I({ move: [0, 1], run: true })); return play(P, r, 5, () => I({ move: [0, 1], run: true })); }); row('run', run); ok(ends(run) < 0.3, 'a run ends at the same place', ends(run).toFixed(3) + ' m');
+  const hills = all(r => { const q = M.rng(5); let s = null; for (const b of rough) for (let k = 0; k < 4; k++) { let d; for (let j = 0; j < 4000; j++) { d = q.dir(); const c = M.dot(W.normal(b, d), d); if (W.height(b, d) > 20 && c > 0.78 && c < 0.93) break; } const P = man(b, d, q.dir()), o = play(P, r, 4, () => I({ move: [0, 1], run: true })); if (!s) s = { ...o, n: 1 }; else { for (const k of ['jolt', 'up', 'turn', 'hidden']) s[k] += o[k]; s.pop = Math.max(s.pop, o.pop); s.n++; } } for (const k of ['jolt', 'up', 'turn', 'hidden']) s[k] /= s.n; s.end = [0, 0, 0]; return s; }); row('run over rough hills', hills); ok(hills[1].up < 1.0, 'the camera glides over rough ground', f(hills.map(x => x.up)) + ' m/s');
+  const go = all(r => { const P = man(); return play(P, r, 6, t => I({ move: [Math.floor(t + 1e-4) % 3 - 1, Math.floor(t + 1e-4) % 4 < 3 ? 1 : 0], run: Math.floor(t + 1e-4) % 3 > 0 })); }); row('start, stop, turn, sprint', go); ok(ends(go) < 0.3, 'starts and stops end at the same place', ends(go).toFixed(3) + ' m');
+  const hop = all(r => { const P = man(); let was = 0; return play(P, r, 8, t => { const j = Math.floor(t / 1.6); const hit = j !== was; was = j; return I({ move: [0, 1], jump: hit, up: t % 1.6 > 0.3 && t % 1.6 < 0.9 && j % 2 ? 1 : 0 }); }); }); row('jump, jet and land', hop);
+}
+{
+  // Rows of trunks beside the path: the camera swings past them.
+  const trunks = all(r => { const P = man(), rt = M.norm(M.cross(P.f, P.up)); P.solids = []; const list = []; for (let k = 0; k < 14; k++) list.push({ p: M.mad(M.mad(P.pos, P.f, 3 + k * 2.6), rt, k % 2 ? 1.1 : -0.9), r: 0.3, h: 60 }); P.trunks = () => { P.near = list; }; return play(P, r, 6, (t, dt) => I({ move: [0, 1], look: [0.9 * Math.sin(t * 1.7) * dt, 0] })); }); row('walk among trees', trunks); ok(trunks.every(x => x.pop < 0.6), 'no pops among trees', f(trunks.map(x => x.pop)) + ' m');
+}
+{
+  const look = all(r => { const P = man(); let first = 0; const h0 = P.head; const o = play(P, r, 1, (t, dt) => I({ look: [1.2 * dt, 0] }), (p, c, t) => { if (!first && M.dot(c.f.f, M.norm(M.cross(h0, p.up))) > 1e-4) first = t; }); return { ...o, a: Math.acos(M.clamp(M.dot(h0, P.head), -1, 1)) * 57.3, first }; }); ok(spread(look.map(x => x.a)) < 0.05, 'the mouse turns the view the same amount', f(look.map(x => x.a), 3) + ' deg'); ok(look.every((x, i) => x.first <= 0.0401), 'and in the very same frame', f(look.map(x => x.first * 1000), 0) + ' ms');
+  const key = all(r => { const P = man(); let first = 0; play(P, r, 1, () => I({ move: [0, 1] }), (p, c, t) => { if (!first && p.speed > 2.25) first = t; }); return first * 1000; }); console.log('       half walking speed after      ' + f(key, 0) + ' ms');
+}
+{
+  const ship = () => { const S = new Ship(W, R); S.place(home, st.d, st.f, false, 400); return S; }, fly = all(r => play(ship(), r, 8, (t, dt) => I({ move: [t > 4.999 ? 0.6 : 0, t < 3.999 ? 1 : 0], look: [t > 1.999 && t < 3.999 ? 0.8 * dt : 0, 0], boost: t > 4.999 && t < 6.999 }))); row('fly, turn, boost', fly); ok(ends(fly) < 0.015 * fly[1].way, 'a flight ends at the same place', ends(fly).toFixed(2) + ' m after ' + fly[1].way.toFixed(0) + ' m');
+  const nose = all(r => { const S = ship(); let half = 0, seen = 0; const f0 = S.nav.f, a = v => Math.acos(M.clamp(M.dot(f0, v), -1, 1)); let given = false; play(S, r, 2.5, () => { const i = I({ look: [given ? 0 : 0.3, 0] }); given = true; return i; }, (s, c, t) => { if (!half && a(s.nav.f) > 0.15) half = t; if (!seen && a(c.f.f) > 0.15) seen = t; }); return [half * 1000, seen * 1000]; }); console.log('       half a mouse turn: ship after  ' + f(nose.map(x => x[0]), 0) + ' ms, view after ' + f(nose.map(x => x[1]), 0) + ' ms');
+  const down = all(r => { const S = ship(); play(S, r, 1, () => I({ move: [0, 0.3] })); S.land(); return play(S, r, 25, t => I({ move: [0, t > 22 ? 1 : 0] })); }); row('land and take off', down);
+}
+// Hand to view: real mouse events through input.js. The browser hands over one event per frame, so slow frames bring big steps.
+{
+  const L = {}, on = (t, fn) => { (L[t] ||= []).push(fn); }, canvas = { addEventListener: on }; globalThis.addEventListener = on; globalThis.document = { addEventListener: on, pointerLockElement: canvas }; const { Input } = await import('../game/js/input.js'), fire = (t, e) => (L[t] || []).forEach(fn => fn(e));
+  const flick = [25, 60, 144].map(hz => { for (const k in L) L[k].length = 0; const i = new Input(canvas); i.enabled = true; i.read(1 / hz); let a = 0, T = 5000; const n = Math.round(hz * 0.2); for (let k = 0; k < n; k++) { T += 1000 / hz; const e = { movementX: 1200 / n, movementY: 0, timeStamp: T }; fire('mousemove', e); a += i.read(1 / hz).look[0]; } return a * 57.3; }); ok(spread(flick) < 0.5, 'a fast flick turns the same at 25 / 60 / 144', f(flick, 1) + ' deg');
+}
+{
+  const { Input } = await import('../game/js/input.js'), L = {}, on = (t, fn) => { (L[t] ||= []).push(fn); }, canvas = { addEventListener: on }; globalThis.addEventListener = on; globalThis.document = { addEventListener: on, pointerLockElement: canvas }; const i = new Input(canvas); i.enabled = true; i.read(1 / 60);
+  L.pointerlockchange[0](); L.mousemove[0]({ movementX: 700, movementY: -300 }); const a = i.read(1 / 60).look; ok(a[0] === 0 && a[1] === 0, 'the jump when the mouse is caught does not turn the view', f(a.map(x => x * 57.3), 1) + ' deg'); L.mousemove[0]({ movementX: 10, movementY: 0 }); ok(i.read(1 / 60).look[0] > 0.02, 'and the next movement does');
+}
+console.log(bad ? `${bad} of ${count} failed` : `All ${count} passed`); process.exit(bad ? 1 : 0);
