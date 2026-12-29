@@ -89,7 +89,7 @@ function makeGiant(seed, r, F, ringed, o = {}) {
   const R = F * 2 / Math.PI, pal = (o.pal != null ? GAS[o.pal] : r.pick(GAS)).map(hex);
   return {
     kind: 'giant', label: 'Gas giant', seed, F, R, name: makeName(r), sea: 0, gas: true, pal: { bands: pal }, T: { R, F, seed, gas: true }, grass: 0, wind: 0, flora: [], animals: [], fauna: 0, cloud: null, biome: { label: 'Gas giant' },
-    atm: { H: R * 0.034, HR: R * 0.0052, HM: R * 0.0024, bR: [0.8, 1.5, 2.7].map(v => v * 0.026 / (R * 0.0052)), bM: 0.05 / (R * 0.0024), g: 0.7, bA: [0, 0, 0], fog: 0, fogH: 100, dens: 1, tint: [1, 0.86, 0.68], aur: 0, glow: [0, 0, 0], gH: 100 },
+    atm: { H: R * 0.034, HR: R * 0.0036, HM: R * 0.0022, bR: [0.6, 1.4, 3].map(v => v * 0.02 / (R * 0.0036)), bM: 0.05 / (R * 0.0022), g: 0.7, bA: [0, 0, 0], fog: 0, fogH: 100, dens: 1, tint: [1, 0.86, 0.68], aur: 0, glow: [0, 0, 0], gH: 100 },
     ring: ringed ? { inner: R * r.range(1.32, 1.45), outer: R * r.range(2.1, 2.45), n: [0, 1, 0], col: pal, seed: r() * 50 } : null
   };
 }
