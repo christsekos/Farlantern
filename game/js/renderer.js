@@ -4,7 +4,7 @@ import { Surface } from './planet.js';
 import { floraMeshes, islandMesh } from './meshes.js';
 import { CREATURE_VS, CREATURE_FS } from './creatures/skin.js';
 import { Zoo } from './creatures/zoo.js';
-import { hex, rng, hash, norm, dot, cross, sub, mul, mad, len, anyPerp, clamp, ss, TAU, m4model, frame } from './math.js';
+import { hex, rng, hash, norm, dot, cross, sub, mul, mad, len, anyPerp, clamp, mix, ss, TAU, m4model, frame } from './math.js';
 
 export const QUALITY = {
   low: { scale: 0.9, floor: 0.74, fauna: 0.4, K: 1.7, shadow: 1024, clouds: [18, 3, 0.34], atmos: 8, ssr: 0, vol: 0, ao: 0, grass: 3200, grassFar: 76, treeR: 1100, lod: 0.6, layers: 800 },
@@ -72,6 +72,11 @@ export class Renderer {
     const p = b.pal; if (b.gas) return { uCol: [...p.bands[0], ...p.bands[1], ...p.bands[2], ...p.bands[3], ...Array(30).fill(0)], uMatA: [0, 0, 0, 0], uMatB: [0, 0, 0, 0] };
     const k = b.kind, dry = b.dry && k !== 'barren'; return { uCol: [...p.g.flat(), ...p.rock.flat(), ...p.sand, ...p.soil, ...p.snow, ...p.leaf[0], ...p.leaf[1], ...p.sea.flat(), ...(b.glow || [0, 0, 0]), ...p.leaf[2]].slice(0, 42), uMatA: [{ glacial: 0.75, barren: -1, dune: -1, ember: -0.3 }[k] ?? 0.2, 0, b.sea === 1 ? 4.5 : b.sea ? 2 : -1e5, { dune: 0.85, ember: 0.1, barren: 0.25 }[k] ?? 0.45], uMatB: [{ dune: 0.35, ember: 0, barren: 0.0, glacial: 0.25 }[k] ?? 1, dry ? 0.8 : 0, k === 'ember' ? 0.9 : 0, 0] };
   }
+  // Mean colour of the ground of a world, for the light it throws back into the shade; the fourth number says how much stands around on it.
+  bounce(b) {
+    if (b.bounceC) return b.bounceC; const p = b.pal; if (b.gas) return b.bounceC = [0.21, 0.2, 0.17, 0]; const avg = (...c) => [0, 1, 2].map(i => c.reduce((s, x) => s + x[i], 0) / c.length), c = { dune: () => p.sand, glacial: () => p.snow, barren: () => avg(p.rock[0], p.rock[1], p.soil), ember: () => avg(p.rock[0], p.rock[1], p.soil) }[b.kind]?.() || avg(p.g[0], p.g[1], p.g[2], p.g[2], p.soil);
+    const l = Math.max(c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722, 1e-3), t = clamp(l, 0.15, 0.5) / l; return b.bounceC = [...c.map(v => mix(l, v, 0.6) * t), { dune: 0.4, barren: 0.3, glacial: 0.3, ember: 0.4 }[b.kind] ?? 0.62];
+  }
   /* cam: {pos, f:{r,u,f}, fov}; act: nearest body */
   render(S, dt) {
     const { g, P, surf, q } = this, gl = g.gl, { cam, act, sun, sunRot, sunCol } = S, bs = this.sys.bodies; this.resize(); this.frame++; this.time += dt; const { w, h } = this, C = g.common;
@@ -114,7 +119,7 @@ export class Renderer {
     // ---- lighting
     g.mark('light');
     const G0 = bs.find(b => b.ring), rg = G0 && G0.ring, lt = this.lights.slice(0, 8), uL = new Float32Array(64); lt.forEach((l, i) => uL.set([...sub(l.p, cam.pos), l.r, ...l.c, 0], i * 8)); const pu = this.pulse, uPulse = pu ? [...sub(pu.p, cam.pos), pu.r] : [0, 0, 0, 0], LC = { uL, uNL: lt.length, uPulse, uPulseC: pu ? pu.c : [0, 0, 0] };
-    g.bind(this.litF, w, h); g.use(P.light, { ...LC, uG0: this.g0, uG1: this.g1, uG2: this.g2, uAO: this.ao, uShine: S.shine, uShSel: moon ? 1 : 0, uNight: S.night, uRingN: rg ? [...rg.n, 0] : [0, 1, 0, 0], uRingR: rg ? [rg.inner, rg.outer, 0, 1] : [0, 1, 0, 0], uRingP: [rg ? G0.id : -9, rg ? rg.seed : 0, 0], uCaus: [0, 0, 0, act.sea === 1 ? 1 : 0] }); g.fs();
+    g.bind(this.litF, w, h); g.use(P.light, { ...LC, uG0: this.g0, uG1: this.g1, uG2: this.g2, uAO: this.ao, uShine: S.shine, uShSel: moon ? 1 : 0, uNight: S.night, uBnc: this.bounce(act), uRingN: rg ? [...rg.n, 0] : [0, 1, 0, 0], uRingR: rg ? [rg.inner, rg.outer, 0, 1] : [0, 1, 0, 0], uRingP: [rg ? G0.id : -9, rg ? rg.seed : 0, 0], uCaus: [0, 0, 0, act.sea === 1 ? 1 : 0] }); g.fs();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); g.use(P.star, { uPx: h / 1000 }); gl.bindVertexArray(this.stVao); gl.drawArrays(gl.POINTS, 0, this.stN); gl.blendFunc(gl.ONE, gl.SRC_ALPHA);
     for (const b of [...bs].sort((a, b) => len(sub(b.pos, cam.pos)) - len(sub(a.pos, cam.pos)))) { const c = sub(b.pos, cam.pos), d = len(c), isA = b === act; if (b.ring) this.ring(b, c, isA && alt < b.atm.H ? 0 : isA ? 1 : 1); if (!isA && b.atm && b.R / d / tan * h > 1.2 && dot(c, F.f) > -b.R * 1.2) { if (this.scissor(c, b.R + b.atm.H, F, tan, asp, w, h)) { g.use(P.far, { uI: b.id, uCloudRot: this.cloudRot(b), uCC: this.cubes[b.id] || this.noCube, uSeaF: [b.sea, 0, 0, 0], uSeaC0: b.pal.sea ? b.pal.sea[0] : [0, 0, 0], uSeaC1: b.pal.sea ? b.pal.sea[1] : [0, 0, 0] }); g.fs(); gl.disable(gl.SCISSOR_TEST); } } if (b.ring && !isA) this.ring(b, c, 2); }
     gl.disable(gl.BLEND);
