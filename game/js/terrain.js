@@ -232,8 +232,8 @@ export function makeTerrain(T) {
     return { pos, nrm, msk, c: [cx, cy, cz], r: Math.sqrt(rad), lo, hi };
   }
 
-  // Trees of one grove share an age: old stands are tall, forest edges and clearings are young, and one in forty is a veteran.
-  const size = (a, b, grove, fo) => Math.pow(a, 3.2 - 2.2 * sat(0.5 + 1.1 * grove + 0.5 * (fo - 0.5))) * (0.55 + 0.45 * fo) * (fract(b * 41) < 0.025 ? 1.5 : 1);
+  // Trees of one grove share an age: old stands are tall, forest edges and clearings are young, and one in thirty is a veteran.
+  const size = (a, b, grove, fo) => Math.pow(a, 3.2 - 2.2 * sat(0.5 + 1.1 * grove + 0.5 * (fo - 0.5))) * (0.55 + 0.45 * fo) * (fract(b * 41) < 0.03 ? 1.75 : 1);
   const fract = x => x - Math.floor(x);
 
   // Plants, trees, rocks and crystals for one square tile. rules: list of {slot,dens,...}.
