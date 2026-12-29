@@ -86,14 +86,15 @@ Frame order: shadows (4 cascades), g-buffer, occlusion, clouds, lighting, stars 
 - Test browsers share slots across the whole machine: two for the game, three for the creature studio.
 - Bloom adds seven levels, so it has to be normalised, or the whole picture turns milky.
 
-### GPU time per frame (1600x900, high, one browser, mid-range laptop GPU)
+### GPU time per frame (one browser, nothing else running, 2026-12-29)
 
-| View | Before the speed work | Now |
+| View | Setting | Total |
 |---|---|---|
-| start | 47 ms | 16.0 ms |
-| air | not measured | 11.2 ms |
+| start | 1600x900, high, mid-range laptop GPU | 10.1 ms |
+| noon | 1600x900, high, mid-range laptop GPU | 9.5 ms |
+| start | 992x558, low, `--gpu=low` (built-in graphics) | 15.0 ms |
 
-Part of the drop may be clock speed: the lighting pass also got faster (1.8 to 0.3 ms) although nothing in it was optimised, and the clock was not recorded the first time.
+Shadows are the largest part (3 to 5 ms). With a second browser running the same views take about twice as long, so measure alone. The first version of the start view took 47 ms.
 
 ## Log
 
@@ -121,40 +122,31 @@ Part of the drop may be clock speed: the lighting pass also got faster (1.8 to 0
 22. Geet and Windharrow built, reviewed and refined. Dusk stalker, Shard bearer and Tuft hopper redesigned; Tripod wader, Glass crawler and Rondelback finished. All 18 species are registered, and Geet has the companion role.
 23. `art/land`: vertical steps in the ground removed, new trees for the luminous and tidal worlds, fractured ice, cleaner limb joints. `art/sky`: domed clouds, aurora curtains, ice halo, better water, torn belts on the giant, rainbow, meteors, ash clouds.
 24. Paused again by the owner on 2026-12-28 with the fight check, landscapes and sky polish cut off partway. Everything was uploaded on 2026-12-29, still paused.
+25. Resumed on 2026-12-29 with the owner's limit: stop at 55% of that 5-hour window and do not continue in the next one unless they say so.
+26. Fights, joining and animal movement finished. New riding camera for all rideable species, friends saved across reloads, cockpit drawn, photo mode working, sounds connected, Geet guides and guards.
+27. Merged `art/sky` and `art/land`. Conflicts in `shaders.js` and `universe.js` were combined by hand: the sky's night fill and giant, the land's plants and leaf light. Lumen skies got greener glows to match.
+28. Faults found by the merge and fixed: the fine-surface patch no longer fitted the prop shader; old sky stayed in front of near things; bare ground near the player on worlds with much grass, because the patch pool was full. `planet.js` now eases detail off (`ease`, 1 to 0.55) until everything near is loaded.
+29. Three checks failed on the new terrain. One was a real fault: a sliding explorer stayed glued to the ground and dropped 1.75 m in one frame at a cliff edge; now they fall. Two were the checks: deep water lies further from the coasts (searched to 1 km now), and the alarm check compared a fixed time gap instead of "near animals first".
 
 ## Where it stands (2026-12-29)
 
-**The project is paused by the owner. Do not resume until they say so.** The game starts and can be played from the start to the first lanterns, but it is not finished or published.
+**First complete version.** Landscapes, skies, 18 species, fights, riding, saving, sound and menus are all in `build/farlantern`. `art/land` and `art/sky` are fully merged and kept only as history.
 
-| Branch | Holds | State |
-|---|---|---|
-| `build/farlantern` | The game, all 18 species | Runs. The last fight edits (`action.js`, `game.js`, `quell.js`) were cut off partway through a check and have not been seen in a real fight |
-| `art/land` | New trees, plants, ground and landforms | Still being painted; art review and final polish not started. Not merged |
-| `art/sky` | New clouds, air, sea, nights, giant and rings | Final polish cut off near the end. Not merged |
+**Checked after the merge:** models 2857, sound 1230, menus 281, movement 68, fights 117, animals 96 (122 with the real species) and saving all pass. The real game starts in about 13 s with no error. Scripted play with real buttons: scan, relight, befriend, ride, take off, reach space, star chart, jump to a new system, and a warden fight to its second stage. Every home world was rendered by day, most also by night.
 
-**Checked on the uploaded game (2026-12-29):** fighting rules (117), movement (68) and animals with the real species (122) all pass, and the real game starts with no error in about 28 s. Save, sound, menu and model tests were not rerun this time; the three edited files are outside what they cover. The art branches were only checked for syntax errors.
-
-**What the last fight edits do**
-- After losing a fight, the light returns only once the ground under the traveller has loaded.
-- Smoke, cloth and warden slabs open up where they would hide the explorer.
-- The camera steps aside when a large animal blocks the view.
-- Smoke is lighter and shows more shape, and nobody can walk in between the warden's slabs.
-
-**Not checked:** these edits in a real fight, the newest species on a real world, either art branch joined with the game, most other worlds, Xyphorath packs in fights, speed on integrated graphics, and nobody has played it by hand.
+**Not checked:** playing by hand, first-person fights, wisps against the ship, Xyphorath packs in fights, the worlds of other systems on the ground, medium quality.
 
 **Known faults**
-- The riding camera is too far back, and labels overlap near the ship.
-- Befriended animals are lost on reload (the save format is ready, `game.js` does not use it yet), photo mode closes at once, and the cockpit is not drawn.
-- Geet cannot find real lanterns or the Quell until `game.js` passes `lead` and `menace` to the animals.
-- The Tripod wader still jumps up to 66 cm in one frame when it changes speed. The Veil strider was not measured.
-- Members of a herd or pack look alike, and dark skin in shade turns blue on green worlds.
-- Pæonixum does not hum near water yet.
+- The Shard bearer's rider is hidden between the shells, and the Kilnwalker's rider is small.
+- Planet labels overlap when several worlds lie in the same direction.
+- The camera passes through tree crowns when riding a tall animal.
+- The warden can hide the explorer for up to half a second when it changes stage, and still looks like slabs up close.
+- Nights on the volcanic world are very dark in the foreground, as is the ground around an unlit lantern.
+- Members of a herd look alike; dark skin in shade turns blue on green worlds.
+- Xyphorath's front legs can jump 92 cm in one frame at full run. The Veil strider cannot be ridden yet.
 
 ## Next steps, in order
 
-1. Finish the fight check, with real fights and pictures.
-2. Work through `docs/JOINING.md`, including the creature notes at its end.
-3. Finish `art/land` (paint, review, polish) and `art/sky` (last polish), merge both into `build/farlantern`, and render every world again. Both change `shaders.js` and `universe.js`, so expect conflicts.
-4. Playtest by hand, fix bugs, and measure speed with nothing else running, including on integrated graphics.
-5. Publish a private playable page and prepare the overview with screenshots.
-6. Later: a bigger goal or ending for the whole game, and a trial of a Blender-made warden.
+1. Private playable page, then the owner plays it and says what to change.
+2. The known faults above and the rest of `docs/JOINING.md`.
+3. Later: a bigger goal or ending for the whole game, and a trial of a Blender-made warden.

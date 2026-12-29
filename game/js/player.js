@@ -185,7 +185,7 @@ export class Player {
     const run = len(mad(vel, up, -dot(vel, up))) * h;
     if (b.sea === 2 && alt <= fl + 0.05 && w.height(b, d) < -0.05) { this.scorch(b, d, w); return; } // lava throws you back up, towards land
     if (this.grounded) {
-      if (fl < was - run * 1.75 - 0.03 && !this.sliding) { this.grounded = false; this.mode = 'air'; } // stepped off an edge
+      if (fl < was - (this.sliding ? run * 3.5 + 0.12 : run * 1.75 + 0.03)) { this.grounded = false; this.mode = 'air'; } // stepped off an edge
       else if (water && fl < -M.wade) { this.grounded = false; this.mode = 'swim'; p = w.at(b, d, Math.max(fl, Math.min(alt, fl + 0.02))); this.splash(vel, up); }
       else { p = w.at(b, d, fl); alt = fl; this.n = this.normal(b, d); }
     } else if (this.mode === 'swim') { if (alt < fl) { p = w.at(b, d, fl); alt = fl; } if (-fl < 1.12 && alt <= fl + 0.25) { this.grounded = true; this.mode = 'walk'; this.n = this.normal(b, d); p = w.at(b, d, fl); } }

@@ -34,37 +34,12 @@ Collected from the part checks. The game-side list was worked through on 2026-12
 - A fall fades to dark through `Game.dusk` (canvas opacity); `R.fade` stays the white fade for the start and jumps. A mount in front is offered through `Game.mountBy`.
 - The UI row could record the additions marked (+) in the api field.
 
-## creatures (from the builders of the last eight species, 2026-12-28)
+## Creatures
 
-Reported by the agents that built them. Items marked "unconfirmed" are their guess at a cause.
-
-**Movement (`rig.js`)**
-- `Gait.step`: the foot pitch factor jumps from 1 to 0.35 halfway through each swing, so ankles snap. Geet and Windharrow work around it.
-- `Gait.step`: setting off mid-swing, or a change in ground contact while slowing, moves a foot part of the way in one frame.
-- `Gait.settle`: when a planted foot gets out of reach the whole body drops in one frame (about 0.27 m measured on Windharrow; Pæonixum showed the same kind of fault in a made-up test).
-- `Gait`: in a hard stop a planted foot can stay behind beyond the leg's reach. Lifting an over-stretched foot would fix it.
-- `Pose.reach`: one pole vector sets both the current and the rest bend, so a pole that turns with the limb twists the skin.
-- `Chain`: segment lengths ignore the bones' own scale, so a much shortened tail buckles at the tip.
-- The change from walk to gallop could have its own rate per species; long legs need it slower.
-- `animal.js`: `c.turn` reaches `pose()` unsmoothed. Ease it once there instead of in each species.
-- `wader.js` moves its own foot targets for feeding and resting (`l.w`, `l.now`, `l.sw`, `l.off`). Check both if `Gait` changes how it stores feet.
-
-**Skin and light (`skin.js`, `studio.js`)**
-- Pass the region id as a flat value: interpolated and rounded, it leaves jagged slivers of a third colour on far models.
-- Pupils shrink for friendly calls as well as fear, which looks startled. Let a species choose.
-- `studio.js`: bloom takes 24 fixed samples, so small highlights turn into scattered white dots.
-- `studio.js`: double-sided sheets turn blue on the back (unconfirmed: shadow uses the normal before it is flipped).
-- `studio.js`: `hopper` is treated as a flyer, so its pictures have no ground or shadow. Check whether the game does the same.
+The leg movement in `rig.js` was rewritten on 2026-12-29, so the older notes about `Gait` are gone. What remains:
+- xyphorath.js: the front legs jump up to 92 cm in one frame at full run.
 - Pale legs and dark skin turn blue in shade; it seems to come from the shared sky light (unconfirmed).
-
-**Animals and rides**
-- Pass `blink` and fur length to `pose()`, so modelled eyelids can blink and a frightened animal can puff up.
 - A second mesh per world for small herds would let a pair look different.
-- Shard bearer's seat moved to `[0, 2.5, -0.66]` on `chest`. Check the rider's pose and camera there, and on Windharrow.
 - Windharrow runs at 14 m/s and the pack chases at up to 12.5 m/s, so its rider always gets away. Decide whether that is the reward.
 - `stalker.js` exports helpers that `wader.js` and `crystalback.js` use. Move them to a shared file before replacing it.
-
-**Tools**
-- `tools/creature.mjs`: report the largest one-frame joint jump per mood, and add a ridden pose.
-- `tools/browser.mjs`: a profile can be in use without its lock file, and the start then fails after 60 s. Do not release a lock twice, and retry once.
-- `tools/test-fauna.mjs`: "an alarm is a wave, not a switch" fails now and then (seen in 1 of 8 runs).
+- `studio.js`: bloom takes 24 fixed samples, so small highlights turn into scattered white dots.
