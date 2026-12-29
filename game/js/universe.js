@@ -72,6 +72,7 @@ function leafKinds(w, r) {
   const K = Array.from({ length: 16 }, () => [6, 0, 0, 0]), L = { bloom: [0, 1, 3], umbrella: [7, 0, 1], spire: [4], frond: [6], vessel: [7, 1], bubble: [7] };
   for (const e of w.extra) if (e.kind === 'shrub') K[e.slot] = [r.pick([0, 1]), 0.35, 0, 0];
   if (w.kind === 'archipelago' || w.kind === 'dune') K[6][0] = K[7][0] = 8; // bedded rock
+  const top = { verdant: mul(w.pal.g ? w.pal.g[0] : [0, 0, 0], 0.9), lumen: w.pal.g && mul(w.pal.g[1], 0.7), glacial: w.pal.snow }[w.kind], by = v => Math.round(Math.min(1, Math.max(0, v)) * 255); if (top) K[6][3] = K[7][3] = by(top[0]) * 65536 + by(top[1]) * 256 + by(top[2]); // what lies on top of a stone, packed into one number
   for (const f of w.flora) K[f.slot] = [r.pick(L[f.kind] || [6]), f.kind === 'bloom' || f.kind === 'umbrella' ? r.range(0.4, 0.9) : 0, f.type === 'tree' ? (f.kind === 'spire' ? 0.35 : 1) : 0, 0];
   if (w.kind === 'lumen') for (const f of [...w.flora, ...w.extra]) K[f.slot][1] = -1; // no autumn here: below zero means leaves that shine a little of their own
   return K;
