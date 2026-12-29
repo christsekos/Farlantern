@@ -27,10 +27,11 @@ export class World {
       const n = this.normal(b, d, 14); if (dot(n, d) < 0.97) continue; const f = flat(r.dir(), d); b.lanterns.push({ id: b.key + '/' + i, d, h, p: this.at(b, d, h), f: { f, u: d, r: norm(cross(f, d)) }, lit: false }); break;
     }
   }
-  // Light bouncing off the nearest big neighbour: gives nights their colour.
+  // Light bouncing off the nearest big neighbour: gives nights their colour. Far from the giant it would fade to nothing and leave nights flat,
+  // without a single shadow, so after sunset its strength is brought closer to that of the home world, as an eye used to the dark would see it.
   shine(p, act) {
     let best = null, k = 0; const s = this.sun(); for (const b of this.sys.bodies) { if (b === act) continue; const v = sub(b.pos, p), d = len(v), a = (b.R / d) ** 2, ph = 0.5 - 0.5 * dot(mul(v, 1 / d), s) * 1; const q = a * ph; if (q > k) { k = q; best = [norm(v), b]; } }
-    if (!best) return { shine: [0, 1, 0, 0], shineC: [0, 0, 0] }; const c = best[1].gas ? best[1].pal.bands[0] : best[1].pal.g[0], e = clamp(k * 1.5, 0, 0.16) * 15; return { shine: [...best[0], 1], shineC: c.map((v, i) => v * e * this.star.col[i]) };
+    if (!best) return { shine: [0, 1, 0, 0], shineC: [0, 0, 0] }; const c = best[1].gas ? best[1].pal.bands[0] : best[1].pal.g[0], n = ss(0.05, -0.18, dot(norm(sub(p, act.pos)), s)), x = clamp(k * 1.5, 0, 0.16) / 0.16, e = mix(x, Math.pow(x, 0.5), n) * 2.4; return { shine: [...best[0], 1], shineC: c.map((v, i) => v * e * this.star.col[i]) };
   }
   // Put a lantern within a short walk of a landing spot, so the first goal is always in sight.
   nearLantern(b, d, f, dist = 620) {

@@ -4,13 +4,13 @@ import { Surface } from './planet.js';
 import { floraMeshes, islandMesh } from './meshes.js';
 import { CREATURE_VS, CREATURE_FS } from './creatures/skin.js';
 import { Zoo } from './creatures/zoo.js';
-import { hex, rng, hash, norm, dot, cross, sub, mul, mad, len, anyPerp, clamp, ss, TAU, m4model, frame } from './math.js';
+import { hex, rng, hash, norm, dot, cross, sub, mul, mad, len, anyPerp, clamp, mix, ss, TAU, m4model, frame } from './math.js';
 
 export const QUALITY = {
-  low: { scale: 0.9, floor: 0.74, fauna: 0.4, K: 1.7, shadow: 1024, clouds: [18, 3, 0.34], atmos: 8, ssr: 0, vol: 0, ao: 0, grass: 3200, grassFar: 76, treeR: 1100, lod: 0.6, layers: 800 },
-  medium: { scale: 0.92, floor: 0.74, fauna: 0.7, K: 2, shadow: 1536, clouds: [28, 4, 0.42], atmos: 11, ssr: 1, vol: 1, ao: 1, grass: 2200, grassFar: 68, treeR: 1600, lod: 0.85, layers: 1000 },
-  high: { scale: 1, K: 2.45, shadow: 2048, clouds: [40, 5, 0.5], atmos: 14, ssr: 1, vol: 1, ao: 1, grass: 4096, grassFar: 92, treeR: 2100, lod: 1.15, layers: 1400 },
-  ultra: { scale: 1.25, K: 3, shadow: 2048, clouds: [56, 6, 0.6], atmos: 20, ssr: 1, vol: 1, ao: 1, grass: 4096, grassFar: 120, treeR: 2600, lod: 1.6, layers: 1900 }
+  low: { scale: 0.9, floor: 0.74, fauna: 0.4, K: 1.7, shadow: 1024, clouds: [18, 3, 0.34], atmos: 8, contact: 5, ssr: 0, vol: 0, ao: 0, grass: 3200, grassFar: 76, treeR: 1100, lod: 0.6, layers: 800 },
+  medium: { scale: 0.92, floor: 0.74, fauna: 0.7, K: 2, shadow: 1536, clouds: [28, 4, 0.42], atmos: 11, contact: 8, ssr: 1, vol: 1, ao: 1, grass: 2200, grassFar: 68, treeR: 1600, lod: 0.85, layers: 1000 },
+  high: { scale: 1, K: 2.45, shadow: 2048, clouds: [40, 5, 0.5], atmos: 14, contact: 12, ssr: 1, vol: 1, ao: 1, grass: 4096, grassFar: 92, treeR: 2100, lod: 1.15, layers: 1400 },
+  ultra: { scale: 1.25, K: 3, shadow: 2048, clouds: [56, 6, 0.6], atmos: 20, contact: 16, ssr: 1, vol: 1, ao: 1, grass: 4096, grassFar: 120, treeR: 2600, lod: 1.6, layers: 1900 }
 };
 const HALTON = Array.from({ length: 16 }, (_, i) => [2, 3].map(b => { let f = 1, r = 0, k = i + 1; while (k) { f /= b; r += f * (k % b); k = Math.floor(k / b); } return r - 0.5; }));
 const CUBE = [[0, 0, -1, 0, -1, 0, 1, 0, 0], [0, 0, 1, 0, -1, 0, -1, 0, 0], [1, 0, 0, 0, 0, 1, 0, 1, 0], [1, 0, 0, 0, 0, -1, 0, -1, 0], [1, 0, 0, 0, -1, 0, 0, 0, 1], [-1, 0, 0, 0, -1, 0, 0, 0, -1]];
@@ -72,6 +72,11 @@ export class Renderer {
     const p = b.pal; if (b.gas) return { uCol: [...p.bands[0], ...p.bands[1], ...p.bands[2], ...p.bands[3], ...Array(30).fill(0)], uMatA: [0, 0, 0, 0], uMatB: [0, 0, 0, 0] };
     const k = b.kind, dry = b.dry && k !== 'barren'; return { uCol: [...p.g.flat(), ...p.rock.flat(), ...p.sand, ...p.soil, ...p.snow, ...p.leaf[0], ...p.leaf[1], ...p.sea.flat(), ...(b.glow || [0, 0, 0]), ...p.leaf[2]].slice(0, 42), uMatA: [{ glacial: 0.75, barren: -1, dune: -1, ember: -0.3 }[k] ?? 0.2, 0, b.sea === 1 ? 4.5 : b.sea ? 2 : -1e5, { dune: 0.85, ember: 0.1, barren: 0.25 }[k] ?? 0.45], uMatB: [{ dune: 0.35, ember: 0, barren: 0.0, glacial: 0.25 }[k] ?? 1, dry ? 0.8 : 0, k === 'ember' ? 0.9 : 0, 0] };
   }
+  // Mean colour of the ground of a world, for the light it throws back into the shade; the fourth number says how much stands around on it.
+  bounce(b) {
+    if (b.bounceC) return b.bounceC; const p = b.pal; if (b.gas) return b.bounceC = [0.21, 0.2, 0.17, 0]; const avg = (...c) => [0, 1, 2].map(i => c.reduce((s, x) => s + x[i], 0) / c.length), c = { dune: () => p.sand, glacial: () => p.snow, barren: () => avg(p.rock[0], p.rock[1], p.soil), ember: () => avg(p.rock[0], p.rock[1], p.soil) }[b.kind]?.() || avg(p.g[0], p.g[1], p.g[2], p.g[2], p.soil);
+    const l = Math.max(c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722, 1e-3), t = clamp(l, 0.15, 0.5) / l; return b.bounceC = [...c.map(v => mix(l, v, 0.6) * t), { dune: 0.4, barren: 0.3, glacial: 0.3, ember: 0.4 }[b.kind] ?? 0.62];
+  }
   /* cam: {pos, f:{r,u,f}, fov}; act: nearest body */
   render(S, dt) {
     const { g, P, surf, q } = this, gl = g.gl, { cam, act, sun, sunRot, sunCol } = S, bs = this.sys.bodies; this.resize(); this.frame++; this.time += dt; const { w, h } = this, C = g.common;
@@ -114,7 +119,7 @@ export class Renderer {
     // ---- lighting
     g.mark('light');
     const G0 = bs.find(b => b.ring), rg = G0 && G0.ring, lt = this.lights.slice(0, 8), uL = new Float32Array(64); lt.forEach((l, i) => uL.set([...sub(l.p, cam.pos), l.r, ...l.c, 0], i * 8)); const pu = this.pulse, uPulse = pu ? [...sub(pu.p, cam.pos), pu.r] : [0, 0, 0, 0], LC = { uL, uNL: lt.length, uPulse, uPulseC: pu ? pu.c : [0, 0, 0] };
-    g.bind(this.litF, w, h); g.use(P.light, { ...LC, uG0: this.g0, uG1: this.g1, uG2: this.g2, uAO: this.ao, uShine: S.shine, uShSel: moon ? 1 : 0, uNight: S.night, uRingN: rg ? [...rg.n, 0] : [0, 1, 0, 0], uRingR: rg ? [rg.inner, rg.outer, 0, 1] : [0, 1, 0, 0], uRingP: [rg ? G0.id : -9, rg ? rg.seed : 0, 0], uCaus: [0, 0, 0, act.sea === 1 ? 1 : 0] }); g.fs();
+    g.bind(this.litF, w, h); g.use(P.light, { ...LC, uG0: this.g0, uG1: this.g1, uG2: this.g2, uAO: this.ao, uShine: S.shine, uShSel: moon ? 1 : 0, uNight: S.night, uBnc: this.bounce(act), uFire: act.sea === 2 ? [9, 2.5, 0.75] : [0, 0, 0], uCon: q.contact, uRingN: rg ? [...rg.n, 0] : [0, 1, 0, 0], uRingR: rg ? [rg.inner, rg.outer, 0, 1] : [0, 1, 0, 0], uRingP: [rg ? G0.id : -9, rg ? rg.seed : 0, 0], uCaus: [0, 0, 0, act.sea === 1 ? 1 : 0] }); g.fs();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); g.use(P.star, { uPx: h / 1000 }); gl.bindVertexArray(this.stVao); gl.drawArrays(gl.POINTS, 0, this.stN); gl.blendFunc(gl.ONE, gl.SRC_ALPHA);
     for (const b of [...bs].sort((a, b) => len(sub(b.pos, cam.pos)) - len(sub(a.pos, cam.pos)))) { const c = sub(b.pos, cam.pos), d = len(c), isA = b === act; if (b.ring) this.ring(b, c, isA && alt < b.atm.H ? 0 : isA ? 1 : 1); if (!isA && b.atm && b.R / d / tan * h > 1.2 && dot(c, F.f) > -b.R * 1.2) { if (this.scissor(c, b.R + b.atm.H, F, tan, asp, w, h)) { g.use(P.far, { uI: b.id, uCloudRot: this.cloudRot(b), uCC: this.cubes[b.id] || this.noCube, uSeaF: [b.sea, 0, 0, 0], uSeaC0: b.pal.sea ? b.pal.sea[0] : [0, 0, 0], uSeaC1: b.pal.sea ? b.pal.sea[1] : [0, 0, 0] }); g.fs(); gl.disable(gl.SCISSOR_TEST); } } if (b.ring && !isA) this.ring(b, c, 2); }
     gl.disable(gl.BLEND);
@@ -132,7 +137,7 @@ export class Renderer {
     const ti = this.frame & 1; g.bind(this.taaF[ti], w, h); g.use(P.taa, { uCur: this.hdr, uHist: this.taaT[1 - ti], uZ: this.zT, uG2: this.g2 }); g.fs(); let src = this.taaT[ti], sw = w, sh = h;
     this.bl.forEach((b, i) => { g.bind(b.f, b.w, b.h); g.use(P.down, { uT: src, uPx: [1 / sw, 1 / sh], uFirst: i ? 0 : 1 }); g.fs(); src = b.t; sw = b.w; sh = b.h; }); g.bind(this.loF, 64, 36); g.use(P.local, { uT: this.bl[Math.min(4, this.bl.length - 1)].t, uE: this.expT[this.exp] }); g.fs(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = this.bl.length - 1; i > 0; i--) { const a = this.bl[i], b = this.bl[i - 1]; g.bind(b.f, b.w, b.h); g.use(P.up, { uT: a.t, uPx: [1 / a.w, 1 / a.h], uK: 0.95 }); g.fs(); } gl.disable(gl.BLEND);
     const ei = this.exp ^= 1, lt3 = this.bl[Math.min(4, this.bl.length - 1)]; g.bind(this.expF[ei], 1, 1); g.use(P.expo, { uT: lt3.t, uPrev: this.expT[1 - ei], uDt: dt, uLim: S.expLim || [0.02, 1.5 + 3.3 * S.night] }); g.fs();
-    const sc = [dot(sun, F.r) / (tan * asp), dot(sun, F.u) / tan, dot(sun, F.f)], canvas = this.canvas; g.bind(null, canvas.width, canvas.height); g.use(P.final, { uT: this.taaT[ti], uB: this.bl[0].t, uLo: this.loT, uE: this.expT[ei], uZ: this.zT, uSunP: sc[2] > 0.05 ? [sc[0] / sc[2] * 0.5 + 0.5, sc[1] / sc[2] * 0.5 + 0.5, S.flare ?? 1, 0] : [0, 0, 0, 0], uBloom: this.bloomK, uSat: S.sat || 1.3, uWarp: this.warp, uFade: this.fade, uVig: this.vig, uHurt: this.hurt, uSharp: 0.16, uTintP: S.tint || [0.6, 0.8, 1], uOut: [canvas.width, canvas.height] }); g.fs(); g.mark(null); if (this.reset > 0) this.reset--;
+    const sc = [dot(sun, F.r) / (tan * asp), dot(sun, F.u) / tan, dot(sun, F.f)], canvas = this.canvas; g.bind(null, canvas.width, canvas.height); g.use(P.final, { uT: this.taaT[ti], uB: this.bl[0].t, uLo: this.loT, uE: this.expT[ei], uZ: this.zT, uSunP: sc[2] > 0.05 ? [sc[0] / sc[2] * 0.5 + 0.5, sc[1] / sc[2] * 0.5 + 0.5, S.flare ?? 1, 0] : [0, 0, 0, 0], uBloom: this.bloomK, uSat: S.sat || 1.3, uWarp: this.warp, uFade: this.fade, uVig: this.vig, uHurt: this.hurt, uSharp: [1.15, 0.7], uTintP: S.tint || [0.6, 0.8, 1], uOut: [canvas.width, canvas.height] }); g.fs(); g.mark(null); if (this.reset > 0) this.reset--;
   }
   cloudRot(b) { const w = this.time * 0.00002 * (1 + (b.wind || 0)) + (b.cloudPhase || 0), c = Math.cos(w), s = Math.sin(w); return [c, 0, -s, 0, 1, 0, s, 0, c]; }
   // Turn the cloud deck so that broken cloud stands around direction d, with a clear view along f.

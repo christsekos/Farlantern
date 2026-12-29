@@ -38,6 +38,7 @@ Farlantern is an original space-exploration game that runs in a browser. You fly
 | 22 | Geet joins as a small clever companion, designed by the owner | Pairs in meadows and deserts; not rideable. A friend runs ahead towards the nearest unlit lantern, looks back and waits, and stands guard and calls when the Quell is near. `companion: true` in a species turns this on; fauna.js reads `ctx.lead` and `ctx.menace`, which game.js still has to pass. |  |
 | 23 | Windharrow is a new original fast mount | It fills the role of a second design idea that was too close to a creature from a film. Everything in Farlantern has to be our own, so it got a new body, colours and name instead of small changes. |  |
 | 24 | Dusk stalker, Tuft hopper and Shard bearer are redesigned from the silhouette up | The art director found each too close to something known. Polishing would not have fixed that. |  |
+| 25 | The look is improved in shared light, materials and the final image first, single objects later | One change to the light helps every world, animal and building at once, and costs the same everywhere | Light pass: `bounce()` and `contact` in `renderer.js`, `contact()` and `uBnc` in `LIGHT` |
 
 ## Architecture
 
@@ -85,14 +86,20 @@ Frame order: shadows (4 cascades), g-buffer, occlusion, clouds, lighting, stars 
 - The first world always gets Pæonixum (rule in `fauna.js`), because it otherwise had no land animal to ride.
 - Test browsers share slots across the whole machine: two for the game, three for the creature studio.
 - Bloom adds seven levels, so it has to be normalised, or the whole picture turns milky.
+- Shade is the sky with half its blue taken out, plus daylight thrown back by the ground colour of that world (`bounce()`). More bounce than now flattens open snow and ash.
+- Grass is in no shadow map. Its shading on the ground comes from `contact()`, a short walk through the depth picture; steps per quality are `contact` in `QUALITY`.
+- The ground texture repeats every 4 m, so anything finer near the feet has to come from the second, closer layer in `TERRAIN_FS`.
+- Pictures of the same view differ a little from run to run (terrain patches, clouds, wind). Compare sharpness only between runs made the same way.
+- Killing a test script leaves its browser slot locked for five minutes.
 
 ### GPU time per frame (one browser, nothing else running, 2026-12-29)
 
 | View | Setting | Total |
 |---|---|---|
-| start | 1600x900, high, mid-range laptop GPU | 10.1 ms |
-| noon | 1600x900, high, mid-range laptop GPU | 9.5 ms |
-| start | 992x558, low, `--gpu=low` (built-in graphics) | 15.0 ms |
+| start | 1600x900, high, mid-range laptop GPU | 10.2 ms |
+| noon | 1600x900, high, mid-range laptop GPU | 9.6 ms |
+| start | 1440x810, low, `--gpu=low` (built-in graphics) | 23.2 ms |
+| noon | 1440x810, low, `--gpu=low` (built-in graphics) | 22.3 ms |
 
 Shadows are the largest part (3 to 5 ms). With a second browser running the same views take about twice as long, so measure alone. The first version of the start view took 47 ms.
 
@@ -132,6 +139,7 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 31. The Shard bearer's seat moved up between the shell rims (`[0, 3.5, -0.62]`), and the Kilnwalker camera stands closer (fourth number in `OVER`).
 
 32. The owner reported a blurry picture. Reproduced on the laptop's built-in graphics chip: `low` drew at 62%, and `pace()` shrank that to 392x290 in a 1218x904 window without winning any speed, because animals and shadows were the cost, not pixels. Now `low` draws at 90% with a floor of 74% of that, distant animals and their shadows use simpler meshes (`fauna` in `QUALITY`), the far shadow maps take turns, and `pace()` takes back a step that wins less than 8%. Result on that chip: 942x700 at about 27 ms, against 392x290 at 45 ms.
+33. Better light and surfaces everywhere, for +0.1 to +0.3 ms at high and +0.3 to +0.6 ms at low (original and new measured in turn): warm shade with bounced daylight and a soft foot in the darks; contact shadows from the depth picture; night light with shadows on every world and lava that lights its ground; a finer ground layer with small stones on bare worlds; sharpening that lifts faint texture and spares hard edges and clouds.
 
 ## Where it stands (2026-12-29)
 
@@ -146,8 +154,9 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 - Planet labels overlap when several worlds lie in the same direction.
 - The camera passes through tree crowns when riding a tall animal.
 - The warden can hide the explorer for up to half a second when it changes stage, and still looks like slabs up close.
-- Nights on the volcanic world are very dark in the foreground, as is the ground around an unlit lantern.
-- Members of a herd look alike; dark skin in shade turns blue on green worlds.
+- Nights on the volcanic world are dark in the foreground, though no longer black; the ground around an unlit lantern stays very dark.
+- Members of a herd look alike.
+- Seen from orbit, round lakes in a regular pattern look like punched holes. Shore reeds look like bent plastic strips up close.
 - Xyphorath's front legs can jump 92 cm in one frame at full run. The Veil strider cannot be ridden yet.
 
 ## Next steps, in order
