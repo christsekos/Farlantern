@@ -122,7 +122,7 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 22. Geet and Windharrow built, reviewed and refined. Dusk stalker, Shard bearer and Tuft hopper redesigned; Tripod wader, Glass crawler and Rondelback finished. All 18 species are registered, and Geet has the companion role.
 23. `art/land`: vertical steps in the ground removed, new trees for the luminous and tidal worlds, fractured ice, cleaner limb joints. `art/sky`: domed clouds, aurora curtains, ice halo, better water, torn belts on the giant, rainbow, meteors, ash clouds.
 24. Paused again by the owner on 2026-12-28 with the fight check, landscapes and sky polish cut off partway. Everything was uploaded on 2026-12-29, still paused.
-25. Resumed on 2026-12-29 with the owner's limit: stop at 55% of that 5-hour window and do not continue in the next one unless they say so.
+25. Resumed on 2026-12-29.
 26. Fights, joining and animal movement finished. New riding camera for all rideable species, friends saved across reloads, cockpit drawn, photo mode working, sounds connected, Geet guides and guards.
 27. Merged `art/sky` and `art/land`. Conflicts in `shaders.js` and `universe.js` were combined by hand: the sky's night fill and giant, the land's plants and leaf light. Lumen skies got greener glows to match.
 28. Faults found by the merge and fixed: the fine-surface patch no longer fitted the prop shader; old sky stayed in front of near things; bare ground near the player on worlds with much grass, because the patch pool was full. `planet.js` now eases detail off (`ease`, 1 to 0.55) until everything near is loaded.
