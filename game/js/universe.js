@@ -21,36 +21,36 @@ const BIOMES = {
   archipelago: {
     label: 'Tidal', T: { bias: -0.03, contW: 60000, ocean: 420, plain: 700, mtn: 2300, mtnW: 9000, mMaskW: 24000, coastMtn: 0.05, moist: 0.2, forest: 0.18, spire: 190, spireW: 520, temp: 0.8 }, sea: 1, wind: 0.8,
     pals: [
-      { g: ['#4f8f3a', '#8fb44a', '#c7bd62'], rock: ['#57524c', '#8d8272'], sand: '#f3e3bf', soil: '#6b5238', snow: '#ffffff', leaf: ['#3c8f3e', '#6cb04a', '#f5c945'], bark: '#7a634a', sea: ['#045277', '#25c7c0'], sky: [0.9, 2.3, 5.8] },
-      { g: ['#7a57a8', '#a77fc0', '#d8a9c0'], rock: ['#4d4a5c', '#807a92'], sand: '#f7dfd6', soil: '#54405a', snow: '#ffffff', leaf: ['#8a4fc0', '#e08ac0', '#ffd0a8'], bark: '#5d4c6b', sea: ['#083f78', '#35c4d8'], sky: [1.5, 2.2, 5.2] }],
-    trees: ['frond', 'umbrella', 'coral'], plants: ['pad', 'flower', 'fern'], grass: 0.8, atm: { d: 1, mie: 0.8, fog: 0.4 }, cloud: [0.4, 0.55], fauna: 1
+      { g: ['#4f8f3a', '#8fb44a', '#c7bd62'], rock: ['#57524c', '#8d8272'], sand: '#f3e3bf', soil: '#6b5238', snow: '#ffffff', leaf: ['#3c8f3e', '#6cb04a', '#f5c945'], bark: '#7a634a', sea: ['#045277', '#25c7c0'], sky: [0.8, 2.35, 5.6] },
+      { g: ['#7a57a8', '#a77fc0', '#d8a9c0'], rock: ['#4d4a5c', '#807a92'], sand: '#f7dfd6', soil: '#54405a', snow: '#ffffff', leaf: ['#8a4fc0', '#e08ac0', '#ffd0a8'], bark: '#5d4c6b', sea: ['#083f78', '#35c4d8'], sky: [0.9, 2.3, 5.7] }],
+    trees: ['frond', 'umbrella', 'coral'], plants: ['pad', 'flower', 'fern'], grass: 0.8, atm: { d: 0.95, mie: 0.7, fog: 0.4 }, cloud: [0.52, 0.6], fauna: 1
   },
   dune: {
     label: 'Arid', T: { bias: 0.6, ocean: 200, plain: 500, dune: 46, duneW: 420, canyon: 420, canyonW: 26000, terr: 0.85, terrH: 130, hill: 90, mtn: 2600, mLo: 0.1, moist: -0.35, forest: -0.35, temp: 0.95 }, sea: 0, wind: 1,
     pals: [
-      { g: ['#c08a4a', '#c79a5c', '#b98348'], rock: ['#8e4527', '#d08a55'], sand: '#e0a765', soil: '#a4683a', snow: '#f4e3cf', leaf: ['#7f8f4d', '#a8a25a', '#d98a5a'], bark: '#6d5138', sea: ['#0f5a62', '#3cb0a2'], sky: [2.6, 2.7, 3.3] },
-      { g: ['#c9a59a', '#d8b8a4', '#b98f8a'], rock: ['#6a3f4e', '#c98f86'], sand: '#f0d0b8', soil: '#94605c', snow: '#fff0ea', leaf: ['#5d8f86', '#90b8a4', '#e8b070'], bark: '#6d5560', sea: ['#0f5a62', '#3cb0a2'], sky: [2.1, 2.3, 4] }],
-    trees: ['column', 'umbrella', 'bubble'], plants: ['tuft', 'bulb'], grass: 0.12, atm: { d: 0.8, mie: 3, fog: 1.2 }, cloud: [0.14, 0.26], fauna: 1
+      { g: ['#c08a4a', '#c79a5c', '#b98348'], rock: ['#8e4527', '#d08a55'], sand: '#e0a765', soil: '#a4683a', snow: '#f4e3cf', leaf: ['#7f8f4d', '#a8a25a', '#d98a5a'], bark: '#6d5138', sea: ['#0f5a62', '#3cb0a2'], sky: [0.5, 2.5, 3.9] },
+      { g: ['#c9a59a', '#d8b8a4', '#b98f8a'], rock: ['#6a3f4e', '#c98f86'], sand: '#f0d0b8', soil: '#94605c', snow: '#fff0ea', leaf: ['#5d8f86', '#90b8a4', '#e8b070'], bark: '#6d5560', sea: ['#0f5a62', '#3cb0a2'], sky: [1.5, 1.9, 4.1] }],
+    trees: ['column', 'umbrella', 'bubble'], plants: ['tuft', 'bulb'], grass: 0.12, atm: { d: 1, mie: 6.4, HM: 1500, g: 0.68, fog: 5.5, fogH: 230, aur: 0.8, pal: [{ tint: [1, 0.66, 0.32] }, { tint: [1, 0.68, 0.62] }] }, cloudCol: [1, 0.93, 0.85], cirrus: 0.95, cloud: [0.3, 0.42], fauna: 1
   },
   glacial: {
     label: 'Glacial', T: { bias: 0.1, contW: 120000, ocean: 700, plain: 500, mtn: 4300, mtnW: 13000, mLo: -0.1, mHi: 0.4, hill: 190, temp: 0.02, moist: 0, forest: -0.12, treeLine: 900, river: 1 }, sea: 3, wind: 1.1,
     pals: [
       { g: ['#dbe6ee', '#c9d9e6', '#b8c9d4'], rock: ['#3f4a58', '#74808e'], sand: '#cfdbe4', soil: '#6d7884', snow: '#eef5fc', leaf: ['#4f7f86', '#a8d0d8', '#e6f2f6'], bark: '#3a4048', sea: ['#1c5f80', '#8fd6e6'], sky: [0.95, 2.5, 5.6] },
       { g: ['#e2dcee', '#d2c8e4', '#c0b6d4'], rock: ['#46405c', '#7d7696'], sand: '#dcd6e8', soil: '#75708a', snow: '#f4f0fc', leaf: ['#6a5fa8', '#b8a8e0', '#f0d8f0'], bark: '#3c384c', sea: ['#2c4f8c', '#a4c8f0'], sky: [1.6, 2.3, 5.2] }],
-    trees: ['spire', 'shard'], plants: ['tuft', 'bulb'], grass: 0, atm: { d: 0.8, mie: 0.8, fog: 0.8 }, cloud: [0.34, 0.5], snowfall: 1, aurora: 1, fauna: 1
+    trees: ['spire', 'shard'], plants: ['tuft', 'bulb'], grass: 0, atm: { d: 0.8, mie: 1.2, fog: 1.6, fogH: 60, tint: [0.9, 0.96, 1] }, cirrus: 0.9, cloud: [0.34, 0.5], snowfall: 1, aurora: 1, fauna: 1
   },
   ember: {
     label: 'Volcanic', T: { bias: 0.05, contW: 90000, ocean: 160, plain: 380, mtn: 4200, mtnW: 12000, mLo: -0.05, mHi: 0.4, hill: 220, terr: 0.35, terrH: 60, moist: -0.3, forest: -0.4, temp: 1 }, sea: 2, wind: 0.9,
     pals: [
-      { g: ['#2e2927', '#3a3230', '#4a3c34'], rock: ['#1c1a1c', '#4a4344'], sand: '#38302c', soil: '#2a2220', snow: '#8f8780', leaf: ['#ff7a30', '#c23a1c', '#ffb050'], bark: '#1f1c1e', sea: ['#ff4a0c', '#ffb040'], sky: [3.4, 2.1, 1.7] }],
-    trees: ['coral', 'shard'], plants: ['bulb'], grass: 0, atm: { d: 1.1, mie: 5, fog: 1.5 }, cloud: [0.45, 0.58], ash: 1, fauna: 0
+      { g: ['#2e2927', '#3a3230', '#4a3c34'], rock: ['#1c1a1c', '#4a4344'], sand: '#38302c', soil: '#2a2220', snow: '#8f8780', leaf: ['#ff7a30', '#c23a1c', '#ffb050'], bark: '#1f1c1e', sea: ['#ff4a0c', '#ffb040'], sky: [3.5, 1.45, 1.05] }],
+    trees: ['coral', 'shard'], plants: ['bulb'], grass: 0, atm: { d: 0.27, mie: 3.1, HM: 820, fog: 2.6, fogH: 150, tint: [0.7, 0.45, 0.34], abs: [0.35, 1.9, 2.6], glow: [30, 5.6, 0.9], gH: 640 }, cloudCol: [0.055, 0.035, 0.032], cirrus: 0.12, cloud: [0.56, 0.66], ash: 1, fauna: 0
   },
   lumen: {
     label: 'Luminous', T: { bias: 0.12, contW: 110000, ocean: 600, plain: 500, mtn: 2900, spire: 380, spireW: 560, river: 1, moist: 0.25, forest: 0.25, temp: 0.6 }, sea: 1, wind: 0.4,
     pals: [
-      { g: ['#2b4f6e', '#3f7a86', '#6a5aa0'], rock: ['#3a3550', '#6c6288'], sand: '#a99ac0', soil: '#352c48', snow: '#e8e4ff', leaf: ['#7a3fd0', '#28b0c0', '#f060b0'], bark: '#3c3458', sea: ['#1a2a70', '#4a70e0'], sky: [2.4, 1.7, 4.4], glow: '#46f0e0' },
-      { g: ['#3d3a6a', '#7a4a90', '#c05a90'], rock: ['#2e2f48', '#5f6088'], sand: '#c0a0b8', soil: '#30284a', snow: '#f0e8ff', leaf: ['#e04a90', '#6a5ae0', '#50d8c8'], bark: '#2f2c4c', sea: ['#30206a', '#9050d8'], sky: [2.9, 1.7, 3.8], glow: '#ff7ad0' }],
-    trees: ['cap', 'coil', 'bubble', 'cap'], plants: ['bulb', 'fern', 'bulb'], grass: 0.9, atm: { d: 1, mie: 1.4, fog: 2 }, cloud: [0.36, 0.5], spores: 1, islands: 1, fauna: 1
+      { g: ['#2b4f6e', '#3f7a86', '#6a5aa0'], rock: ['#3a3550', '#6c6288'], sand: '#a99ac0', soil: '#352c48', snow: '#e8e4ff', leaf: ['#7a3fd0', '#28b0c0', '#f060b0'], bark: '#3c3458', sea: ['#1a2a70', '#4a70e0'], sky: [1.7, 1.9, 4.7], glow: '#46f0e0' },
+      { g: ['#3d3a6a', '#7a4a90', '#c05a90'], rock: ['#2e2f48', '#5f6088'], sand: '#c0a0b8', soil: '#30284a', snow: '#f0e8ff', leaf: ['#e04a90', '#6a5ae0', '#50d8c8'], bark: '#2f2c4c', sea: ['#30206a', '#9050d8'], sky: [2.1, 1.9, 4.6], glow: '#ff7ad0' }],
+    trees: ['cap', 'coil', 'bubble', 'cap'], plants: ['bulb', 'fern', 'bulb'], grass: 0.9, atm: { d: 1, mie: 2.2, fog: 5, fogH: 70, abs: [0.3, 1.5, 0.35], pal: [{ tint: [0.84, 0.98, 0.94], glow: [5, 42, 38] }, { tint: [1, 0.84, 0.76], glow: [40, 9, 34] }], gH: 36 }, cloudCol: [0.96, 0.92, 1], cirrus: 0.8, cloud: [0.36, 0.5], spores: 1, islands: 1, fauna: 1
   },
   barren: {
     label: 'Barren', T: { bias: 0.7, plain: 300, crater: 900, craterW: 42000, hill: 60, hillW: 4000, mtn: 1500, mLo: 0.15, mHi: 0.6, moist: -0.5, forest: -1, temp: 0.4 }, sea: 0, wind: 0,
@@ -68,16 +68,16 @@ const GAS = [
 function makeWorld(seed, kind, r, F, o = {}) {
   const B = BIOMES[kind], R = F * 2 / Math.PI, k = R / 417000, pal = o.pal != null ? B.pals[o.pal] : r.pick(B.pals), P = {};
   for (const q in pal) P[q] = q === 'sky' ? pal[q] : Array.isArray(pal[q]) ? pal[q].map(hex) : hex(pal[q]);
-  const w = {
+  const pi = B.pals.indexOf(pal), w = {
     kind, label: B.label, seed, F, R, pal: P, biome: B, name: makeName(r), sea: B.sea, dry: !B.sea,
     T: { ...base, ...B.T, seed, F, R, dry: !B.sea }, grass: B.grass, wind: B.wind, ring: null, fauna: B.fauna, glow: P.glow || null
   };
   w.T.bias += r.range(-0.04, 0.06) * (B.sea ? 1 : 0); w.T.mtn *= r.range(0.85, 1.15);
   if (B.atm) {
-    const H = 36000 * Math.sqrt(k), HR = 6000 * Math.sqrt(k), a = B.atm, sc = 0.076 * a.d / HR, sk = pal.sky;
+    const a = { ...B.atm, ...(B.atm.pal && B.atm.pal[pi]) }, H = 36000 * Math.sqrt(k), HR = 6000 * Math.sqrt(k), sc = 0.076 * a.d / HR, sk = pal.sky;
     const mie = 0.0065 * a.mie / 900;
-    w.atm = { H, HR, HM: 850, bR: sk.map(v => v * sc), bM: mie, g: 0.78, bA: [0.65e-5, 1.3e-5, 0.1e-5].map(v => v * (sk[2] > sk[0] ? 0.42 : 0.12)), fog: 0.00004 * a.fog, fogH: 110, dens: a.d };
-    const c = B.cloud; w.cloud = c ? { cov: r.range(c[0], c[1]), b: 2100, t: 4700, seed: r() * 100 } : null;
+    w.atm = { H, HR, HM: a.HM || 850, bR: sk.map(v => v * sc), bM: mie, g: a.g || 0.78, bA: (a.abs || (sk[2] > sk[0] ? [1.1, 1.06, 0.07] : [0.21, 0.23, 0.02])).map(v => v * 1e-5), fog: 0.00004 * a.fog, fogH: a.fogH || 110, dens: a.d, tint: a.tint || [1, 1, 1], aur: a.aur || 0, glow: (a.glow || [0, 0, 0]).map(v => v * 1e-6), gH: a.gH || 150 };
+    const c = B.cloud; w.cloud = c ? { cov: r.range(c[0], c[1]), b: 2000, t: 9000, seed: r() * 100, col: B.cloudCol || [1, 1, 1], cir: B.cirrus ?? 0.5 } : null;
   } else { w.atm = null; w.cloud = null; }
   w.flora = []; const rr = rng(hash(seed, 77));
   const tk = [...B.trees]; for (let i = 0; i < 3 && tk.length; i++) w.flora.push({ slot: i, type: 'tree', kind: tk.splice(rr.int(0, tk.length - 1), 1)[0], seed: hash(seed, i, 5), name: speciesName(rr) });
@@ -89,7 +89,7 @@ function makeGiant(seed, r, F, ringed, o = {}) {
   const R = F * 2 / Math.PI, pal = (o.pal != null ? GAS[o.pal] : r.pick(GAS)).map(hex);
   return {
     kind: 'giant', label: 'Gas giant', seed, F, R, name: makeName(r), sea: 0, gas: true, pal: { bands: pal }, T: { R, F, seed, gas: true }, grass: 0, wind: 0, flora: [], animals: [], fauna: 0, cloud: null, biome: { label: 'Gas giant' },
-    atm: { H: R * 0.03, HR: R * 0.0042, HM: R * 0.0018, bR: [1.1, 1.8, 3.2].map(v => v * 0.03 / (R * 0.0042)), bM: 0.01 / (R * 0.0018), g: 0.7, bA: [0, 0, 0], fog: 0, fogH: 100, dens: 1 },
+    atm: { H: R * 0.034, HR: R * 0.0036, HM: R * 0.0022, bR: [0.6, 1.4, 3].map(v => v * 0.02 / (R * 0.0036)), bM: 0.05 / (R * 0.0022), g: 0.7, bA: [0, 0, 0], fog: 0, fogH: 100, dens: 1, tint: [1, 0.86, 0.68], aur: 0, glow: [0, 0, 0], gH: 100 },
     ring: ringed ? { inner: R * r.range(1.32, 1.45), outer: R * r.range(2.1, 2.45), n: [0, 1, 0], col: pal, seed: r() * 50 } : null
   };
 }
@@ -99,7 +99,7 @@ const STARS = [
 
 export function makeSystem(seed) {
   const r = rng(hash(seed, 1234)), home = seed === 1, star = home ? STARS[2] : r.pick(STARS), bodies = [];
-  const sys = { seed, name: home ? 'Halcyra' : makeName(r), star, bodies, neb: [r.dir(), r.dir()], nebCol: r.pick([['#3a6cff', '#ff5a8a'], ['#20c0b0', '#7a50ff'], ['#ff8a40', '#c03a90'], ['#50a0ff', '#40e0a0'], ['#ff6a50', '#4060ff']]).map(hex) };
+  const sys = { seed, name: home ? 'Halcyra' : makeName(r), star, bodies, neb: [r.dir(), r.dir()], nebCol: (c => home ? ['#3f86ff', '#ff5c94'] : c)(r.pick([['#3a6cff', '#ff5a8a'], ['#20c0b0', '#7a50ff'], ['#ff8a40', '#c03a90'], ['#50a0ff', '#40e0a0'], ['#ff6a50', '#4060ff']])).map(hex) };
   // A ringed giant with close moons, then scattered worlds further out.
   const gd = home ? norm([0.2, 0.1, 1]) : r.dir(), gp = mul(gd, 52e6), G = makeGiant(hash(seed, 9), r, 3932160, home || r() < 0.75, home ? { pal: 0 } : {});
   G.pos = gp; bodies.push(G);
