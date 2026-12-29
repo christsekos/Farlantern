@@ -8,7 +8,7 @@ export class Surface {
   constructor(g, o) {
     this.g = g; const gl = g.gl; this.max = Math.min(gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS), o.layers);
     this.pos = g.tex('arr', 'rgba32f', S, S, { d: this.max, near: 1 }); this.nrm = g.tex('arr', 'rgb10', S, S, { d: this.max }); this.msk = g.tex('arr', 'rgba8', S, S, { d: this.max });
-    this.free = Array.from({ length: this.max }, (_, i) => this.max - 1 - i); this.nodes = new Set(); this.gen = 0; this.frame = 0; this.pending = new Map(); this.want = []; this.wantS = []; this.inbox = []; this.tiles = new Map(); this.K = 3; this.stats = { patches: 0, queue: 0, tris: 0 }; this.full = 0;
+    this.free = Array.from({ length: this.max }, (_, i) => this.max - 1 - i); this.nodes = new Set(); this.gen = 0; this.frame = 0; this.pending = new Map(); this.want = []; this.wantS = []; this.inbox = []; this.tiles = new Map(); this.K = 3; this.stats = { patches: 0, queue: 0, tris: 0 }; this.full = 0; this.ease = 1;
     const n = Math.max(2, Math.min(7, (navigator.hardwareConcurrency || 4) - 2)); this.workers = [];
     for (let i = 0; i < n; i++) this.spawn(i);
     this.mesh(); this.instB = gl.createBuffer(); for (const v of [this.vao, this.half]) { gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, this.instB); for (let l = 2; l < 5; l++) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 48, (l - 2) * 16); gl.vertexAttribDivisor(l, 1); } } gl.bindVertexArray(null);
@@ -52,7 +52,7 @@ export class Surface {
     for (; i < this.inbox.length && (n < 4 || performance.now() - t0 < budget); i++) {
       const m = this.inbox[i], q = this.pending.get(m.key); this.pending.delete(m.key); if (!q) continue;
       if (m.t === 'scatter') { q.c = m.c; q.lists = m.lists; q.ready = true; continue; }
-      const L = this.alloc(); if (L < 0) { this.full = this.frame + 20; continue; } n++;
+      const L = this.alloc(); if (L < 0) { this.full = this.frame + 20; this.ease = Math.max(0.55, this.ease * 0.94); continue; } n++;
       for (const [t, d] of [[this.pos, m.pos], [this.nrm, m.nrm], [this.msk, m.msk]]) { gl.bindTexture(t.tg, t.t); gl.texSubImage3D(t.tg, 0, 0, 0, L, S, S, 1, t.f, t.ty, d); }
       q.layer = L; q.c = m.c; q.r = m.r; q.lo = m.lo; q.hi = m.hi; q.ready = true; q.used = this.frame; this.nodes.add(q);
     }
@@ -67,7 +67,7 @@ export class Surface {
   split(n) { if (!n.kids) { n.kids = []; for (let q = 0; q < 4; q++) n.kids.push(this.node(n.b, n.f, n.l + 1, n.x * 2 + (q & 1), n.y * 2 + (q >> 1))); } }
   // Pick patches for one body. eye: camera relative to the body's centre.
   select(b, eye, planes, out) {
-    const K = this.K, D = len(eye), Ro = b.R * (b.gas ? 0.999 : 1) - (b.gas ? 0 : 900), dh = D > Ro ? Math.sqrt(D * D - Ro * Ro) : 0, fr = this.frame;
+    const K = this.K * this.ease, D = len(eye), Ro = b.R * (b.gas ? 0.999 : 1) - (b.gas ? 0 : 900), dh = D > Ro ? Math.sqrt(D * D - Ro * Ro) : 0, fr = this.frame;
     const seen = (x, y, z, r) => { for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z < -r) return false; return true; };
     // Walk down through patches that are still missing, so all levels load side by side instead of one by one.
     const ask = n => {
@@ -87,7 +87,8 @@ export class Surface {
     };
     for (const r of b.roots) { if (r.ready) visit(r); else { r.used = fr; if (!this.pending.has(r.key)) this.want.push([r, -10]); } }
   }
-  begin() { this.frame++; this.want.length = 0; this.wantS.length = 0; }
+  // When the pool cannot hold what the view asks for, everything a little further away gets coarser, so the ground underfoot always loads.
+  begin() { this.frame++; if (this.ease < 1 && this.frame % 60 === 0) { let live = 0; for (const n of this.nodes) if (this.frame - n.used < 4) live++; if (live < this.max * 0.78) this.ease = Math.min(1, this.ease * 1.02); } this.want.length = 0; this.wantS.length = 0; }
   dispatch() {
     const w = this.frame < this.full ? [] : this.want, s = this.wantS; w.sort((a, b) => a[1] - b[1]); s.sort((a, b) => a[1] - b[1]); let i = 0, j = 0, turn = 0;
     for (;;) {
