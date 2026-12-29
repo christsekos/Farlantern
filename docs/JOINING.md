@@ -3,7 +3,6 @@
 Collected from the part checks. The game-side list was worked through on 2026-12-29; what remains is below. Line numbers may have moved, so look before changing anything.
 
 ## Riding
-- crystalback.js (Shard bearer): the saddle at `[0, 2.5, -0.66]` lies between the two shell halves, so the rider can hardly be seen from any riding view. Move the seat forward or up.
 - kilnwalker.js: the saddle at `[0, 6.2, -0.6]` is in front of the fan. The camera now stands well to one side to show the rider, who is still small and partly hidden.
 - player.js: the camera passes through tree crowns when a tall mount walks under trees, so leaves can fill much of the picture. Trunks and ground are respected, crowns are not.
 - player.js: `SIDE` and `OVER` hold the view for each mount. Species not listed there use `SIDE`; add a line for any new one with something tall behind the saddle.

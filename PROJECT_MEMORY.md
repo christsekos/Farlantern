@@ -128,6 +128,9 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 28. Faults found by the merge and fixed: the fine-surface patch no longer fitted the prop shader; old sky stayed in front of near things; bare ground near the player on worlds with much grass, because the patch pool was full. `planet.js` now eases detail off (`ease`, 1 to 0.55) until everything near is loaded.
 29. Three checks failed on the new terrain. One was a real fault: a sliding explorer stayed glued to the ground and dropped 1.75 m in one frame at a cliff edge; now they fall. Two were the checks: deep water lies further from the coasts (searched to 1 km now), and the alarm check compared a fixed time gap instead of "near animals first".
 
+30. Private playable page made from `game/` without the demo pages and `studio.js` (50 files, 1.8 MB). The hosted copy was seen to load and reach its title screen. Found there: on a slow start the title appeared before the ground had loaded, so the field looked flooded. Loading now waits for the ground, up to 40 s.
+31. The Shard bearer's seat moved up between the shell rims (`[0, 3.5, -0.62]`), and the Kilnwalker camera stands closer (fourth number in `OVER`).
+
 ## Where it stands (2026-12-29)
 
 **First complete version.** Landscapes, skies, 18 species, fights, riding, saving, sound and menus are all in `build/farlantern`. `art/land` and `art/sky` are fully merged and kept only as history.
@@ -137,7 +140,7 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 **Not checked:** playing by hand, first-person fights, wisps against the ship, Xyphorath packs in fights, the worlds of other systems on the ground, medium quality.
 
 **Known faults**
-- The Shard bearer's rider is hidden between the shells, and the Kilnwalker's rider is small.
+- The Kilnwalker's rider is small, because the animal is 8.6 m tall.
 - Planet labels overlap when several worlds lie in the same direction.
 - The camera passes through tree crowns when riding a tall animal.
 - The warden can hide the explorer for up to half a second when it changes stage, and still looks like slabs up close.
@@ -147,6 +150,6 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 
 ## Next steps, in order
 
-1. Private playable page, then the owner plays it and says what to change.
+1. The owner plays the private page and says what to change.
 2. The known faults above and the rest of `docs/JOINING.md`.
 3. Later: a bigger goal or ending for the whole game, and a trial of a Blender-made warden.

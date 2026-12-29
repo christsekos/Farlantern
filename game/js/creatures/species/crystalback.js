@@ -26,7 +26,7 @@ function shard(k, p, dir, L, rad, q, o = {}) {
 
 export default {
   id: 'crystalback', name: 'Shard bearer', kind: 'walker', height: 5.0, headSize: 1.0, head: 'head', size: [0.85, 1.2], young: 0.42, herd: [2, 5], walk: 1.0, run: 6.5, voice: 'bell', studioPal: 'glacial', biomes: ['glacial', 'ember', 'dune'],
-  gait: { stride: 1.75, duty: 0.72, lift: 0.24, runDuty: 0.46, runSpeed: 5.6, bounce: 0.03 }, lookLimit: [0.8, 0.5], ride: { bone: 'chest', at: [0, 2.5, -0.66] },
+  gait: { stride: 1.75, duty: 0.72, lift: 0.24, runDuty: 0.46, runSpeed: 5.6, bounce: 0.03 }, lookLimit: [0.8, 0.5], ride: { bone: 'chest', at: [0, 3.5, -0.62] },
   build(k, r, P) {
     const v = { tall: r.range(0.88, 1.16), fan: r.range(0.85, 1.2), hue: r(), band: r.range(6.2, 8.4), dip: r.range(0.1, 0.3), p1: r.range(0, 6.3), p2: r.range(0, 6.3), p3: r.range(0, 6.3) }, rs = Array.from({ length: 124 }, () => Array.from({ length: 32 }, () => r()));
     // ---- colour: layered stone that stands out from its world, dark hide, and crystals with one colour at the root and another at the tip
