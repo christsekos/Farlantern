@@ -7,10 +7,10 @@ import { Zoo } from './creatures/zoo.js';
 import { hex, rng, hash, norm, dot, cross, sub, mul, mad, len, anyPerp, clamp, mix, ss, TAU, m4model, frame } from './math.js';
 
 export const QUALITY = {
-  low: { scale: 0.9, floor: 0.74, fauna: 0.4, K: 1.7, shadow: 1024, clouds: [18, 3, 0.34], atmos: 8, ssr: 0, vol: 0, ao: 0, grass: 3200, grassFar: 76, treeR: 1100, lod: 0.6, layers: 800 },
-  medium: { scale: 0.92, floor: 0.74, fauna: 0.7, K: 2, shadow: 1536, clouds: [28, 4, 0.42], atmos: 11, ssr: 1, vol: 1, ao: 1, grass: 2200, grassFar: 68, treeR: 1600, lod: 0.85, layers: 1000 },
-  high: { scale: 1, K: 2.45, shadow: 2048, clouds: [40, 5, 0.5], atmos: 14, ssr: 1, vol: 1, ao: 1, grass: 4096, grassFar: 92, treeR: 2100, lod: 1.15, layers: 1400 },
-  ultra: { scale: 1.25, K: 3, shadow: 2048, clouds: [56, 6, 0.6], atmos: 20, ssr: 1, vol: 1, ao: 1, grass: 4096, grassFar: 120, treeR: 2600, lod: 1.6, layers: 1900 }
+  low: { scale: 0.9, floor: 0.74, fauna: 0.4, K: 1.7, shadow: 1024, clouds: [18, 3, 0.34], atmos: 8, contact: 5, ssr: 0, vol: 0, ao: 0, grass: 3200, grassFar: 76, treeR: 1100, lod: 0.6, layers: 800 },
+  medium: { scale: 0.92, floor: 0.74, fauna: 0.7, K: 2, shadow: 1536, clouds: [28, 4, 0.42], atmos: 11, contact: 8, ssr: 1, vol: 1, ao: 1, grass: 2200, grassFar: 68, treeR: 1600, lod: 0.85, layers: 1000 },
+  high: { scale: 1, K: 2.45, shadow: 2048, clouds: [40, 5, 0.5], atmos: 14, contact: 12, ssr: 1, vol: 1, ao: 1, grass: 4096, grassFar: 92, treeR: 2100, lod: 1.15, layers: 1400 },
+  ultra: { scale: 1.25, K: 3, shadow: 2048, clouds: [56, 6, 0.6], atmos: 20, contact: 16, ssr: 1, vol: 1, ao: 1, grass: 4096, grassFar: 120, treeR: 2600, lod: 1.6, layers: 1900 }
 };
 const HALTON = Array.from({ length: 16 }, (_, i) => [2, 3].map(b => { let f = 1, r = 0, k = i + 1; while (k) { f /= b; r += f * (k % b); k = Math.floor(k / b); } return r - 0.5; }));
 const CUBE = [[0, 0, -1, 0, -1, 0, 1, 0, 0], [0, 0, 1, 0, -1, 0, -1, 0, 0], [1, 0, 0, 0, 0, 1, 0, 1, 0], [1, 0, 0, 0, 0, -1, 0, -1, 0], [1, 0, 0, 0, -1, 0, 0, 0, 1], [-1, 0, 0, 0, -1, 0, 0, 0, -1]];
@@ -119,7 +119,7 @@ export class Renderer {
     // ---- lighting
     g.mark('light');
     const G0 = bs.find(b => b.ring), rg = G0 && G0.ring, lt = this.lights.slice(0, 8), uL = new Float32Array(64); lt.forEach((l, i) => uL.set([...sub(l.p, cam.pos), l.r, ...l.c, 0], i * 8)); const pu = this.pulse, uPulse = pu ? [...sub(pu.p, cam.pos), pu.r] : [0, 0, 0, 0], LC = { uL, uNL: lt.length, uPulse, uPulseC: pu ? pu.c : [0, 0, 0] };
-    g.bind(this.litF, w, h); g.use(P.light, { ...LC, uG0: this.g0, uG1: this.g1, uG2: this.g2, uAO: this.ao, uShine: S.shine, uShSel: moon ? 1 : 0, uNight: S.night, uBnc: this.bounce(act), uRingN: rg ? [...rg.n, 0] : [0, 1, 0, 0], uRingR: rg ? [rg.inner, rg.outer, 0, 1] : [0, 1, 0, 0], uRingP: [rg ? G0.id : -9, rg ? rg.seed : 0, 0], uCaus: [0, 0, 0, act.sea === 1 ? 1 : 0] }); g.fs();
+    g.bind(this.litF, w, h); g.use(P.light, { ...LC, uG0: this.g0, uG1: this.g1, uG2: this.g2, uAO: this.ao, uShine: S.shine, uShSel: moon ? 1 : 0, uNight: S.night, uBnc: this.bounce(act), uCon: q.contact, uRingN: rg ? [...rg.n, 0] : [0, 1, 0, 0], uRingR: rg ? [rg.inner, rg.outer, 0, 1] : [0, 1, 0, 0], uRingP: [rg ? G0.id : -9, rg ? rg.seed : 0, 0], uCaus: [0, 0, 0, act.sea === 1 ? 1 : 0] }); g.fs();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); g.use(P.star, { uPx: h / 1000 }); gl.bindVertexArray(this.stVao); gl.drawArrays(gl.POINTS, 0, this.stN); gl.blendFunc(gl.ONE, gl.SRC_ALPHA);
     for (const b of [...bs].sort((a, b) => len(sub(b.pos, cam.pos)) - len(sub(a.pos, cam.pos)))) { const c = sub(b.pos, cam.pos), d = len(c), isA = b === act; if (b.ring) this.ring(b, c, isA && alt < b.atm.H ? 0 : isA ? 1 : 1); if (!isA && b.atm && b.R / d / tan * h > 1.2 && dot(c, F.f) > -b.R * 1.2) { if (this.scissor(c, b.R + b.atm.H, F, tan, asp, w, h)) { g.use(P.far, { uI: b.id, uCloudRot: this.cloudRot(b), uCC: this.cubes[b.id] || this.noCube, uSeaF: [b.sea, 0, 0, 0], uSeaC0: b.pal.sea ? b.pal.sea[0] : [0, 0, 0], uSeaC1: b.pal.sea ? b.pal.sea[1] : [0, 0, 0] }); g.fs(); gl.disable(gl.SCISSOR_TEST); } } if (b.ring && !isA) this.ring(b, c, 2); }
     gl.disable(gl.BLEND);
