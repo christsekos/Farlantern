@@ -19,7 +19,7 @@ const BIOMES = {
     trees: ['bloom', 'umbrella', 'spire', 'frond'], plants: ['fern', 'flower', 'tuft', 'pad'], grass: 1, atm: { d: 1, mie: 1, fog: 1 }, cloud: [0.44, 0.54], fauna: 1
   },
   archipelago: {
-    label: 'Tidal', T: { bias: -0.03, contW: 60000, ocean: 420, plain: 700, mtn: 2300, mtnW: 9000, mMaskW: 24000, coastMtn: 0.05, moist: 0.3, forest: 0.18, spire: 190, spireW: 520, talus: 1, flats: 1, temp: 0.8 }, sea: 1, wind: 0.8,
+    label: 'Tidal', T: { bias: -0.03, contW: 60000, ocean: 420, plain: 700, mtn: 2300, mtnW: 9000, mMaskW: 24000, coastMtn: 0.05, moist: 0.3, forest: 0.34, spire: 190, spireW: 520, talus: 1, flats: 1, temp: 0.8 }, sea: 1, wind: 0.8,
     pals: [
       { g: ['#4e7a3c', '#8ba052', '#c4b872'], rock: ['#57524c', '#8d8272'], sand: '#f3e3bf', soil: '#6b5238', snow: '#ffffff', leaf: ['#3f7440', '#6f9a4c', '#eec458'], bark: '#7a634a', sea: ['#045277', '#25c7c0'], sky: [0.9, 2.3, 5.8] },
       { g: ['#7a57a8', '#a77fc0', '#d8a9c0'], rock: ['#4d4a5c', '#807a92'], sand: '#f7dfd6', soil: '#54405a', snow: '#ffffff', leaf: ['#8a4fc0', '#e08ac0', '#ffd0a8'], bark: '#5d4c6b', sea: ['#083f78', '#35c4d8'], sky: [1.5, 2.2, 5.2] }],
@@ -165,7 +165,7 @@ export function scatterRules(w) {
   if (B === 'glacial') big.push({ ...any, slot: 2, dens: 0.42, open: 1, h0: 2, slope: 0.42, s0: 2.6, s1: 17, sink: 0.035, zone: 800, zo: 9, z0: -0.12, zmin: 0, row: 120, dir: rng(hash(w.seed, 71)).dir() });
   if (B === 'glacial') for (const f of tree) if (f.kind === 'shard') big.push({ ...any, slot: f.slot, dens: 0.05, wet: 1, afloat: 1, h0: -900, h1: 0.4, slope: 9, s0: 5, s1: 46, sink: 0.16, zone: 620, zo: 19, z0: -0.02, zmin: 0.02 }); // icebergs off the glacier front
   const X = k => (w.extra.find(e => e.kind === k) || {}).slot, own = k => plant.some(p => p.kind === k);
-  if (X('reeds')) small.push({ ...damp, slot: X('reeds'), dens: 1.3, forest: 0, h0: -4.1, h1: 0.62, wet: 1, slope: 0.35, s0: 1.1, s1: 2.9, sink: 0.02, zone: 150, zo: 3, z0: -0.08, zmin: 0 });
+  if (X('reeds')) small.push({ ...damp, slot: X('reeds'), dens: 1.3, forest: 0, h0: -4.1, h1: 0.85, wet: 1, slope: 0.35, s0: 1.1, s1: 2.9, sink: 0.02, zone: 130, zo: 3, z0: -0.16, zmin: 0.05 });
   if (X('snag')) small.push({ ...damp, slot: X('snag'), dens: 0.007, forest: 0.8, h0: 1, slope: 0.6, s0: 3.5, s1: 13, sink: 0.02 });
   if (X('log')) small.push({ ...damp, slot: X('log'), dens: lone ? 0.0012 : 0.011, forest: lone ? 0 : 0.96, h0: 0.8, slope: 0.3, s0: 2.6, s1: 9, sink: 0.004 });
   if (X('flower')) small.push({ ...damp, slot: X('flower'), dens: 0.6, forest: 0, open: 1, slope: 0.7, s0: 0.35, s1: 0.75, sink: 0.02, zone: 64, zo: 11, z0: 0.12, zmin: 0.01 });
