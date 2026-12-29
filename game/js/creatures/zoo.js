@@ -16,14 +16,15 @@ export class Zoo {
   begin() { this.n = 0; for (const b of this.batches.values()) b.n = 0; }
   // d: distance from the camera in metres.
   put(a, cam, d) {
-    if (this.n >= this.rows) return false; const sp = a.sp, size = sp.height * a.scale, want = d < size * 9 + 6 ? 0 : d < size * 32 + 10 ? 1 : 2, l = this.mesh(sp, want); if (l < 0) return false; const row = this.n++; a.write(this.data, row * MAXBONES * 12, cam);
+    if (this.n >= this.rows) return false; const sp = a.sp, size = sp.height * a.scale, q = this.detail || 1, want = d < (size * 9 + 6) * q ? 0 : d < (size * 32 + 10) * q ? 1 : 2, l = this.mesh(sp, want); if (l < 0) return false; const row = this.n++; a.write(this.data, row * MAXBONES * 12, cam);
     const k = sp.key + '/' + l; let b = this.batches.get(k); if (!b || b.sp !== sp) this.batches.set(k, b = { sp, l, n: 0, data: new Float32Array(8 * this.rows), near: 1e9 }); if (!b.n) b.near = 1e9; b.near = Math.min(b.near, d); b.data.set([row, a.seed, a.blink, Math.max(a.m.call, a.m.show, a.m.fear), a.hue, a.fade, a.glow, a.fur], b.n++ * 8); return true;
   }
   upload() { if (!this.n) return; const gl = this.g.gl; gl.bindTexture(gl.TEXTURE_2D, this.tex.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MAXBONES * 3, this.n, gl.RGBA, gl.FLOAT, this.data.subarray(0, this.n * MAXBONES * 12)); }
   // P: main program. Pf: the same program used again for fur shells.
-  draw(P, U, shadow, maxLod = 2) {
+  // light: shadows of a weaker graphics chip use the next simpler mesh, and the nearest shadow map only near animals.
+  draw(P, U, shadow, cas = 0, light = false) {
     if (!this.n) return; const g = this.g; for (const b of this.batches.values()) {
-      if (!b.n || b.l > maxLod) continue; const m = b.sp.lods[b.l]; if (!m) continue; const F = b.sp.fur, base = { ...U, uBones: this.tex, uReg: b.sp.reg, uShells: 1, uFurLen: 0, uFurDen: 1, uUpW: [0, 1, 0] }; g.use(P, base); drawCreatures(g, m, b.data, b.n, 1);
+      if (!b.n || (light && shadow && (cas === 0 ? b.near > 40 : cas === 2 && b.l < 2 && b.near < 25))) continue; const m = (light && shadow && b.sp.lods[Math.min(2, b.l + 1)]) || b.sp.lods[b.l]; if (!m) continue; const F = b.sp.fur, base = { ...U, uBones: this.tex, uReg: b.sp.reg, uShells: 1, uFurLen: 0, uFurDen: 1, uUpW: [0, 1, 0] }; g.use(P, base); drawCreatures(g, m, b.data, b.n, 1);
       if (F && !shadow && b.l < 2) { const sh = b.l ? 5 : Math.min(F.shells || 14, 20); g.use(P, { ...base, uShells: sh, uFurLen: F.len, uFurDen: F.den || 90 }); drawCreatures(g, m, b.data, b.n, sh); }
     }
   }

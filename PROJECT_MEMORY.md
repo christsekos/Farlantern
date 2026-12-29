@@ -131,6 +131,8 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 30. Private playable page made from `game/` without the demo pages and `studio.js` (50 files, 1.8 MB). The hosted copy was seen to load and reach its title screen. Found there: on a slow start the title appeared before the ground had loaded, so the field looked flooded. Loading now waits for the ground, up to 40 s. Waiting alone was not enough: at one or two frames a second only 28 patches were asked for per frame. While loading, `planet.js` (`deep`) now queues 20 per worker and takes in up to 40 ms of patches per frame; at 1.5 frames a second the title comes after 13 s with all ground ready. A page in the background may draw no frames at all, so the loading loop in `game.js` also runs a frame itself when none came for 250 ms.
 31. The Shard bearer's seat moved up between the shell rims (`[0, 3.5, -0.62]`), and the Kilnwalker camera stands closer (fourth number in `OVER`).
 
+32. The owner reported a blurry picture. Reproduced on the laptop's built-in graphics chip: `low` drew at 62%, and `pace()` shrank that to 392x290 in a 1218x904 window without winning any speed, because animals and shadows were the cost, not pixels. Now `low` draws at 90% with a floor of 74% of that, distant animals and their shadows use simpler meshes (`fauna` in `QUALITY`), the far shadow maps take turns, and `pace()` takes back a step that wins less than 8%. Result on that chip: 942x700 at about 27 ms, against 392x290 at 45 ms.
+
 ## Where it stands (2026-12-29)
 
 **First complete version.** Landscapes, skies, 18 species, fights, riding, saving, sound and menus are all in `build/farlantern`. `art/land` and `art/sky` are fully merged and kept only as history.

@@ -7,8 +7,8 @@ import { Zoo } from './creatures/zoo.js';
 import { hex, rng, hash, norm, dot, cross, sub, mul, mad, len, anyPerp, clamp, ss, TAU, m4model, frame } from './math.js';
 
 export const QUALITY = {
-  low: { scale: 0.62, K: 1.7, shadow: 1024, clouds: [18, 3, 0.34], atmos: 8, ssr: 0, vol: 0, ao: 0, grass: 1000, grassFar: 48, treeR: 1100, lod: 0.6, layers: 800 },
-  medium: { scale: 0.8, K: 2, shadow: 1536, clouds: [28, 4, 0.42], atmos: 11, ssr: 1, vol: 1, ao: 1, grass: 2200, grassFar: 68, treeR: 1600, lod: 0.85, layers: 1000 },
+  low: { scale: 0.9, floor: 0.74, fauna: 0.4, K: 1.7, shadow: 1024, clouds: [18, 3, 0.34], atmos: 8, ssr: 0, vol: 0, ao: 0, grass: 3200, grassFar: 76, treeR: 1100, lod: 0.6, layers: 800 },
+  medium: { scale: 0.92, floor: 0.74, fauna: 0.7, K: 2, shadow: 1536, clouds: [28, 4, 0.42], atmos: 11, ssr: 1, vol: 1, ao: 1, grass: 2200, grassFar: 68, treeR: 1600, lod: 0.85, layers: 1000 },
   high: { scale: 1, K: 2.45, shadow: 2048, clouds: [40, 5, 0.5], atmos: 14, ssr: 1, vol: 1, ao: 1, grass: 4096, grassFar: 92, treeR: 2100, lod: 1.15, layers: 1400 },
   ultra: { scale: 1.25, K: 3, shadow: 2048, clouds: [56, 6, 0.6], atmos: 20, ssr: 1, vol: 1, ao: 1, grass: 4096, grassFar: 120, treeR: 2600, lod: 1.6, layers: 1900 }
 };
@@ -80,7 +80,7 @@ export class Renderer {
     const vp = (jx, jy) => [0, 1, 2].flatMap(i => [ax[i] + az[i] * jx, ay[i] + az[i] * jy, az[i] * zz, az[i]]).concat([0, 0, g.z01 ? near : 2 * near, 0]);
     const camD = this.pCam ? sub(cam.pos, this.pCam) : [0, 0, 0]; if (len(camD) > 4000 + alt * 0.3) this.reset = Math.max(this.reset, 1);
     Object.assign(C, { uVP: vp(...J), uPVP: this.pVP || vp(0, 0), uCX: cx, uCY: cy, uCZ: F.f, uSun: sun, uSunCol: sunCol, uTime: this.time, uNear: near, uRes: [w, h], uJit: J, uFrame: this.frame % 1024, uN3: this.n3, uDet: this.det, uSky: this.sky, uSkyRot: sunRot.inv, uSkyInv: sunRot.m, uCamD: camD, uDepth: this.dep, uStar: act.atm ? Math.max(1 - ss(-0.24, -0.02, dot(norm(sub(cam.pos, act.pos)), sun)), ss(0.38, 0.95, alt / act.atm.H) * 2) : 2, uN0: this.sys.neb[0], uI: act.id, uCamPosD: [0, 0, 0] });
-    this.zoo.upload(); this.packPlanets(cam.pos); this.pVP = vp(0, 0); this.pCam = cam.pos; const wT = this.time * (act.wind || 0) * 16; C.uWind = [wT, wT * 0.12, wT * 0.5]; C.uCloudRot = this.cloudRot(act); C.uCloudCube = this.cubes[act.id] || this.noCube; C.uReset = this.reset > 0 ? 1 : 0;
+    this.zoo.detail = this.q.fauna || 1; this.zoo.upload(); this.packPlanets(cam.pos); this.pVP = vp(0, 0); this.pCam = cam.pos; const wT = this.time * (act.wind || 0) * 16; C.uWind = [wT, wT * 0.12, wT * 0.5]; C.uCloudRot = this.cloudRot(act); C.uCloudCube = this.cubes[act.id] || this.noCube; C.uReset = this.reset > 0 ? 1 : 0;
     // Seen from space the galaxy steps back behind sunlit ground, and planetshine no longer lifts a night side far below.
     { const H = act.atm ? act.atm.H : 36000, k = act.atm ? ss(0.38, 0.95, alt / H) : 1; C.uStar *= 1 - 0.55 * k * ss(-0.3, 0.2, dot(norm(sub(cam.pos, act.pos)), sun)); S = { ...S, shineC: mul(S.shineC, 1 - 0.88 * ss(3, 26, alt / H)) }; }
     // frustum planes through the camera
@@ -92,11 +92,11 @@ export class Renderer {
     const moon = S.night > 0.5 && S.shine[3] > 0, lamp = moon ? S.shine.slice(0, 3) : sun; if (moon !== this.moon) { this.moon = moon; this.cas = []; }
     const pc = sub(act.pos, cam.pos), low = alt < 60000, X = anyPerp(lamp), Y = cross(lamp, X), ks = clamp(alt / 90, 1, 9), SM = q.shadow, sm = [], sr = []; gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.clearDepth(1); gl.disable(gl.CULL_FACE);
     for (let i = 0; i < 4; i++) {
-      let c = this.cas[i]; const due = !c || this.reset > 0 || i < 2 || this.frame % (i === 2 ? 2 : 4) === i - 2, r = BASE[i] * ks; if (due) { const o = mad(cam.pos, F.f, r * 0.62), tx = 2 * r / SM; c = this.cas[i] = { X, Y, L: lamp, a: Math.round(dot(o, X) / tx) * tx, b: Math.round(dot(o, Y) / tx) * tx, d: dot(o, lamp), r, z: Math.max(r * 3.2, 160 + r) }; }
+      let c = this.cas[i]; const due = !c || this.reset > 0 || (q.fauna < 0.5 ? i < 1 || (i === 1 ? this.frame % 2 === 1 : this.frame % 4 === (i - 2) * 2) /* low: one more map a frame, in turn */ : i < 2 || this.frame % (i === 2 ? 2 : 4) === i - 2), r = BASE[i] * ks; if (due) { const o = mad(cam.pos, F.f, r * 0.62), tx = 2 * r / SM; c = this.cas[i] = { X, Y, L: lamp, a: Math.round(dot(o, X) / tx) * tx, b: Math.round(dot(o, Y) / tx) * tx, d: dot(o, lamp), r, z: Math.max(r * 3.2, 160 + r) }; }
       const tr = [(dot(cam.pos, c.X) - c.a) / c.r, (dot(cam.pos, c.Y) - c.b) / c.r, -(dot(cam.pos, c.L) - c.d) / c.z], col = (sx, sy, sz, ox, oy, oz) => [0, 1, 2].flatMap(k => [c.X[k] / c.r * sx, c.Y[k] / c.r * sy, -c.L[k] / c.z * sz, 0]).concat([tr[0] * sx + ox, tr[1] * sy + oy, tr[2] * sz + oz, 1]); sm.push(...col(0.5, 0.5, 0.5, 0.5, 0.5, 0.5)); sr.push(2 * c.r / SM);
       if (!due) continue; const U = { uSMat: g.z01 ? col(1, 1, 0.5, 0, 0, 0.5) : col(1, 1, 1, 0, 0, 0), uPC: pc }; g.bind(this.smF[i], SM, SM); gl.clear(gl.DEPTH_BUFFER_BIT); if (!low && i > 1) continue;
       if (low) { const L = lists[act.id].filter(t => { const p = [t.x, t.y, t.z], cr = [c.a - dot(cam.pos, c.X), c.b - dot(cam.pos, c.Y)]; return Math.abs(dot(p, c.X) - cr[0]) < c.r + t.n.r && Math.abs(dot(p, c.Y) - cr[1]) < c.r + t.n.r; }); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); g.use(P.terrainS, { ...U, uPos: surf.pos, uMorph: 0.75, uStep: i > 1 ? 2 : 1 }); surf.draw(surf.fill(L, surf.K * surf.ease), i > 1); gl.disable(gl.POLYGON_OFFSET_FILL); }
-      if (i < 3) { this.drawBodies(P.bodyS, U, true); this.zoo.draw(P.creaS, U, true); if (alt < 1500) { for (const [sl, ls] of this.models[act.id].entries()) { if (ls) g.use(P.propS, { ...U, uFade: q.treeR, uWindS: act.wind * 0.8, uPush: [0, 0, 0, 0], uLeafK: act.leafK[sl] }); if (!ls || (i === 2 && sl > 2 && sl !== 6) || (i === 0 && sl === 99)) continue; const k = i === 0 ? [0, 1] : i === 1 ? [0, 1, 2] : [1, 2]; for (const l of k) this.drawInst(ls[l]); } } }
+      if (i < 3) { this.drawBodies(P.bodyS, U, true); this.zoo.draw(P.creaS, U, true, i, this.q.fauna < 1); if (alt < 1500) { for (const [sl, ls] of this.models[act.id].entries()) { if (ls) g.use(P.propS, { ...U, uFade: q.treeR, uWindS: act.wind * 0.8, uPush: [0, 0, 0, 0], uLeafK: act.leafK[sl] }); if (!ls || (i === 2 && sl > 2 && sl !== 6) || (i === 0 && sl === 99)) continue; const k = i === 0 ? [0, 1] : i === 1 ? [0, 1, 2] : [1, 2]; for (const l of k) this.drawInst(ls[l]); } } }
     }
     Object.assign(C, { uShadow: this.smTex, uSM: sm, uSR: sr, uSOn: 1, uFarK: 1 - 0.86 * S.night, uShine: S.shine, uShineC: S.shineC, uNight: S.night });
     // ---- g-buffer
