@@ -44,7 +44,7 @@ class Game {
   async boot(FL, url) {
     const { R, ui, W } = this; this.M = Props.lanternModels(R.g);
     ui.loading(0.62, 'Tuning the instruments'); await tick(); Sound.prepare(); ui.loading(0.64, 'Charting the system'); await tick(); this.player = new Player(W, R); this.ship = new Ship(W, R); this.fauna = new Fauna(W, R); this.action = new Action(W, R); this.has = !!Save.load(); this.enter(this.s.seed); ui.loading(0.75, 'Growing the ground'); this.placeStart(); this.wire(); this.apply(this.set);
-    let last = performance.now(); const loop = now => { requestAnimationFrame(loop); const dt = clamp((now - last) / 1000, 0.0005, 0.1); last = now; if (this.halt) return; try { this.frame(dt * (FL.rate ?? 1)); this.fails = 0; } catch (e) { FL.error = String(e.stack || e); console.error(FL.error); if (++this.fails > 60) this.halt = true; } }; this.fails = 0; R.loading = true; requestAnimationFrame(loop);
+    let last = performance.now(); const loop = now => { requestAnimationFrame(loop); const dt = this.even(clamp((now - last) / 1000, 0.0005, 0.1)); last = now; if (this.halt) return; try { this.frame(dt * (FL.rate ?? 1)); this.fails = 0; } catch (e) { FL.error = String(e.stack || e); console.error(FL.error); if (++this.fails > 60) this.halt = true; } }; this.fails = 0; R.loading = true; requestAnimationFrame(loop);
     const t0 = performance.now(); for (;;) { await new Promise(r => setTimeout(r, 60)); if (performance.now() - last > 250) { last = performance.now(); try { this.frame(0.016); } catch (e) { console.error(e.stack || e); } } /* a page in the background draws no frames: keep loading anyway */ const q = R.surf.stats.queue || 0, el = performance.now() - t0; ui.loading(1 - 0.25 * Math.exp(-el / 5000), 'Growing the ground'); if ((el > 900 && q === 0) || el > 40000) break; } R.loading = false; this.fadeTo = 0; FL.booted = true;
     if (url.get('play')) this.begin(url.get('play') !== 'new'); else this.title();
   }
@@ -194,6 +194,12 @@ class Game {
   }
   // What a companion can notice for you: the nearest dark lantern, and where the nearest of the Quell stands.
   sense(b, p) { const near = (l, at) => { let q = null, d = 1e12; for (const x of l) { const k = dist(at(x), p); if (k < d) { d = k; q = at(x); } } return q; }; return { lead: near((b.lanterns || []).filter(l => !l.lit), l => l.p), menace: near(this.action.list.filter(e => e.state !== 'burn' && e.state !== 'flee'), e => e.pos) }; }
+  // Frame times arrive in whole display ticks (20.8, then 27.8 ms) while the pictures follow evenly, so a step taken straight from them jitters. This gives the steady rate and pays the difference back
+  // a little at a time (owe), so the total stays exact. A frame that really was long passes through whole: the world stands where the clock says.
+  even(raw) {
+    const m = this.beat ?? raw, k = this.owe || 0; this.beat = m + (Math.min(raw, m * 2) - m) * (Math.abs(k) > Math.max(m * 0.5, 0.009) ? 0.35 : 0.1); if (raw > m * 2 && raw > m + 0.012) { this.owe = 0; return Math.max(0.0005, raw + k); }
+    const dt = clamp(m + (k + raw - m) * 0.12, m * 0.7, m * 1.3); this.owe = k + raw - dt; return dt;
+  }
   // Lower the render size when frames run long, and creep back up when there is room. A step that wins almost nothing is taken back: a soft picture must buy speed.
   pace(dt) {
     const ms = Math.min(dt * 1000, 100), R = this.R; this.ft = mix(this.ft, ms, 0.05); if (this.clock < 6 || this.warping || document.hidden) return;
