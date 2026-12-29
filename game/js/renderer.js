@@ -85,7 +85,7 @@ export class Renderer {
     { const H = act.atm ? act.atm.H : 36000, k = act.atm ? ss(0.38, 0.95, alt / H) : 1; C.uStar *= 1 - 0.55 * k * ss(-0.3, 0.2, dot(norm(sub(cam.pos, act.pos)), sun)); S = { ...S, shineC: mul(S.shineC, 1 - 0.88 * ss(3, 26, alt / H)) }; }
     // frustum planes through the camera
     const e = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => norm(a ? sub(mul(F.f, tan * asp), mul(F.r, a)) : sub(mul(F.f, tan), mul(F.u, b)))), planes = e;
-    surf.begin(); surf.drain(this.loading ? 14 : 4); surf.stats.patches = surf.stats.tris = 0; const lists = bs.map(b => { const l = [], d = len(sub(cam.pos, b.pos)); if (b.R / d / tan * h > 0.7) surf.select(b, sub(cam.pos, b.pos), planes, l); return l; }); const eye = sub(cam.pos, act.pos); this.loadFlora(act); const tiles = surf.scatter(act, eye, alt); surf.dispatch();
+    surf.begin(); surf.deep = !!this.loading; /* few frames may be drawn while loading, so each asks for more */ surf.drain(this.loading ? 40 : 4); surf.stats.patches = surf.stats.tris = 0; const lists = bs.map(b => { const l = [], d = len(sub(cam.pos, b.pos)); if (b.R / d / tan * h > 0.7) surf.select(b, sub(cam.pos, b.pos), planes, l); return l; }); const eye = sub(cam.pos, act.pos); this.loadFlora(act); const tiles = surf.scatter(act, eye, alt); surf.dispatch();
     if (this.gone) for (const t of tiles) t.gone = this.gone.get(t.key); this.instances(act, eye, tiles, planes); this.tiles = tiles; this.tileN = tiles.length;
     // ---- shadows
     g.mark('shadow');

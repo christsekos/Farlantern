@@ -92,7 +92,7 @@ export class Surface {
   dispatch() {
     const w = this.frame < this.full ? [] : this.want, s = this.wantS; w.sort((a, b) => a[1] - b[1]); s.sort((a, b) => a[1] - b[1]); let i = 0, j = 0, turn = 0;
     for (;;) {
-      let best = null; for (const k of this.workers) if (k.busy < 4 && (!best || k.busy < best.busy)) best = k; if (!best) break;
+      let best = null; for (const k of this.workers) if (k.busy < (this.deep ? 20 : 4) && (!best || k.busy < best.busy)) best = k; if (!best) break;
       const scat = j < s.length && (i >= w.length || (turn++ % 3 === 2)); if (!scat && i >= w.length) break;
       if (scat) { const t = s[j++][0]; this.pending.set(t.key, t); best.busy++; this.post(best, { t: 'scatter', gen: this.gen, key: t.key, id: t.b.id, f: t.f, l: t.l, x: t.x, y: t.y, rules: t.rules, count: t.count }); }
       else { const n = w[i++][0]; if (this.pending.has(n.key)) continue; this.pending.set(n.key, n); best.busy++; this.post(best, { t: 'patch', gen: this.gen, key: n.key, id: n.b.id, f: n.f, l: n.l, x: n.x, y: n.y }); }
