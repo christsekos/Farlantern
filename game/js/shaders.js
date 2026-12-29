@@ -215,7 +215,7 @@ void gas(vec3 d,vec3 up){ vec3 ax=uGasP.xyz,e1=normalize(cross(ax,abs(ax.y)<.9?v
  #define NG(k,m,o) textureLod(uN3,B*(k)+A*(m)+(o),clamp(log2(fw*128.*(k)*1.4),0.,7.))
  float n1=NG(.6,1.7,t).b-.5,n2=NG(1.9,5.,n1*.35+.2).b-.5,n3=NG(6.,14.,n2*.4-t).b-.5; float n4=NG(17.,40.,n3*.8+n2*.6+t*3.).b-.5,n5=0.; if(fw<.0016) n5=(NG(48.,130.,n4*1.1+n3*1.3).b-.5)*smoothstep(.0016,.0006,fw); if(fw<.0003) n5+=(NG(170.,420.,n5*1.1+n4*1.6+t*20.).b-.5)*smoothstep(.0003,.0001,fw)*.6;
  float sh=.3+.7*pow(abs(cos(P.y*11.+.6)),3.),po=smoothstep(.85,1.25,abs(P.y)); float yy=P.y+n1*.13+n2*.085*sh+(n3*.04+n4*.016)*(.45+sh)+n5*.004;
- float b1=.5+.5*sin(yy*13.5+1.7*sin(yy*4.3+1.)),b2=textureLod(uN3,vec3(yy*1.35,.31,.77),0.).b-.5+.55*(textureLod(uN3,vec3(yy*4.9,.63,.12),0.).b-.5),b3=.5+.5*sin(yy*47.+n1*5.); float nk=smoothstep(.0015,.0006,fw),fi=n3*.6+(n4*.6+n5*.7)*(1.-.72*nk);
+ float b1=.5+.5*sin(yy*13.5+1.7*sin(yy*4.3+1.)),b2=textureLod(uN3,vec3(yy*1.35,.31,.77),0.).b-.5+.55*(textureLod(uN3,vec3(yy*4.9,.63,.12),0.).b-.5),b3=.5+.5*sin(yy*47.+n1*5.); float nk=smoothstep(.0034,.0013,fw),fi=n3*.6+(n4*.6+n5*.7)*(1.-.72*nk);
  float v=sat(.5+b2*1.9+(b1-.5)*.62+(b3-.5)*.2+n2*.3+fi*.24); vec3 c=mix(cR0*vec3(.86,.8,.82),cG1,smoothstep(-.04,.4,v+fi*.12)); c=mix(c,cG0,smoothstep(.27,.68,v)); c=mix(c,cG2*1.06,smoothstep(.6,.95,v)); c=mix(c,cG1*.85,smoothstep(.7,.95,b3+n3*.6)*.35*(1.-po));
  c=mix(c,mix(cR0*1.25,cG1,.3+.9*(n3+n4*.6)),spot*.86); c=mix(c,cG2*1.05,pale*(.55+.5*n3)*.85); c=mix(c,mix(cR0,cG1,.35)*.75,po*.7); float hg=n3*.7+n4*.22+n5*.03+.5*pale-.3*spot; c*=.95+.62*fi;
  // Each belt has its own chemistry: slate, rose and straw drift through the bands, and the deep gaps glow warmer.
