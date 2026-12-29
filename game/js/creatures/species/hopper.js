@@ -69,7 +69,7 @@ export default {
     k.skin(R.FIN, { a: mul(mix3(coat, back, 0.75), 0.4), b: mix3(petal, cream, 0.3), c: mix3(petal, cream, 0.4), pattern: PATTERN.FADE, scale: 10, sharp: 0.2, rough: 0.5, counter: 0.1, glow: warmth, glowAmt: gA * 1.4 });
     k.skin(R.CREST, { a: mix3(cream, W, 0.25), b: petal, c: petal, pattern: PATTERN.FADE, scale: 7, sharp: 0.05, thin: 0.95, rough: 0.45, irid: 0.16, counter: 0, glow: warmth, glowAmt: gA * 1.5, pulse: PULSE.BREATHE, pulseSpeed: 0.22, pulseFreq: 0.5 });
     k.skin(R.HORN, { a: mul(mix3(petal, back, 0.6), 0.6), b: mul(mix3(petal, back, 0.3), 0.8), c: petal, pattern: PATTERN.FADE, rough: 0.5, counter: 0, glow, glowAmt: gA * 1.2 });
-    k.skin(R.EYE, { a: ice ? mul(P.sea[1], 0.3) : lum ? mul(mix3(P.glow, P.leaf[0], 0.5), 0.38) : mul(mix3(P.leaf[2], P.leaf[1], 0.35), 0.13), b: ice ? mul(mix3(P.sea[1], P.sea[0], 0.6), 0.22) : mul(mix3(petal, P.soil, 0.7), 0.1), c: mul(back, 0.1), glow, glowAmt: 0.06 });
+    k.skin(R.EYE, { pupil: 1.16, a: ice ? mul(P.sea[1], 0.3) : lum ? mul(mix3(P.glow, P.leaf[0], 0.5), 0.38) : mul(mix3(P.leaf[2], P.leaf[1], 0.35), 0.13), b: ice ? mul(mix3(P.sea[1], P.sea[0], 0.6), 0.22) : mul(mix3(petal, P.soil, 0.7), 0.1), c: mul(back, 0.1), glow, glowAmt: 0.06 });
     k.skin(R.GLOW, { a: mix3(glow, W, 0.4), b: glow, c: glow, rough: 0.35, thin: 0.7, glow, glowAmt: gA * 3, pulse: PULSE.SPARKLE, pulseSpeed: 0.5, pulseFreq: 1.4, counter: 0 });
 
     // ---- bones
@@ -143,17 +143,18 @@ export default {
     const sp = c.speed / c.scale, mov = sp > 0.06, run = G.run, lead = G.legs[0], d = G.duty; M.amp += ((mov ? 1 : 0) - M.amp) * Math.min(1, dt * 10);
     // ---- where in the leap are we? u: 0..1 on the ground, s: 0..1 in the air
     let s = 0, u = 0.5, H = 0, air = 0, amp = 0; const fly = lead.sw > 0 && lead.sw < 1, jump = Math.max(m.show * 0.55, m.call * 0.45) * (1 - M.amp);
-    if (mov || fly && !M.spot) { M.spot = 0; amp = mov ? sat(sp / 0.6) : 1; if (fly) { s = lead.sw; air = 1; if (M.top === undefined) M.top = mix(0.23, 0.125, run) * amp; H = M.top; } else { M.top = undefined; u = mov ? c.phase % 1 / d : 1; } }
+    if (mov || fly && !M.spot) { M.spot = 0; amp = mov ? sat(sp / 0.6) : 1; if (fly) { s = lead.sw; air = 1; if (M.top === undefined) M.top = mix(0.23, 0.125, run) * amp; H = M.top; } else { M.top = undefined; u = !mov ? 1 : c.phase % 1 < d ? c.phase % 1 / d : 0; } }
     else { M.top = undefined; c.phase = 0; if (jump > 0.12 || M.j > 0.02) { const T = mix(0.75, 1.2, m.show), g = 0.6; if (jump <= 0.12 && M.j < g) M.j = 0; else { M.j += dt / T; if (M.j >= 1) M.j = 0; } if (M.j < g) u = M.j / g; else { s = (M.j - g) / (1 - g); air = 1; } amp = Math.max(0.3, ss(0.1, 0.4, jump)); H = 0.075 * amp; M.spot = air; } else { M.j = 0; M.spot = 0; } } // the next walk starts with a crouch, not in mid-air
     M.cr = (M.cr || 0) + ((air ? 0 : (mov || M.j > 0 ? amp : 0) * S(PI * clamp(u, 0, 1))) - (M.cr || 0)) * Math.min(1, dt * 26); const yb = (air ? H * arc(s) : 0) - 0.055 * M.cr, vy = (yb - M.y) / Math.max(dt, 0.004); M.y = yb; M.vy += (vy - M.vy) * Math.min(1, dt * 18); const v = clamp(M.vy * 0.5, -1, 1);
     // ---- feet: planted by the gait. In the air they are carried with the body: they trail, gather under it, then reach for the ground
     for (const l of G.legs) {
-      if (M.spot) { const h = c.world([l.tip[0], 0, l.tip[2]]); if (!l.up) l.w0 = l.w; l.up = 1; l.now = [0, 1, 2].map(i => l.w[i] + c.up[i] * (H * arc(s) * 0.96 + 0.02 * S(PI * s)) * c.scale); l.sw = 0.5; l.to = l.from = l.w; l.pitch = 0.7 * amp * (1 - ss(0, 0.5, s)); continue; }
+      if (M.spot) { const h = c.world([l.tip[0], 0, l.tip[2]]); if (!l.up) l.w0 = l.w; l.up = 1; l.now = [0, 1, 2].map(i => l.w[i] + c.up[i] * (H * arc(s) * 0.96 + 0.02 * S(PI * s)) * c.scale); l.sw = 0.5; l.to = l.from = l.w; l.pitch = l.pp = 0.7 * amp * (1 - ss(0, 0.5, s)); continue; }
       if (l.up) { l.up = 0; l.sw = 0; l.now = l.w; }
       if (l.sw > 0 && l.sw < 1 && l.from && l.to) {
-        const a = l.sw; if (!l.air || a < l.air) l.q0 = c.local(l.from); l.air = a; const e = ss(0.04, 0.96, a), q1 = c.local(l.to); if (mov) q1[2] += (1 - d) * G.o.stride * mix(0.75, 1.9, sat(sp / G.o.runSpeed)) * (1 - a); if (a < 0.08 || !l.q1) l.q1 = q1; { const g = Math.min(1, dt * 16 + ss(0.72, 1, a)); for (let i = 0; i < 3; i++) l.q1[i] += (q1[i] - l.q1[i]) * g; } const q = [0, 1, 2].map(i => mix(l.q0[i], l.q1[i], e)); q[1] += H * arc(a) * 0.97 + 0.034 * S(PI * Math.pow(a, 0.9)); l.now = c.world(q);
+        const a = l.sw; if (!l.air || a < l.air) l.q0 = c.local(l.from); l.air = a; const e = ss(0.04, 0.96, a), q1 = c.local(l.to); if (mov) q1[2] += (1 - d) * G.o.stride * mix(0.75, 1.9, sat(sp / G.o.runSpeed)) * (1 - a); if (a < 0.08 || !l.q1) l.q1 = q1; { const g = Math.min(1, dt * 16 + ss(0.72, 1, a)); for (let i = 0; i < 3; i++) l.q1[i] += (q1[i] - l.q1[i]) * g; } const q = [0, 1, 2].map(i => mix(l.q0[i], l.q1[i], e)); q[1] += H * arc(a) * 0.97 + 0.034 * S(PI * Math.pow(a, 0.9)) - G.drop / c.scale * S(PI * a); l.now = c.world(q);
         l.pitch = 0.8 * (1 - ss(0.05, 0.42, a)) + 0.3 * ss(0.1, 0.35, a) * (1 - ss(0.5, 0.75, a)) - 0.4 * ss(0.55, 0.82, a) * (1 - ss(0.88, 1, a));
-      } else { l.air = 0; l.pitch = mov ? ss(0.45, 1, u) * 0.8 * amp : M.j > 0 ? ss(0.4, 1, u) * 0.7 * amp : l.pitch * (1 - Math.min(1, dt * 14)); }
+      } else { l.air = 0; l.pitch = mov ? ss(0.45, 1, u) * 0.8 * amp : M.j > 0 ? ss(0.4, 1, u) * 0.7 * amp : (l.pp || 0) * (1 - Math.min(1, dt * 14)); }
+      l.pp = l.pitch; // our own last pitch: the gait writes one too, for a step that is not taken
     }
     for (const l of G.legs) { const f = c.local(l.now || l.w), h = p.P[p.id(l.upper)], a = p.b[p.id(l.foot)].at, q = -l.pitch, y = a[1] - l.tip[1], z = a[2] - l.tip[2], dy = Math.min(-0.13, f[1] + y * C(q) - z * S(q) - h[1]), dz = f[2] + y * S(q) + z * C(q) - h[2], n = Math.sqrt(dy * dy + dz * dz) || 1; l.pole = [l.tip[0] * 2.4, Math.min(0.25, -dz / n), Math.min(-0.5, dy / n)]; }
     const br = S(t * 2.1 + c.seed * 9), still = (1 - m.rest) * (1 - run), cyc = (t * 0.62 + c.seed * 3) % 1, dip = m.feed * ss(0, 0.16, cyc) * (1 - ss(0.4, 0.56, cyc)), low = m.feed * 0.55 + dip * 0.45, chew = m.feed * (1 - dip) * (0.5 + 0.5 * S(t * 17));
@@ -165,7 +166,7 @@ export default {
     // ---- voice and chewing
     const chirp = m.call * (0.55 + 0.45 * S(t * 11)), sniff = S(t * 7.3) * ss(0.2, 0.7, S(t * 0.9 + c.seed * 5)) * still; p.turn('jaw', -0.62 * chirp - 0.3 * chew - 0.12 * m.fear - 0.1 * m.show, 0, 0);
     // ---- lids and brows
-    const sq = sat(0.33 + m.rest * 1.1 + m.call * 0.3 * (0.6 + 0.4 * S(t * 2.6)) - m.alert * 0.24 - m.fear * 0.2 + 0.85 * ss(0.5, 0.95, shy) + low * 0.14 + m.show * 0.1);
+    const sq = Math.max(c.wink, sat(0.33 + m.rest * 1.1 + m.call * 0.3 * (0.6 + 0.4 * S(t * 2.6)) - m.alert * 0.24 - m.fear * 0.2 + 0.85 * ss(0.5, 0.95, shy) + low * 0.14 + m.show * 0.1));
     for (const [n, q] of [['L', -1], ['R', 1]]) {
       const h = q < 0 ? LL : LR, a = -1.75 * sq - 0.45 * ss(0.7, 1, sq), flick = Math.max(0, S(t * 1.3 + q * 2 + c.seed * 20) - 0.82) * 2.4; p.turn('lid' + n, h[0] * a, h[1] * a, h[2] * a);
       p.turn('brow' + n, 0.2 * m.alert + 0.25 * chirp - 0.2 * m.rest + 0.1 * flick, 0, q * (0.35 * m.alert + 0.3 * m.show - 0.5 * m.fear - 0.25 * m.rest + 0.3 * flick)); p.move('brow' + n, 0, 0.008 * m.alert + 0.006 * flick + 0.006 * chirp - 0.006 * m.fear, 0);

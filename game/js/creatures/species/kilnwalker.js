@@ -323,7 +323,7 @@ function move(p, c) {
   bend(K.fan[1], H[0], f0 + 0.13 * m.show * wv(1) + sh); bend(K.fan[2], H[1], f1 + 0.2 * m.show * wv(2) + sh * 1.6); bend(K.fan[3], H[2], -(f0 + 0.13 * m.show * wv(1.6) + sh)); bend(K.fan[4], H[3], -(f1 + 0.2 * m.show * wv(2.6) + sh * 1.6));
 
   // the kneecap and the struts need to know where the legs will end up, so solve them once ahead of time
-  p.fk(); const d0 = g.drop, dn = g.settle(p, c); g.drop = d0; if (dn > 1e-4) { p.O[0][1] -= dn; p.fk(); } g.solve(p, c);
+  p.fk(); const dn = g.settle(p, c); g.paid = true; if (dn > 1e-4) { p.O[0][1] -= dn; p.fk(); } g.solve(p, c);
   for (const b of K.legs) {
     const Rt = p.R[b.tib], Rf = p.R[b.ft]; p.L[b.cap] = half(mm(tr(Rt), p.R[b.fem])); const A = p.point(b.tib, p.b[b.sa].at), B = p.point(b.ft, p.b[b.sb].at), d = norm(sub(B, A)); p.L[b.sa] = mm(tr(Rt), mm(swing(mv(Rt, b.sd), d), Rt)); p.L[b.sb] = mm(tr(Rf), mm(swing(mv(Rf, b.sd), d), Rf));
   }

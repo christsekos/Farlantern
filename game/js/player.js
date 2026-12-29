@@ -27,6 +27,11 @@ export const lidNormal = (w, b, d, e) => (b.gas || (b.sea && w.height(b, d) <= 0
 export const altitude = (b, p) => len(sub(p, b.pos)) - b.R;
 // Level direction away from whatever stands higher than `top` within r metres of direction d; null when it is open or closed all round.
 export function wallNormal(w, b, d, top, r) { const e = anyPerp(d), q = cross(d, e); let x = 0, y = 0; for (let k = 0; k < 12; k++) { const c = Math.cos(k / 12 * TAU), s = Math.sin(k / 12 * TAU); if (lid(w, b, norm(mad(mad(d, e, c * r / b.R), q, s * r / b.R))) > top) { x -= c; y -= s; } } return Math.hypot(x, y) > 1e-3 ? norm(add(mul(e, x), mul(q, y))) : null; }
+// How large a mount looks from behind: its height, or for the long low ones a share of its length.
+const bulk = a => Math.max((a.sp?.def?.height || 1.6), 0.55 * (a.ai?.T?.l || 0)) * (a.scale || 1);
+// From where a mount is watched: turned to the side, tipped down, and how much further round the eye stands than it looks.
+// A high shell or fan behind the saddle hides the rider, so there the eye stands well to one side and the way ahead stays in view.
+const SIDE = [0.3, 0.12], OVER = { crystalback: [0.5, 0.34, 0.22], kilnwalker: [0.62, 0.2, 0.36], shellback: [0.4, 0.2], manta: [0.2, 0.1], leviathan: [0.32, 0.14] };
 export const gravity = b => (b.atm ? 11 * clamp(Math.sqrt(b.R / 417000), 0.75, 1.1) : 4.4);
 
 // ---------- tuning ----------
@@ -255,8 +260,8 @@ export class Player {
     if (!on) for (const q of a.feet) { q.p = q.cur = q.from = home(q.s); q.sw = 0; q.fly = true; q.spin = null; }
     else for (const [j, q] of a.feet.entries()) {
       const h = home(q.s * mix(1, 0.62, a.run)); if (q.fly) { const l = q.tip && sub(q.tip, h), e = l ? len(l) : 9; q.p = q.cur = onG(e < 1 ? q.tip : h); q.fly = false; q.sw = 0; q.moved = true; }
-      if (going) { const ph = (a.ph + j * 0.5) % 1; q.spin = null; if (ph < duty) { if (q.sw > 0 || q.moved === false) { q.p = onG(mad(h, dirH, tr * (0.5 - ph / duty))); q.sw = 0; q.moved = true; this.stepFoot = j; this.events.push('step'); } q.cur = q.p; q.st = ph / duty; const far = len(sub(q.p, h)); if (far > tr * 0.5 + 0.55) q.p = q.cur = onG(mad(h, dirH, tr * (0.5 - ph / duty))); } else { const s = (ph - duty) / (1 - duty); if (q.sw === 0) q.from = q.cur; q.sw = Math.max(s, 1e-4); q.moved = true; const left = (1 - s) * (1 - duty) * stride, to = onG(mad(h, dirH, tr * 0.5 + left)), e = s * s * (3 - 2 * s); q.cur = mad(mix3(q.from, to, e), up, Math.sin(PI * Math.pow(s, 0.82)) * mix(0.1, 0.3, ss(1.5, 8, sp))); const fd = w.dir(b, q.cur), dig = Math.min(footing(w, b, fd), altitude(b, this.pos) + 0.9) + 0.03 - altitude(b, q.cur); if (dig > 0) q.cur = mad(q.cur, up, dig); q.st = 1; } }
-      else this.shift(q, a.feet[1 - j], h, onG, firm, sp, hv, dt);
+      if (going) { const ph = (a.ph + j * 0.5) % 1; q.spin = null; if (q.up > ph || ph >= duty) q.up = q.up > ph ? 0 : q.up; else if (!q.up && q.sw === 0 && q.moved !== false && dot(sub(this.pos, q.p), dirH) > 0.56) q.up = Math.max(ph, 1e-3); /* the leg cannot follow any longer: off the ground, early */ const u0 = q.up || duty; if (ph < u0) { if (q.sw > 0 || q.moved === false) { q.p = onG(mad(h, dirH, tr * (0.5 - ph / duty))); q.sw = 0; q.moved = true; this.stepFoot = j; this.events.push('step'); } q.cur = q.p; q.st = ph / duty; const far = len(sub(q.p, h)); if (far > tr * 0.5 + 0.55) q.p = q.cur = onG(mad(h, dirH, tr * (0.5 - ph / duty))); } else { const s = (ph - u0) / (1 - u0); if (q.sw === 0) q.from = q.cur; q.sw = Math.max(s, 1e-4); q.moved = true; const left = (1 - ph) * stride, to = onG(mad(h, dirH, tr * 0.5 + left)), e = s * s * (3 - 2 * s); q.cur = mad(mix3(q.from, to, e), up, Math.sin(PI * Math.pow(s, 0.82)) * mix(0.1, 0.3, ss(1.5, 8, sp))); const fd = w.dir(b, q.cur), dig = Math.min(footing(w, b, fd), altitude(b, this.pos) + 0.9) + 0.03 - altitude(b, q.cur); if (dig > 0) q.cur = mad(q.cur, up, dig); q.st = 1; } }
+      else { q.up = 0; this.shift(q, a.feet[1 - j], h, onG, firm, sp, hv, dt); }
     }
     // ---- pose. x turns lift the front, y turns left, z rolls left side down.
     const c = Math.cos(a.ph * tau), s = Math.sin(a.ph * tau), mv = a.move * (1 - a.air) * mix(1, a.go, V.sw), br = Math.sin(T * 1.55), run = a.run, idle = (1 - a.move) * G; P.reset();
@@ -303,14 +308,14 @@ export class Player {
   }
   // Standing feet. A foot stays where it is until the stance asks for another place, then steps there; the other one waits for it. In a whole turn the free foot swings round the planted one.
   shift(q, o, h, onG, firm, sp, hv, dt) {
-    const up = this.up, X = this.x; q.moved = false; q.st = 0.5; if (this.sliding) { q.p = q.cur = onG(mad(h, this.f, q.s * 0.2)); q.sw = 0; return; } const to = firm && sp > 0.3 ? mad(h, hv, 1 / 13) : h; // a push dies out within a thirteenth of its speed: step to where the body will be
+    const up = this.up, X = this.x; q.moved = false; q.st = 0.5; if (this.sliding) { q.p = q.cur = onG(mad(h, this.f, q.s * 0.2)); q.sw = 0; return; } const to = firm && sp > 0.3 ? mad(h, hv, Math.min(1 / 13, 0.36 / sp)) : h; // a push dies out within a thirteenth of its speed: step to where the body will be, but no further than the leg reaches
     if (X.spin === 1 && firm && X.t > 0.03 && q.s === X.side) { X.spin = 2; q.from = q.cur; q.sw = 1e-3; q.spin = { c: o.p }; }
     if (q.sw > 0) {
       const s = q.sw = Math.min(1, q.sw + dt * (q.spin ? 1 / 0.34 : firm ? 6.4 + sp * 0.35 : 3.8)); if (s >= 1) { q.p = q.cur = onG(to); q.sw = 0; q.spin = null; if (firm) this.events.push('step'); return; } const e = s * s * (3 - 2 * s), goal = onG(to);
       if (q.spin) { const c = q.spin.c, y0 = dot(sub(q.from, c), up), y1 = dot(sub(goal, c), up), v0 = mad(sub(q.from, c), up, -y0), v1 = mad(sub(goal, c), up, -y1), l0 = len(v0), l1 = len(v1); if (l0 > 0.02 && l1 > 0.02) { const an = (Math.atan2(dot(cross(v0, v1), up), dot(v0, v1)) - X.side * TAU) * mix(s, e, 0.5); q.cur = mad(mad(c, rotAxis(mul(v0, 1 / l0), up, an), mix(l0, l1, e) * (1 + 0.12 * Math.sin(PI * s))), up, mix(y0, y1, e) + 0.17 * Math.sin(PI * s)); return; } }
       q.cur = mad(mix3(q.from, goal, e), up, Math.sin(PI * s) * (firm ? 0.1 : 0.08)); return;
     }
-    const d = sub(q.p, to), err = len(mad(d, up, -dot(d, up))), wait = o.sw > 0 && o.sw < (firm ? 0.62 : 0.9) && !(sp > 2 && err > 0.4 && o.sw > 0.12); if (err > (firm ? 0.13 : sp > 0.2 ? 0.1 : 0.17) && !wait && !(X.spin && q.s === -X.side && X.t < 0.45 && err < 0.45)) { q.from = q.cur; q.sw = 1e-3; } else q.cur = q.p;
+    const d = sub(q.p, to), err = len(mad(d, up, -dot(d, up))), g = sub(q.p, this.pos), gone = len(mad(g, up, -dot(g, up))), wait = o.sw > 0 && o.sw < (firm ? 0.62 : 0.9) && !(sp > 2 && (gone > 0.66 || (err > 0.4 && o.sw > 0.12))); if (err > (firm ? 0.13 : sp > 0.2 ? 0.1 : 0.17) && !wait && !(X.spin && q.s === -X.side && X.t < 0.45 && err < 0.45)) { q.from = q.cur; q.sw = 1e-3; } else q.cur = q.p;
   }
   // A blow: the body gives way from where it came, folds a little, and finds itself again.
   sting(dt, F) {
@@ -358,7 +363,7 @@ export class Player {
   draw(dt) {
     const R = this.R, b = this.body; if (!R || !R.bodies || !b) return; if (!this.model) { if (!R.g || !R.g.model) return this.effects(dt); this.model = R.g.model(belted(this.mesh || (Props.explorerMesh || Base.explorerMesh)())); }
     if (this.riding) this.sit(); const { F, p } = this.stand(), first = this.c.k < 0.12; if (first !== !!this.hideHead) { this.hideHead = first; this.write(); }
-    if (!(this.c.k >= 0.12 && this.c.d * this.c.k < 0.7)) R.bodies.push({ m: this.model, f: F, p, s: 1, bones: this.bones, glow: this.a.lamp, att: this.speed > 0.6 && !this.still ? 1 : 0, tint: this.hot > 0.05 ? [1 + this.hot, 1 - 0.2 * this.hot, 1 - 0.4 * this.hot, 0] : undefined }); this.effects(dt);
+    if (!(this.c.k >= 0.12 && this.c.d * this.c.k < 0.7)) R.bodies.push({ m: this.model, f: F, p, s: 1, bones: this.bones, glow: this.a.lamp, att: this.speed > 0.6 && !this.still ? 1 : 0, tint: this.hot > 0.05 ? [1 + this.hot, 1 - 0.2 * this.hot, 1 - 0.4 * this.hot, 0.6 * this.hot] : undefined }); this.effects(dt);
   }
   effects() {
     const R = this.R, w = this.world, up = this.up, J = this.a.jet; if (!R.beams || !R.lights) return;
@@ -368,17 +373,18 @@ export class Player {
 
   // ---------- the camera ----------
   camera(cam, dt) {
-    if (!cam || !this.body) return; dt = frameTime(dt); const w = this.world, b = this.body, c = this.c, a = this.a; if (this.riding) this.sit(); const up = this.up, size = this.riding ? (this.riding.sp?.def?.height || 1.6) * (this.riding.scale || 1) : 0, big = c.big = Math.abs(c.big - size) < 0.01 ? size : mix(c.big, size, damp(2.6, dt)); this.aim();
+    if (!cam || !this.body) return; dt = frameTime(dt); const w = this.world, b = this.body, c = this.c, a = this.a; if (this.riding) this.sit(); const up = this.up, size = this.riding ? bulk(this.riding) : 0, big = c.big = Math.abs(c.big - size) < 0.01 ? size : mix(c.big, size, damp(2.6, dt)); this.aim();
     c.k = mix(c.k, this.third ? 1 : 0, damp(9, dt)); if (Math.abs(c.k - (this.third ? 1 : 0)) < 0.004) c.k = this.third ? 1 : 0;
     // The pivot trails a little behind the body, as if on a spring.
     const e = Math.exp(-13 * dt), rel = this.vel; c.lag = c.lag.map((v, i) => v * e + rel[i] * (1 - e) / 13); const cap = len(c.lag); if (cap > 1.1) c.lag = mul(c.lag, 1.1 / cap); c.yo = mix(c.yo, a.yo + a.dip * 0.55, damp(20, dt));
-    c.fov = mix(c.fov, 1.05 + 0.07 * a.run + 0.1 * a.jet * sat(this.speed / 10), damp(3.5, dt)); const V = this.view, F = frame(V, up), swim = this.a.swim;
+    c.fov = mix(c.fov, 1.05 + 0.07 * a.run + 0.1 * a.jet * sat(this.speed / 10), damp(3.5, dt)); const swim = this.a.swim, rk = a.ride * ss(0, 1, c.k); let V = this.view; // on a mount the eye stands a little to the right and above, and looks across its back
+    if (rk > 0.001) { const o = this.riding ? (c.ang = OVER[this.riding.sp?.def?.id] || SIDE) : c.ang || SIDE; V = rotAxis(V, up, o[0] * rk); const r = norm(cross(V, up)), v = rotAxis(V, r, -o[1] * rk); if (dot(v, up) > -0.96) V = v; } const F = frame(V, up);
     // The rider sits on the animal's back, but the camera takes only the slow part of its bouncing.
     let at = this.pos; const M = this.riding; if (M && finite(M.pos)) { const r = sub(this.pos, M.pos); c.seat = c.seat && c.on === M && len(sub(c.seat, r)) < 6 ? mix3(c.seat, r, damp(6, dt)) : r; c.on = M; at = add(M.pos, c.seat); } else c.on = null; c.hop = mul(c.hop, Math.exp(-4.5 * dt)); if (len(c.hop) > 1e-3) at = add(at, c.hop);
     const bobA = (1 - c.k) * (this.grounded ? a.move : 0) * (1 - 0.3 * a.run), eye = mad(mad(at, up, mix(HEAD, 1.55, swim) + c.yo + (this.riding ? 0 : -a.hip * 0.6) + bobA * 0.028 * Math.sin((a.ph * 2 + 0.2) * TAU)), this.f, 0.13 * (1 - c.k)), first = mad(eye, F.r, bobA * 0.014 * Math.sin(a.ph * TAU));
     let p = first; if (c.k > 0) {
-      let piv = sub(mad(mad(at, up, 1.66 + 0.16 * big + c.yo - 0.25 * swim), F.r, 0.42 * (1 - sat(big / 4))), c.lag), want = 3.9 + 0.7 * a.run + 1.3 * a.jet + 0.6 * swim + big * 1.55, back = norm(mad(mul(V, -1), up, 0.05));
-      let free = want; const gap = q => { const d = w.dir(b, q); return altitude(b, q) - lid(w, b, d); }; let g0 = gap(piv); if (g0 < -0.8) { piv = mad(at, up, 1.66 + 0.16 * big + c.yo - 0.25 * swim); g0 = gap(piv); } if (g0 < 0.6) { piv = mad(piv, up, 0.6 - g0); g0 = 0.6; } for (let i = 1; i <= 12; i++) { const s = want * i / 12, g = gap(mad(piv, back, s)); if (g < 0.32) { const t = g0 > 0.32 ? (g0 - 0.32) / Math.max(1e-4, g0 - g) : 0; free = want * (i - 1 + t) / 12; break; } g0 = g; }
+      const seen = 1.7 + big * 1.08, top = mix(1.66 + c.yo - 0.25 * swim, 0.86 - 0.1 * big, rk); let piv = sub(mad(mad(at, up, top), F.r, mix(0.42, 0.05 * seen, rk)), c.lag), want = mix(3.9 + 0.7 * a.run + 1.3 * a.jet + 0.6 * swim, seen * (1 + 0.1 * sat(this.speed / 16)), rk), back = norm(mad(mul(V, -1), up, 0.05)); if (rk > 0.001 && c.ang && c.ang[2]) back = rotAxis(back, up, c.ang[2] * rk);
+      let free = want; const gap = q => { const d = w.dir(b, q); return altitude(b, q) - lid(w, b, d); }; let g0 = gap(piv); if (g0 < -0.8) { piv = mad(at, up, top); g0 = gap(piv); } if (g0 < 0.6) { piv = mad(piv, up, 0.6 - g0); g0 = 0.6; } for (let i = 1; i <= 12; i++) { const s = want * i / 12, g = gap(mad(piv, back, s)); if (g < 0.32) { const t = g0 > 0.32 ? (g0 - 0.32) / Math.max(1e-4, g0 - g) : 0; free = want * (i - 1 + t) / 12; break; } g0 = g; }
       for (const s of this.near) { if (s.h < 20) continue; const q = sub(s.p, piv), fb = mad(back, up, -dot(back, up)), fl2 = len(fb); if (fl2 < 0.2) continue; const x = dot(q, fb) / fl2, off = len(mad(mad(q, up, -dot(q, up)), fb, -x / fl2)); if (x > 0.6 && off < s.r + 0.15) free = Math.min(free, Math.max(1.1, (x - s.r - 0.2) / fl2)); }
       free = Math.max(free, 0.95); c.d = mix(c.d, free, damp(free < c.d - 0.02 && free < want ? 22 : 3, dt)); if (free < want) c.d = Math.min(c.d, free + 0.6); let q = mad(piv, back, c.d * mix(0.25, 1, c.k)); for (let i = 0; i < 6 && gap(q) < -0.8; i++) { c.d *= 0.72; q = mad(piv, back, c.d * mix(0.25, 1, c.k)); } // never lifted onto a cliff: it comes closer instead
       p = mix3(first, q, ss(0, 1, c.k));

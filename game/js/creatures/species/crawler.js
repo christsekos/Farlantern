@@ -23,23 +23,9 @@ function eye(k, c, r, fwd, bone) {
 }
 // Part of a dome round the eye, from angle b0 (behind) to b1 (in front): the lid, and the heavy brow plate above it.
 function dome(k, c, r, H, bone, b0, b1, flare, o) { k.sheet(16, 10, (u, v) => { const a = PI * (0.98 - 0.96 * u), b = mix(b0, b1, v), x = C(a), y = S(a) * S(b), z = S(a) * C(b), q = r * (1 + flare * v * v * S(a)); return { p: [0, 1, 2].map(i => c[i] + q * (H.x[i] * x + H.y[i] * y + H.f[i] * z)), w: bone, s: o.rim ? ss(0.75, 1, v) : 0.62, glow: o.rim ? 0.25 * ss(0.8, 1, v) : 0 }; }, { region: o.region, thin: 0.05 }); }
-// Keeps starts and stops smooth. A leg caught mid-swing when a walk begins steps from where it stands, and a leg left
-// too far behind takes a quick extra step that lands on its normal schedule, so the body never has to drop to reach it.
-function ease(G, M, c, lift, lim) {
-  const O = G.o, sp = c.speed / c.scale, mov = sp > 0.06, st = G.duty * O.stride * mix(0.75, 1.9, sat(sp / O.runSpeed)) * Math.min(1, sp / 0.35), up = G.legs.filter(l => l.sw > 0 && l.sw < 1).length;
-  const path = (l, a, b, q) => { const e = q * q * (3 - 2 * q), h = S(PI * q) * lift * c.scale; l.now = [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * e + c.up[i] * h); };
-  G.legs.forEach((l, i) => {
-    const ph = (c.phase + l.phase) % 1; if (mov && !M.mov && l.sw > 0) l.s0 = l.sw;
-    if (l.x > 0) { if (!mov || ph > G.duty) { l.x = 0; if (l.sw > 0) { l.from = l.seen; l.s0 = Math.min(l.sw, 0.95); } } else { l.x = Math.min(1, l.x + c.dt * 7); const to = c.ground(c.world([l.tip[0], 0, l.tip[2] - st * (0.5 - ph / G.duty)])); path(l, l.x0, to, l.x); l.pitch = 0.5 * S(PI * l.x); l.to = to; l.sw = 0.5; if (l.x === 1) { l.w = to; l.now = to; l.sw = 0; l.x = 0; } } }
-    else if (l.sw === 0 && l.w) { const q = c.local(l.w), e = Math.hypot(q[0] - l.tip[0], q[2] - l.tip[2]); if (mov ? e > lim : e > lim || (e > 0.05 && up < G.legs.length / 3 && i % 3 === Math.floor(c.t * 5) % 3)) { l.x0 = l.from = l.to = l.now = l.w; l.sw = 0.001; if (mov) l.x = 0.001; } }
-    if (l.s0) { if (l.sw < l.s0 || l.sw >= 1) l.s0 = 0; else { const q = (l.sw - l.s0) / (1 - l.s0); path(l, l.from, l.to, q); l.pitch *= q; } }
-    l.seen = l.now;
-  });
-  M.mv = (M.mv || 0) + ((mov ? 1 : 0) - (M.mv || 0)) * Math.min(1, c.dt * 7); M.mov = mov;
-}
 export default {
   id: 'crawler', name: 'Glass crawler', kind: 'crawler', height: 0.62, headSize: 0.4, head: 'head', size: [0.75, 1.3], young: 0.4, herd: [2, 5], walk: 0.6, run: 2.8, voice: 'click', studioPal: 'dune', biomes: ['dune', 'ember', 'lumen'],
-  gait: { stride: 0.42, duty: 0.7, lift: 0.055, runDuty: 0.52, runSpeed: 2.6, bounce: 0.003 }, lookLimit: [0.8, 0.5],
+  gait: { stride: 0.42, duty: 0.7, lift: 0.055, runDuty: 0.52, runSpeed: 2.6, bounce: 0.003, far: 0.165 }, lookLimit: [0.8, 0.5],
   build(k, r, P) {
     const L = k.lod, broad = r.range(0.93, 1.08), tall = r.range(0.9, 1.12), sweep = r.range(0.85, 1.2), warm = r(), hue = r(), long = r.range(0.92, 1.12), vary = Array.from({ length: NP }, () => r.range(0.86, 1.1));
     const dune = P.kind === 'dune', hot = P.kind === 'ember', lum = !dune && !hot;
@@ -112,13 +98,13 @@ export default {
   },
   pose(p, c) {
     const m = c.m, t = c.t, G = c.gait, run = G.run, br = S(t * 1.1 + c.seed * 9), ph = c.phase * PI * 2, mov = Math.min(1, c.speed / c.scale / 0.5);
-    G.o.stride = 0.42 * (1 - 0.4 * Math.min(1, Math.abs(c.turn) / 0.6)) * (1 - 0.3 * run); ease(G, c.mem, c, 0.055, 0.165); // short legs: quick small steps at a run and through a turn
-    p.move('body', 0, 0.006 * br - m.rest * 0.075 - m.fear * 0.035 - run * 0.02 - c.mem.mv * 0.012 + m.show * 0.035 + m.alert * 0.03, 0);
+    G.o.stride = 0.42 * (1 - 0.4 * Math.min(1, Math.abs(c.turn) / 0.6)) * (1 - 0.3 * run); // short legs: quick small steps at a run and through a turn
+    p.move('body', 0, 0.006 * br - m.rest * 0.075 - m.fear * 0.035 - run * 0.02 - c.gait.go * 0.012 + m.show * 0.035 + m.alert * 0.03, 0);
     // the spine snakes a little, bends into turns, and rears in front when something catches its eye
     c.mem.tn = (c.mem.tn || 0) + (c.turn - (c.mem.tn || 0)) * Math.min(1, c.dt * 5); const bend = -c.mem.tn * 0.12; ['fore0', 'fore1'].forEach((b, i) => p.turn(b, m.alert * 0.2 + m.call * 0.1 + m.show * 0.06 - m.feed * 0.05 + m.fear * 0.03 + 0.02 * S(ph * 2 - i), 0.07 * mov * S(ph + 0.9 * (i + 1)) - bend + c.look[0] * 0.14, 0)); ['back0', 'back1', 'back2'].forEach((b, i) => p.turn(b, 0.015 * S(ph * 2 + i) - 0.05 * m.show, -0.07 * mov * S(ph - 0.9 * (i + 1)) + bend + 0.03 * S(t * 0.8 - i) * (1 - m.rest), 0));
     const sing = m.call * (0.62 + 0.38 * S(t * 5.5)), chew = m.feed * (0.5 + 0.5 * S(t * 6)); p.turn('head', c.look[1] * 0.6 - m.feed * (0.2 + 0.06 * S(t * 3)) + m.alert * 0.1 + m.call * 0.06 - m.rest * 0.14 - m.fear * 0.04, c.look[0] * 0.6 + m.feed * 0.25 * S(t * 0.8), 0.08 * S(t * 0.7) * (1 - run)); p.turn('jaw', -0.62 * sing - 0.26 * chew - 0.04 * m.alert - 0.02 * (1 + br));
     // eyes: a lid and, above it, a brow plate that lifts, frowns and droops
-    const sq = sat(0.16 + m.rest * 0.95 + m.show * 0.16 + m.call * 0.3 - m.alert * 0.16 - m.fear * 0.14), brow = 0.34 * sq + 0.5 * m.fear - 0.42 * m.alert - 0.24 * m.show - 0.2 * sing + 0.05 * S(t * 0.9 + c.seed * 5);
+    const sq = Math.max(c.wink, sat(0.16 + m.rest * 0.95 + m.show * 0.16 + m.call * 0.3 - m.alert * 0.16 - m.fear * 0.14)), brow = 0.34 * sq + 0.5 * m.fear - 0.42 * m.alert - 0.24 * m.show - 0.2 * sing + 0.05 * S(t * 0.9 + c.seed * 5);
     for (const [n, q] of [['L', -1], ['R', 1]]) {
       const h = HINGE[n], a = -2.0 * sq - 0.75 * ss(0.6, 1, sq), w = -(brow + 0.09 * S(t * 0.55 + q)), f = q * (0.3 * m.fear - 0.12 * m.alert); p.turn('lid' + n, h.x[0] * a, h.x[1] * a, h.x[2] * a); p.turn('ridge' + n, h.x[0] * w + h.f[0] * f, h.x[1] * w + h.f[1] * f, h.x[2] * w + h.f[2] * f);
       const g = S(t * 6 + (q > 0 ? PI : 0)), idle = S(t * 1.6 + q * 1.1) * (1 - m.rest); p.turn('comb' + n, 0.09 * idle + m.feed * (0.12 + 0.42 * g) + 0.62 * sing + 0.2 * m.alert - 0.3 * m.rest - 0.2 * m.fear - 0.35 * run + 0.05 * S(ph * 2) * mov, q * (0.03 * idle + 0.2 * sing + 0.1 * m.show), q * (0.3 * sing + 0.15 * m.show + 0.1 * m.feed * g));
@@ -128,8 +114,8 @@ export default {
     // bonnet: up when curious, laid flat under the leaves when afraid
     p.turn('hood', 0.3 - 0.05 * br + m.alert * -0.24 + m.show * -0.12 - sing * 0.12 + run * 0.35 + m.fear * 0.4 + m.rest * 0.3 + m.feed * 0.12, 0, 0);
     // leaves: a ripple that follows the legs, or a full display
-    const base = 0.12 + 0.95 * m.show + 0.3 * m.call + 0.2 * m.alert - 0.32 * m.rest - 0.26 * run - 0.34 * m.fear + 0.1 * m.feed; for (let i = 0; i < NP; i++) for (const [n, q] of [['L', -1], ['R', 1]]) {
-      const w = 0.2 * mov * (1 - 0.6 * run) * S(ph - i * 0.75 + (q > 0 ? PI : 0)) + (0.05 + 0.12 * m.show) * (1 - m.rest) * (1 - 0.6 * m.fear) * S(t * (1.1 + m.show * 0.9) - i * 0.75) + m.call * 0.07 * S(t * 31 + i * 2.1) + m.fear * 0.02 * S(t * 27 + i), a = Math.max(-0.24, base + w); p.turn('pet' + n + i, 0.1 * m.show * S(t * 1.1 - i * 0.6), q * (0.1 * a - m.show * 0.12), q * a);
+    const wave = c.clock('leaves', 1.1 + m.show * 0.9), base = 0.12 + 0.95 * m.show + 0.3 * m.call + 0.2 * m.alert - 0.32 * m.rest - 0.26 * run - 0.34 * m.fear + 0.1 * m.feed; for (let i = 0; i < NP; i++) for (const [n, q] of [['L', -1], ['R', 1]]) {
+      const w = 0.2 * mov * (1 - 0.6 * run) * S(ph - i * 0.75 + (q > 0 ? PI : 0)) + (0.05 + 0.12 * m.show) * (1 - m.rest) * (1 - 0.6 * m.fear) * S(wave - i * 0.75) + m.call * 0.07 * S(t * 31 + i * 2.1) + m.fear * 0.02 * S(t * 27 + i), a = Math.max(-0.24, base + w); p.turn('pet' + n + i, 0.1 * m.show * S(t * 1.1 - i * 0.6), q * (0.1 * a - m.show * 0.12), q * a);
     }
   }
 };

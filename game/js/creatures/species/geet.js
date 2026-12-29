@@ -138,7 +138,7 @@ export default {
     k.skin(R.HORN, { a: mul(dark, 0.55), b: cream, c: dark, pattern: PATTERN.FADE, scale: 20, sharp: 0.1, rough: 0.3, counter: 0 });
     k.skin(R.CREST, { a: mul(dark, 0.95), b: mix3(brown, sand, 0.7), c: dark, pattern: PATTERN.FADE, scale: 40, sharp: 0.2, rough: 0.78, counter: 0 });
     k.skin(R.GLOW, { a: [0.9, 0.9, 0.86], b: [0.9, 0.9, 0.86], c: [0.9, 0.9, 0.86], rough: 0.3, glow: [1, 0.97, 0.9], glowAmt: 0.5, counter: 0 });
-    k.skin(R.EYE, { a: hex('#d79a28'), b: hex('#8f5a14'), c: mul(dark, 0.3), glow: hex('#ff9d1a'), glowAmt: 0.05, pattern: 0 });
+    k.skin(R.EYE, { pupil: 1.16, a: hex('#d79a28'), b: hex('#8f5a14'), c: mul(dark, 0.3), glow: hex('#ff9d1a'), glowAmt: 0.05, pattern: 0 });
 
     // ---- bones
     const body = k.bone('body', null, BACK[3]), chest = k.bone('chest', body, BACK[4]), loin = k.bone('loin', body, BACK[2]), hip = k.bone('hip', loin, BACK[1]), neck = k.spine('neck', chest, BACK.slice(5)), head = k.bone('head', neck[2], BACK[8]), jaw = k.bone('jaw', head, hd(0, -0.04, -0.005));
@@ -331,7 +331,7 @@ export default {
     M.idle = still && m.alert + m.feed + m.rest + m.show + m.fear < 0.1 ? M.idle + dt : 0; const long = M.idle > 8 + 6 * c.seed && (M.idle * 0.045 + c.seed) % 1 < 0.6, cl = q => ss(0.02, 0.97, q);
     ease('go', sat(sp / 0.5), 9, 7); ease('rest', off(m.rest), 4, out); ease('show', off(m.show), 5, out); ease('feed', off(m.feed), 5, out); ease('sit', still && m.fear < 0.2 && (m.alert > 0.35 || long) ? 1 : 0, 3, out); ease('k', still && (m.fear < 0.2 && (m.alert > 0.35 || long) || Math.max(m.rest, m.show, m.feed) > 0.2) ? 1 : 0, 4, out);
     const go = M.go, walk = go * (1 - run), rest = cl(M.rest), show = cl(M.show) * (1 - rest), feed = cl(M.feed) * (1 - rest) * (1 - show), sit = cl(M.sit) * (1 - rest) * (1 - show) * (1 - feed), stand = 1 - rest - show - feed - sit, fear = m.fear, call = m.call * (1 - rest), alert = m.alert * (1 - rest);
-    const br = S(t * (1.5 + 2.5 * fear + 2 * run) + z), ph = c.phase, W = 2 * PI, ext = C((ph - 0.85) * W) * run, fly = clamp((ph % 1 - 0.65) / 0.37, 0, 1), air = run * ss(0, 0.42, fly) * ss(1, 0.55, fly), tuck = run * ss(0.16, 0.36, ph % 1) * ss(0.54, 0.38, ph % 1), sway = S(ph * W) * walk, cower = fear * (1 - go);
+    const br = S(c.clock('a', 1.5 + 2.5 * fear + 2 * run) + z), ph = c.phase, W = 2 * PI, ext = C((ph - 0.85) * W) * run, fly = clamp((ph % 1 - 0.65) / 0.37, 0, 1), air = run * ss(0, 0.42, fly) * ss(1, 0.55, fly), tuck = run * ss(0.16, 0.36, ph % 1) * ss(0.54, 0.38, ph % 1), sway = S(ph * W) * walk, cower = fear * (1 - go);
     G.o.stride = Math.min(mix(0.8 + 0.09 * sp, 1.4 + 0.21 * sp, run), 0.57 / G.duty) / mix(0.75, 1.9, sat(sp / 4)); // never longer than a hand or foot can follow
     // ---- builds: no two are quite the same size anywhere
     const b1 = ss(0.05, 0.95, (c.seed * 17.6) % 1), b2 = (c.seed * 41.7) % 1, b3 = (c.seed * 73.1) % 1, yg = c.young ? 1 : 0, headS = mix(0.94, 1.06, b3) * (1 + 0.24 * yg), earS = headS * mix(0.85, 1.15, b2) * (1 + 0.08 * yg), tailS = mix(1.13, 0.9, b1) * (1 + 0.14 * fear) * (1 - 0.1 * yg), A = p.S; // b1: from long-legged to stocky
@@ -353,7 +353,7 @@ export default {
     p.turn(K.jaw, -call * (0.42 + 0.1 * S(t * 23) + 0.08 * S(t * 7)) - 0.16 * chew - 0.1 * fear * (0.6 + 0.4 * S(t * 9)) - 0.06 * show, 0, 0);
 
     // ---- ears, eyes and quills: how it feels
-    const wide = 0.13 * alert + 0.24 * fear + 0.16 * show + 0.06 * dart(t * 0.8, z + 3) - 0.16 * call - 0.8 * rest - 0.12 * feed * up, back = 0.24 * run * (1 - fear) + 0.95 * fear + 0.05 * call + 0.35 * rest, hear = (1 - fear) * (1 - 0.5 * run) * (1 - 0.7 * alert), ey = clamp(c.look[0] * (1 - rest) - yaw, -0.3, 0.3) + 0.12 * dart(t * 0.9, z + 7) * (1 - rest), ez = 0.06 * dart(t * 0.8, z + 9) + 0.12 * c.look[1];
+    const wide = Math.min(0.13 * alert + 0.24 * fear + 0.16 * show + 0.06 * dart(t * 0.8, z + 3) - 0.16 * call - 0.8 * rest - 0.12 * feed * up, 0.3 - 1.1 * c.wink), back = 0.24 * run * (1 - fear) + 0.95 * fear + 0.05 * call + 0.35 * rest, hear = (1 - fear) * (1 - 0.5 * run) * (1 - 0.7 * alert), ey = clamp(c.look[0] * (1 - rest) - yaw, -0.3, 0.3) + 0.12 * dart(t * 0.9, z + 7) * (1 - rest), ez = 0.06 * dart(t * 0.8, z + 9) + 0.12 * c.look[1];
     for (let i = 0; i < 2; i++) {
       const s = i ? 1 : -1, w = hear * (0.28 * dart(t * 0.4 + i * 0.5, z + 20 * i + 13) + 0.75 * sat(dart(t * 0.7, z + 21 * i + 5) * 5 - 3.6)), f = 0.03 * S(t * 31 + i) * ss(0.93, 1, S(t * 0.9 + z + i * 2)); // each ear follows sounds of its own, and flicks
       p.turn(K.ear[i], 0.95 * back - 0.14 * alert - 0.1 * show + f * 6, s * (0.35 * alert * (1 - fear) - w - 0.8 * back), s * (-0.3 * back - 0.1 * w - 0.12 * rest + 0.06 * alert)); p.turn(K.tip[i], 0.2 * back - 0.06 * alert, 0, s * -0.12 * w);
@@ -375,7 +375,7 @@ export default {
     if (!held) M.w0 = null; else if (!M.w0) M.w0 = G.legs.map(l => { const w = l.sw > 0 ? c.ground(l.now) : l.w; return w.slice(); });
     if (still && !held) for (let i = 0; i < 4; i++) { const l = G.legs[i], w = c.local(l.w), q = c.ground(c.world([l.tip[0], 0, l.tip[2]])), e = Math.hypot(w[0] - l.tip[0], w[2] - l.tip[2]); if (l.sw === 0 && e > (G.legs[(i + 2) % 4].sw === 0 ? 0.2 : 0.3)) { l.from = l.w; l.to = q; l.sw = 0.001; l.now = l.w; } } // gathers itself quickly after a sudden stop
     for (let i = 0; i < 4; i++) {
-      const l = G.legs[i], fore = i % 2 === 0, r = i > 1 ? 1 : 0, s = r ? 1 : -1, T = fore ? FP : HP, q = (ph + mix(l.phase, l.runPhase, G.gallop)) % 1, busy = fore && r === hand, L = l.tip; let lift = L[1], pitch, spread = 0, grip = 0; const mine = M.leg[i], o = K.limb[i];
+      const l = G.legs[i], fore = i % 2 === 0, r = i > 1 ? 1 : 0, s = r ? 1 : -1, T = fore ? FP : HP, q0 = (ph + mix(l.phase, l.runPhase, G.gallop)) % 1, q = l.sw === 0 && l.done && q0 > G.duty ? 0 : q0 /* landed a moment early */, busy = fore && r === hand, L = l.tip; let lift = L[1], pitch, spread = 0, grip = 0; const mine = M.leg[i], o = K.limb[i];
       if (held) {
         const d = 0.09 * ((i * 3 + r) % 4), e = x => ss(d, 0.62 + d, x), n0 = 1 / (M.sit + M.rest + M.show + M.feed + 1e-9), k = e(M.k), vs = e(M.sit * n0), vr = e(M.rest * n0), vh = e(M.show * n0), vf = e(M.feed * n0), n = 1 / Math.max(1e-6, vs + vr + vh + vf), es = vs * n, er = vr * n, eh = vh * n, ef = vf * n, wv = (a, b, g, h) => a * es + b * er + g * eh + h * ef, swap = 4 * (es * (er + eh + ef) + er * (eh + ef) + eh * ef);
         const reach = busy ? 1 : 0, paw = busy ? es * k * ss(0.5, 0.85, S(t * 0.85 + z)) : 0, x = wv(T.sit[0], T.rest[0], T.show[0], T.feed[0]) * s + 0.05 * paw * s + curl * T.rest[4] * er, y = 0.35 * paw + wv(T.sit[1], T.rest[1], (T.show[1] + (fore ? 0.05 * S(t * 2.6 + r * 1.9) : 0)) * eh * k, T.feed[1] + reach * mix(0.012 * S(t * 9) * ss(0.12, 0.2, pick) * down, 0.4 + 0.01 * chew, up)), f = 0.02 * paw + wv(T.sit[2], T.rest[2], T.show[2] + (fore ? 0.03 * S(t * 2.1 + r * 2.3) + 0.3 * S(PI * eh * k) : 0), T.feed[2] + reach * mix(0.13, 0.235, up)); pitch = wv(T.sit[3], T.rest[3], T.show[3] + (fore ? 0.15 * S(t * 3.1 + r) : 0), T.feed[3] + reach * mix(0.25, 0.95, up));
@@ -383,8 +383,9 @@ export default {
         const g1 = c.ground(c.world([mix(x, x - s * 0.035, reach * ef * up), 0, -f])), g0 = M.w0[i]; l.w = [mix(g0[0], g1[0], k), mix(g0[1], g1[1], k), mix(g0[2], g1[2], k)]; l.sw = 0; lift += y * k + 0.07 * S(PI * k) * (k < 0.999 ? 1 : 0) + 0.06 * Math.min(1, swap) * k; if (fore) lift = Math.min(lift, Math.max(L[1], p.P[o.up][1] - 0.08) + 1 - sat(eh * 8)); /* hands go up no faster than the shoulders */ l.now = l.w; pitch *= k; spread = fore ? 0.3 * eh + reach * ef * 0.22 * ss(0.36, 0.2, pick) - 0.1 * er : 0; grip = fore ? paw * (0.3 + 0.25 * S(t * 4.5)) + reach * ef * 0.75 * ss(0.22, 0.36, pick) * ss(1, 0.9, pick) - 0.12 * eh * (1 + S(t * 5 + r)) + 0.15 * er : 0;
       } else {
         const push = (fore ? 0.62 : 0.72) * go, sw = l.sw > 0 ? l.sw : 0; pitch = sw ? push * (1 - ss(0.1, 0.75, sw)) + (fore ? 0.75 : 0.5) * S(PI * Math.min(1, sw * 1.2)) * (0.45 + 0.55 * go) - (fore ? 0.45 : 0.15) * run * S(PI * sat((sw - 0.45) / 0.55)) : push * ss(G.duty * 0.5, G.duty, q) * go;
+        if (sw && (!mine.s || sw < mine.s)) mine.f0 = c.local(l.from);
         if (sw && !fore && run > 0.001) { // On the run the hind legs trail with the soles up while it flies, and swing through late and low. Their path is drawn beside the body.
-          if (!mine.s || sw < mine.s) mine.f0 = c.local(l.from); const F0 = mine.f0, reach = G.o.stride * mix(0.75, 1.9, sat(sp / 4)), e = ss(0.32, 0.97, sw), u = 1 - sw, k = (1 - G.duty) * reach, y0 = c.local(l.from)[1], y1 = c.local(l.to)[1];
+          const F0 = mine.f0, reach = G.o.stride * mix(0.75, 1.9, sat(sp / 4)), e = ss(0.32, 0.97, sw), u = 1 - sw, k = (1 - G.duty) * reach, y0 = c.local(l.from)[1], y1 = c.local(l.to)[1];
           l.now = mix3(l.now, c.world([mix(F0[0], L[0], e), mix(y0, y1, sw) + 0.25 * S(PI * Math.pow(sw, 0.62)) + 0.1 * air, mix(F0[2] + 0.1 * ss(0, 0.3, sw), L[2] - G.duty * reach * 0.5, e) + k * (sw * Math.exp(-sw * 8) - u * Math.exp(-u * 16))]), run); pitch = mix(pitch, mix(push, 1.85, ss(0, 0.2, sw)) * ss(0.75, 0.36, sw) + 0.3 * ss(0.4, 0.7, sw) * u, run);
         }
         mine.s = sw;

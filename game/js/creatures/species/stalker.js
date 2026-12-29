@@ -69,7 +69,7 @@ const DROP = [0.17, 0.36, 0.35, 0.2], RISE = [0.17, 0.25, 0.18];
 
 export default {
   id: 'stalker', name: 'Dusk stalker', kind: 'walker', height: 2.4, headSize: 0.42, head: 'head', size: [0.88, 1.14], young: 0.5, herd: [1, 3], walk: 1.15, run: 11, voice: 'choir', studioPal: 'verdant', biomes: ['verdant', 'dune', 'lumen'],
-  gait: { stride: 1.8, duty: 0.68, lift: 0.2, runDuty: 0.34, runSpeed: 9.5, bounce: 0.016 }, lookLimit: [1.2, 0.7],
+  gait: { stride: 1.8, duty: 0.68, lift: 0.2, runDuty: 0.26, runSpeed: 9.5, bounce: 0.016 }, lookLimit: [1.2, 0.7],
   build(k, r, P) {
     const v = { lash: r.range(0.88, 1.14), sweep: r.range(0.85, 1.2), warm: r(), tail: r.range(0.92, 1.1), pupil: r.range(0.85, 1.2), beat: r.range(0, 6), shade: r.range(0.85, 1.25) }, rr = Array.from({ length: 96 }, () => r());
     // ---- colour: a pale fawn coat, smoked round the eye down to a line of kohl; inside, an evening sky: gold, rose, night
@@ -199,7 +199,7 @@ export default {
     for (const [n, s] of [['L', -1], ['R', 1]]) { p.move('irisF' + n, -s * sink, 0, gaze - wide); p.move('irisB' + n, -s * sink, 0, gaze + wide); p.move('sun' + n, -s * sink, sunY, gaze); p.scale('sun' + n, sunk); } // as it shuts, the lens sinks between the lids
     // asleep the legs fold under it, one after another
     g.legs.forEach((l, i) => { l.pole0 ??= l.pole; const s = Math.sign(l.tip[0]), fore = l.tip[2] < 0; l.pitch = l.pitch * wake - (fore ? 1.3 : 1.45) * rest; l.pole = rest > 0.01 ? [mix(l.pole0[0], s * (fore ? 1.1 : 0.55), rest), (fore ? 0.12 : 0.3) * rest, l.pole0[2]] : l.pole0; if (rest > 0.01 && c.speed < 0.05) { const e = ss(0.08 + 0.1 * i, 0.5 + 0.1 * i, rest); l.w = c.ground(c.world([l.tip[0] * (1 + (fore ? 0.35 : 0.25) * e), 0, l.tip[2] - (fore ? 0.52 : 0.3) * e])); l.sw = 0; l.now = mad(l.w, c.up, S(PI * e) * 0.1 * c.scale); } });
-    p.move('body', 0, 0.006 * br * still - rest * 1.1 - m.feed * 0.3 - walk * 0.12 - m.fear * 0.16 - m.show * 0.08 + m.alert * 0.02 + run * (0.05 * C(ph) - 0.08), 0.06 * m.show); p.turn('body', -m.feed * 0.2 - run * 0.02 + 0.09 * flex - m.show * 0.05 + m.alert * 0.045 - walk * 0.03 + rest * 0.12, sway * 0.12, 0.02 * w + sway * 0.05);
+    p.move('body', 0, 0.006 * br * still - rest * 1.1 - m.feed * 0.3 - walk * 0.12 - m.fear * 0.16 * (1 - run) - m.show * 0.08 + m.alert * 0.02 + run * (0.05 * C(ph) - 0.04), 0.06 * m.show); p.turn('body', -m.feed * 0.2 - run * 0.02 + 0.09 * flex - m.show * 0.05 + m.alert * 0.045 - walk * 0.03 + rest * 0.12, sway * 0.12, 0.02 * w + sway * 0.05);
     p.turn('chest', -0.12 * flex, 0.06 * w * (1 - run), 0.05 * w * walk); p.turn('hip', 0.2 * flex, -0.05 * w * (1 - run) + side * rest * 0.1, -0.045 * w);
     // the head is carried low and level, whatever the body does behind it
     const up = m.alert * 0.8 + m.call * 0.75 + m.show * 0.35 - m.feed * 1.0 - rest * 0.72 - run * 0.24 - m.fear * 0.4 - walk * 0.34, yaw = c.look[0] * 0.8 * wake + side * rest * 0.75 + 0.05 * S(t * 0.31) * still * wake - 0.06 * w * walk - sway * 0.3;

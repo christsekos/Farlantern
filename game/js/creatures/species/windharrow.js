@@ -70,7 +70,7 @@ const TOP = curve([[-0.08, 0.095], [0.06, 0.12], [0.25, 0.123], [0.42, 0.108], [
 export default {
   id: 'windharrow', name: 'Windharrow', kind: 'walker', height: 2.5, headSize: 0.62, head: 'head', size: [0.92, 1.1], young: 0.5, herd: [4, 8], walk: 1.8, run: 14, voice: 'horn', studioPal: 'verdant', biomes: ['verdant', 'archipelago', 'dune'], lookLimit: [1.0, 0.5],
   ride: { bone: 'chest', at: [0, 2.32, -0.46] },
-  gait: { stride: 2.4, duty: 0.64, lift: 0.2, runDuty: 0.27, runSpeed: 12, bounce: 0 }, fur: { len: 0.024, den: 950, shells: 14 },
+  gait: { stride: 2.4, duty: 0.64, lift: 0.2, runDuty: 0.27, runSpeed: 12, bounce: 0, contact: 9, far: 1.25 }, fur: { len: 0.024, den: 950, shells: 14 },
   build(k, r, P) {
     const v = { deep: r.range(0.92, 1.1), tall: r.range(0.93, 1.08), wide: r.range(0.94, 1.08), prow: r.range(0.96, 1.05), swoop: r.range(0.8, 1.2), off: r.range(-0.035, 0.035), ph: r.range(0, TAU), warm: r(), blade: r.range(0.92, 1.1), cream: r.range(0.75, 1.3) }, rr = Array.from({ length: 24 }, () => r()), L = k.lod;
     // ---- colour: russet, rust and cream, each leaning a little towards the warmest thing that grows here
@@ -81,7 +81,7 @@ export default {
     k.skin(R.SHELL, { a: umber, b: mul(umber, 0.6), c: rust, pattern: PATTERN.FADE, scale: 9, sharp: 0.2, rough: 0.7, counter: 0, bump: BUMP.SCALES, bumpScale: 46, bumpAmt: 0.5 });
     k.skin(R.FIN, { a: honey, b: mix3(rust, honey, 0.25), c: cream, pattern: PATTERN.VEINS, scale: 12, sharp: 0.7, rough: 0.8, thin: 0.95, counter: 0, glow: amber, glowAmt: 0.4, pulse: PULSE.BREATHE, pulseSpeed: 0.14, pulseFreq: 0.6 });
     k.skin(R.CREST, { a: mix3([1, 0.4, 0.055], honey, 0.08), b: mix3(rust, russet, 0.5), c: cream, pattern: PATTERN.VEINS, scale: 12, sharp: 0.7, rough: 0.8, thin: 0.95, counter: 0, glow: amber, glowAmt: 1.2, pulse: PULSE.SPARKLE, pulseSpeed: 0.35, pulseFreq: 1.6 });
-    k.skin(R.EYE, { a: mix3([0.72, 0.34, 0.06], P.leaf[2], 0.2), b: mix3([0.24, 0.075, 0.012], hot, 0.12), c: mul(umber, 0.5), glow: amber, glowAmt: 0.12, pattern: 0 });
+    k.skin(R.EYE, { pupil: 1.16, a: mix3([0.72, 0.34, 0.06], P.leaf[2], 0.2), b: mix3([0.24, 0.075, 0.012], hot, 0.12), c: mul(umber, 0.5), glow: amber, glowAmt: 0.12, pattern: 0 });
     // One number for the whole coat: 0 cream, 1 rust, 2 russet.
     const ramp = q => (q < 1 ? { q, region: R.BELLY, s: 0.432 + 0.136 * clamp(q, 0, 1) } : { q, region: R.BODY, s: 0.432 + 0.136 * clamp(2 - q, 0, 1) }); // kept close to the edge between two colours, so that every animal of a herd draws its own bands
 
@@ -222,7 +222,7 @@ export default {
     let sink = 0; if (!down) M.lie = null; else if (!M.lie) M.lie = G.legs.map(l => [...(l.w || c.world(l.tip))]);
     for (let i = 0; i < 4; i++) {
       const l = G.legs[i], fore = i % 2 === 0, s = i < 2 ? -1 : 1, top = K.top[i], P = K.pole[i], fold = fore ? FOLD.F : FOLD.B; let bend = 0, droop = 0;
-      if (down && l.sw === 0) { const e = ss(0.05 + 0.08 * i, 0.72 + 0.08 * i, rest); if (still > 0.9) { const w = c.ground(c.world([s * fold[0], 0, fold[1]])), h = M.lie[i]; l.w = [mix(h[0], w[0], e), mix(h[1], w[1], e), mix(h[2], w[2], e)]; } l.now = mad(l.w, c.up, (0.16 * S(PI * e) + fold[4] * e) * c.scale); }
+      if (down && l.sw === 0) { const e = ss(0.05 + 0.08 * i, 0.72 + 0.08 * i, rest); if (still > 0.9) { const w = c.ground(c.world([s * fold[0], 0, fold[1]])), h = M.lie[i]; l.w = [mix(h[0], w[0], e), mix(h[1], w[1], e), mix(h[2], w[2], e)]; } l.now = mad(l.w, c.up, (0.16 * S(PI * e) + fold[4] * e) * still * c.scale); }
       // a leg caught in mid-stride by a sudden start is eased into its step, and is back on course before it lands
       let again = 0; const raw = l.now, was = M.was[i], far = was ? len(sub(was[0], raw)) : 0, gap = was && sub(was[1], raw); if (was && was[2]) M.off[i] = [gap, l.sw]; else if (far > (0.1 + c.speed * dt * 4) * c.scale && far < 2.5 * c.scale) { if (sp <= 0.06 && (l.sw === 0 || l.sw > 0.45)) { if (l.sw === 0) l.to = l.w; l.from = l.now = was[1]; l.sw = 0.35; again = 1; } else if (l.sw > 0) M.off[i] = [gap, l.sw]; }
       if (M.off[i] && !again) { const [g, w0] = M.off[i]; if (l.sw > 0 && l.sw >= w0) l.now = mad(l.now, g, 1 - ss(0, 1, (l.sw - w0) / Math.max(0.05, 0.92 - w0))); else M.off[i] = null; } M.was[i] = [raw, l.now, again];

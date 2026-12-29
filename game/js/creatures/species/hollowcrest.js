@@ -179,7 +179,7 @@ export default {
     k.skin(R.CREST, { ...hide, b: violet, pattern: PATTERN.FADE, scale: 22, sharp: 0.88, rough: 0.42, bumpAmt: 0.07, irid: 0.02, glowAmt: 0.9, pulse: PULSE.WAVE, pulseSpeed: 0.35, pulseFreq: 1 });
     k.skin(R.SHELL, { ...hide, a: violet, b: mix3(violet, dusk, 0.7), c: rose, counter: 0, pattern: PATTERN.MARBLE, scale: 6.5, sharp: 0.1, rough: 0.44, bumpAmt: 0.06, irid: 0.03, glowAmt: 0.9, pulse: PULSE.WAVE, pulseSpeed: 0.35, pulseFreq: 1 });
     k.skin(R.GLOW, { a: [0.9, 0.88, 0.84], b: [0.9, 0.88, 0.84], c: [0.9, 0.88, 0.84], glow: [1, 0.95, 0.9], glowAmt: 0.55, rough: 0.2, pattern: PATTERN.NONE });
-    k.skin(R.EYE, { a: hex('#2a1b1b'), b: hex('#0c0709'), c: [0.004, 0.003, 0.004], glow: lit, glowAmt: 0.018, pattern: 0 });
+    k.skin(R.EYE, { pupil: 1.16, a: hex('#2a1b1b'), b: hex('#0c0709'), c: [0.004, 0.003, 0.004], glow: lit, glowAmt: 0.018, pattern: 0 });
 
     // ---- bones
     const body = k.bone('body', null, g(705, 470)), chest = k.bone('chest', body, g(800, 465)), hip = k.bone('hip', body, g(610, 465));

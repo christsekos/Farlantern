@@ -14,7 +14,6 @@ export const QUALITY = {
 };
 const HALTON = Array.from({ length: 16 }, (_, i) => [2, 3].map(b => { let f = 1, r = 0, k = i + 1; while (k) { f /= b; r += f * (k % b); k = Math.floor(k / b); } return r - 0.5; }));
 const CUBE = [[0, 0, -1, 0, -1, 0, 1, 0, 0], [0, 0, 1, 0, -1, 0, -1, 0, 0], [1, 0, 0, 0, 0, 1, 0, 1, 0], [1, 0, 0, 0, 0, -1, 0, -1, 0], [1, 0, 0, 0, -1, 0, 0, 0, 1], [-1, 0, 0, 0, -1, 0, 0, 0, -1]];
-const I16 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const BASE = [22, 105, 680, 9000];
 
 export class Renderer {
@@ -148,7 +147,7 @@ export class Renderer {
   ring(b, c, side) { const { g } = this, gl = g.gl, r = b.ring, X = anyPerp(r.n); g.use(this.P.ring, { uPC: c, uRX: X, uRY: cross(r.n, X), uRN: r.n, uIO: [r.inner, r.outer], uPR: b.R, uSeed: r.seed, uSide: side, uTop: b.R + b.atm.H, uC0: r.col[0], uC1: r.col[1], uC2: r.col[2] }); gl.bindVertexArray(g.empty); gl.drawArrays(gl.TRIANGLES, 0, 256 * 6); }
   drawInst(m) { if (!m || !m.cnt) return; const gl = this.g.gl; gl.bindVertexArray(m.v); gl.drawElementsInstanced(gl.TRIANGLES, m.n, m.it, 0, m.cnt); }
   // bodies: {m, model(rel matrix fn), bones, glow, panel, attached, tint}
-  drawBodies(P, U, shadow) { const { g } = this, gl = g.gl, cam = this.pCam; for (const b of this.bodies) { if (shadow && b.noShadow) continue; g.use(P, { ...U, uModel: m4model(b.f, sub(b.p, cam), b.s || 1), uBones: b.bones || (this.i16 ||= new Float32Array(Array(16).fill(I16).flat())), uSkin: b.bones ? 1 : 0, uGlow: b.glow ?? 1, uPanel: b.panel || 0, uNight: 1, uTint: b.tint || [1, 1, 1, 0], uLeafK: [0, 0, 0, 0], uDetS: b.panel ? 0.23 : 0, ...(b.att && !shadow ? { uId: U.uId + 100 / 255 } : {}) }); gl.bindVertexArray(b.m.v); gl.drawElements(gl.TRIANGLES, b.m.n, b.m.it, 0); } }
+  drawBodies(P, U, shadow) { const { g } = this, gl = g.gl, cam = this.pCam; for (const b of this.bodies) { if (shadow && b.noShadow) continue; g.use(P, { ...U, uModel: m4model(b.f, sub(b.p, cam), b.s || 1), uBones: b.bones || null, uSkin: b.bones ? 1 : 0, uGlow: b.glow ?? 1, uPanel: b.panel || 0, uNight: 1, uTint: b.tint || [1, 1, 1, 0], uLeafK: [0, 0, 0, 0], uDetS: b.panel ? 0.23 : 0, ...(b.att && !shadow ? { uId: U.uId + 100 / 255 } : {}) }); gl.bindVertexArray(b.m.v); gl.drawElements(gl.TRIANGLES, b.m.n, b.m.it, 0); } }
   instances(act, eye, tiles, planes) {
     const M = this.models[act.id], q = this.q; for (const s of M) for (const l of s || []) l.cnt = 0; if (!M.length) return; const L = q.lod;
     for (const t of tiles) {

@@ -25,7 +25,7 @@ export function createGL(canvas) {
     gl.useProgram(P.p); g.cur = P; const C = g.common;
     for (const e of P.u) {
       const v = U[e.nm] !== undefined ? U[e.nm] : C[e.nm];
-      if (v === undefined || v === null) { if (!e.warned) { e.warned = 1; console.warn('unset uniform', P.name, e.nm); } continue; }
+      if (v === null) continue; /* said on purpose: not used this time */ if (v === undefined) { if (!e.warned) { e.warned = 1; console.warn('unset uniform', P.name, e.nm); } continue; }
       if (e.unit >= 0) { gl.activeTexture(gl.TEXTURE0 + e.unit); gl.bindTexture(TEX[e.type], v.t || v); continue; }
       switch (e.type) {
         case gl.FLOAT: e.size > 1 ? gl.uniform1fv(e.loc, v) : gl.uniform1f(e.loc, v); break;

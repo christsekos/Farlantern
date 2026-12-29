@@ -113,13 +113,13 @@ export default {
     }
   },
   pose(p, c) {
-    const m = c.m, t = c.t, g = c.gait, w2 = 2 * PI, ph = c.phase, run = g.run, go = Math.min(1, c.speed), walk = go * (1 - run), rest = m.rest, awake = 1 - rest, calm = 1 - 0.7 * m.alert, side = c.seed > 0.5 ? 1 : -1, br = S(t * (0.9 - 0.3 * rest) + c.seed * 9), ride = 1 - 0.5 * m.ridden;
+    const m = c.m, t = c.t, g = c.gait, w2 = 2 * PI, ph = c.phase, run = g.run, go = Math.min(1, c.speed), walk = go * (1 - run), rest = m.rest, awake = 1 - rest, calm = 1 - 0.7 * m.alert, side = c.seed > 0.5 ? 1 : -1, br = S(c.clock('a', 0.9 - 0.3 * rest) + c.seed * 9), ride = 1 - 0.5 * m.ridden;
     // weight: it falls onto each foot in turn and rolls over it; at speed the whole mass gallops
     const roll = walk * 0.038 * S(w2 * ph) * ride, beat = walk * 0.035 * S(w2 * ph * 2 + 0.7), gal = run * S(w2 * ph + 0.4) * ride, idle = 0.02 * S(t * 0.33 + c.seed * 20) * (1 - go) * awake;
     p.move('body', roll * 1.6 + idle * 2, 0.014 * br * calm + beat - rest * 1.0 - m.feed * 0.26 - m.fear * 0.2 - run * 0.1 + m.show * 0.05 + m.alert * 0.06 + gal * 0.07, -m.alert * 0.05 - run * 0.1);
     p.turn('body', 0.006 * br - m.feed * 0.13 + m.show * (0.07 + 0.015 * S(t * 1.6)) + m.call * 0.05 + m.alert * 0.035 - run * 0.035 - gal * 0.075, 0.03 * walk * S(w2 * ph + 1.2), roll + idle);
     p.turn('chest', gal * 0.05 + 0.008 * br, -0.03 * walk * S(w2 * ph + 1.2), -roll * 0.4); p.turn('hip', gal * 0.11 - m.show * 0.03, -0.04 * walk * S(w2 * ph + 1.2), -roll * 1.1);
-    if (rest > 0.01 && c.speed < 0.05) for (const l of g.legs) { l.pole0 ??= l.pole; const s = Math.sign(l.tip[0]), e = ss(0, 0.8, rest), fr = l.tip[2] < 0; l.w = c.ground(c.world([l.tip[0] * (1 - (fr ? 0.08 : 0) * e), 0, l.tip[2] - (fr ? 0.2 : 0.08) * e])); l.sw = 0; l.now = l.w; l.pitch = 0; l.pole = [mix(l.pole0[0], s * (fr ? 0.12 : 0.3), e), 0, mix(l.pole0[2], fr ? 1 : -1, e)]; } else for (const l of g.legs) if (l.pole0) l.pole = l.pole0;
+    for (const l of g.legs) { l.pole0 ??= l.pole; if (rest < 0.001) { l.pole = l.pole0; continue; } const s = Math.sign(l.tip[0]), e = ss(0, 0.8, rest), fr = l.tip[2] < 0; l.pole = [mix(l.pole0[0], s * (fr ? 0.12 : 0.3), e), 0, mix(l.pole0[2], fr ? 1 : -1, e)]; if (rest < 0.01 || c.speed > 0.05) continue; l.w = c.ground(c.world([l.tip[0] * (1 - (fr ? 0.08 : 0) * e), 0, l.tip[2] - (fr ? 0.2 : 0.08) * e])); l.sw = 0; l.now = l.w; l.pitch = 0; }
     // neck and head: raised and level, nodding after each step; in fear the head is tucked down against the chest
     const y = c.look[0] * awake, x = c.look[1] * awake, nod = walk * 0.05 * S(w2 * ph * 2 - 0.6) - gal * 0.09, graze = m.feed * S(t * 1.25), gz = m.feed * (0.5 + 0.5 * S(t * 2.5)), low = m.feed * 1.25 + m.fear * 0.2 + rest * 0.3 + run * 0.12;
     const hid = Math.max(m.fear, rest); p.move('neck0', 0, -0.06 * rest, 0.2 * hid); p.move('neck1', 0, -0.12 * rest, 0.42 * hid);

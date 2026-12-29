@@ -8,6 +8,8 @@ export const PATTERN = { NONE: 0, SPOTS: 1, STRIPES: 2, ROSETTES: 3, NET: 4, MAR
 export const BUMP = { NONE: 0, SCALES: 1, WRINKLES: 2, PLATES: 3, PORES: 4, RIDGES: 5 };
 export const PULSE = { STEADY: 0, WAVE: 1, BREATHE: 2, SPARKLE: 3 };
 const SKIN = { a: [0.5, 0.45, 0.4], b: [0.2, 0.18, 0.16], c: [0.8, 0.76, 0.7], rough: 0.7, metal: 0, thin: 0, pattern: 0, scale: 6, sharp: 0.5, dorsal: 0, glow: [0, 0, 0], glowAmt: 0, pulse: 0, pulseSpeed: 0.4, pulseFreq: 2, irid: 0, bump: 0, bumpScale: 30, bumpAmt: 0.5, counter: 0.6 };
+// EYE only: pupil is the size of the pupil in a call, a display or a fright, against 1 at ease. Below 1 looks startled, above 1 looks warm.
+const PUPIL = 0.62;
 
 export class Kit {
   constructor(seed, pal, o = {}) { this.r = rng(seed); this.pal = pal; this.lod = o.lod || 0; this.dry = !!o.dry; this.bones = []; this.flesh = new Flesh(); this.res = 0.03; this.skins = Array.from({ length: 8 }, () => ({ ...SKIN })); this.legs = []; this.chains = []; this.x = { p: [], n: [], a: [], bi: [], bw: [], t: [], u: [], i: [] }; this.reliefFn = null; this.info = {}; }
@@ -63,7 +65,7 @@ export class Kit {
     return { vtx: buf, idx, n: m, verts: n, bad, lo, hi };
   }
   // Skin settings as one uniform block: 8 regions x 7 vec4.
-  uniforms() { const o = new Float32Array(8 * 28); this.skins.forEach((k, i) => o.set([...k.a, k.rough, ...k.b, k.metal, ...k.c, k.thin, k.pattern, k.scale, k.sharp, k.dorsal, ...k.glow, k.glowAmt, k.pulse, k.pulseSpeed, k.pulseFreq, k.irid, k.bump, k.bumpScale, k.bumpAmt, k.counter], i * 28)); return o; }
+  uniforms() { const o = new Float32Array(8 * 28); this.skins.forEach((k, i) => o.set([...k.a, k.rough, ...k.b, k.metal, ...k.c, k.thin, k.pattern, k.scale, k.sharp, k.dorsal, ...k.glow, k.glowAmt, k.pulse, k.pulseSpeed, i === R.EYE ? k.pupil ?? PUPIL : k.pulseFreq, k.irid, k.bump, k.bumpScale, k.bumpAmt, k.counter], i * 28)); return o; }
 }
 export { mix, mix3, clamp, ss, sat, norm, sub, add, mul, mad, cross, dot, len, hex, TAU, anyPerp };
 // Build one species at one level of detail.

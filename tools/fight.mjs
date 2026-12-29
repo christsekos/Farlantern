@@ -1,5 +1,6 @@
 // node tools/fight.mjs <lit> [skill] [secs]: a whole siege with real buttons in the real game
-import { play } from './play-kit.mjs'; const lit = +(process.argv[2] || 0), skill = +(process.argv[3] || .6), secs = +(process.argv[4] || 75), b = await play(), out = `shots/play/fight${lit}-`;
+import { play } from './play-kit.mjs'; import { readdirSync, unlinkSync } from 'node:fs'; const lit = +(process.argv[2] || 0), skill = +(process.argv[3] || .6), secs = +(process.argv[4] || 75), b = await play(), out = `shots/play/fight${lit}-`;
+for (const f of readdirSync('shots/play')) if (f.startsWith(`fight${lit}-`)) unlinkSync('shots/play/' + f); // no old pictures among the new ones
 try {
   await b.say(`(()=>{const K=FL.K,G=FL.G;K.light(${lit});G.s.light=${lit ? 90 + lit * 15 : 40};K.at(G.body.lanterns[0],8);return {settings:G.set.danger,level:0}})()`); await b.sleep(2500); await b.shot(out + 'before.jpg'); await b.say('({prompt:FL.G.prompt,lurk:FL.G.action.list.map(e=>e.kind+":"+e.state),light:FL.G.s.light})');
   await b.eval('FL.K.hold("KeyE",true)'); await b.wait('FL.G.action.hold', 6000); await b.eval('FL.K.hold("KeyE",false);FL.K.cpu.length=FL.K.drawn.length=FL.K.ft.length=0;FL.K.bot({skill:' + skill + '})');

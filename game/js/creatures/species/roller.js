@@ -30,23 +30,9 @@ function eye(k, c, r, fwd, bone) {
 }
 // Part of a dome round the eye, from angle b0 (behind) to b1 (in front): the lid, and the stone brow above it.
 function dome(k, c, r, H, bone, b0, b1, flare, o) { k.sheet(18, 10, (u, v) => { const a = PI * (0.98 - 0.96 * u), b = mix(b0, b1, v), x = C(a), y = S(a) * S(b), z = S(a) * C(b), q = r * (1 + flare * v * v * S(a)); return { p: [0, 1, 2].map(i => c[i] + q * (H.x[i] * x + H.y[i] * y + H.f[i] * z)), w: bone, s: o.rim ? mix(0.15, 0.7, ss(0.55, 0.75, v)) : mix(0.62, 0.2, ss(0.8, 0.95, v)), glow: o.rim ? 0.4 * ss(0.82, 0.92, v) : 0 }; }, { region: o.region, thin: 0 }); }
-// Keeps starts and stops smooth. A leg caught mid-swing when a walk begins steps from where it stands, and a leg left
-// too far behind takes a quick extra step that lands on its normal schedule, so the body never has to drop to reach it.
-function ease(G, M, c, lift, lim) {
-  const O = G.o, sp = c.speed / c.scale, mov = sp > 0.06, st = G.duty * O.stride * mix(0.75, 1.9, sat(sp / O.runSpeed)) * Math.min(1, sp / 0.35), up = G.legs.filter(l => l.sw > 0 && l.sw < 1).length;
-  const path = (l, a, b, q) => { const e = q * q * (3 - 2 * q), h = S(PI * q) * lift * c.scale; l.now = [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * e + c.up[i] * h); };
-  G.legs.forEach((l, i) => {
-    const ph = (c.phase + l.phase) % 1; if (mov && !M.mov && l.sw > 0) l.s0 = l.sw;
-    if (l.x > 0) { if (!mov || ph > G.duty) { l.x = 0; if (l.sw > 0) { l.from = l.seen; l.s0 = Math.min(l.sw, 0.95); } } else { l.x = Math.min(1, l.x + c.dt * 7); const to = c.ground(c.world([l.tip[0], 0, l.tip[2] - st * (0.5 - ph / G.duty)])); path(l, l.x0, to, l.x); l.pitch = 0.5 * S(PI * l.x); l.to = to; l.sw = 0.5; if (l.x === 1) { l.w = to; l.now = to; l.sw = 0; l.x = 0; } } }
-    else if (l.sw === 0 && l.w) { const q = c.local(l.w), e = Math.hypot(q[0] - l.tip[0], q[2] - l.tip[2]); if (mov ? e > lim : e > lim || (e > 0.05 && up < G.legs.length / 3 && i % 3 === Math.floor(c.t * 5) % 3)) { l.x0 = l.from = l.to = l.now = l.w; l.sw = 0.001; if (mov) l.x = 0.001; } }
-    if (l.s0) { if (l.sw < l.s0 || l.sw >= 1) l.s0 = 0; else { const q = (l.sw - l.s0) / (1 - l.s0); path(l, l.from, l.to, q); l.pitch *= q; } }
-    l.seen = l.now;
-  });
-  M.mv = (M.mv || 0) + ((mov ? 1 : 0) - (M.mv || 0)) * Math.min(1, c.dt * 7); M.mov = mov;
-}
 export default {
   id: 'roller', name: 'Rondelback', kind: 'walker', height: 1.72, headSize: 0.55, head: 'head', size: [0.8, 1.2], young: 0.45, herd: [3, 6], walk: 0.9, run: 8, voice: 'horn', studioPal: 'dune', biomes: ['dune', 'ember', 'glacial'],
-  gait: { stride: 0.6, duty: 0.66, lift: 0.09, runDuty: 0.45, runSpeed: 5, bounce: 0.016 }, lookLimit: [0.8, 0.5],
+  gait: { stride: 0.6, duty: 0.66, lift: 0.09, runDuty: 0.45, runSpeed: 5, bounce: 0.016, far: 0.2 }, lookLimit: [0.8, 0.5],
   build(k, r, P) {
     const L = k.lod, wide = r.range(0.93, 1.1), crest = r.range(0.06, 0.16), warm = r(), lobes = r.range(0.2, 0.42), hot = P.kind === 'ember', ice = P.kind === 'glacial', bare = P.kind === 'barren';
     // rock layers: every plate has its own run of thick and thin beds, and some beds pinch out part of the way across
@@ -117,25 +103,24 @@ export default {
   },
   pose(p, c) {
     const m = c.m, t = c.t, G = c.gait, M = c.mem, dt = c.dt, br = S(t * 0.95 + c.seed * 9), sp = c.speed / c.scale; if (M.q === undefined) { M.q = 0; M.a = 0; M.y = 0; M.g = 0; M.gv = 0; M.up = [0, 0, 0, 0]; M.ln = 0; }
-    ease(G, M, c, 0.09, 0.2);
     // ---- clench and roll, or come upright and open
     const go = G.run > 0.3, shut = Math.max(m.rest, m.show, m.fear); if (go) { M.q = Math.min(1, M.q + dt * 2.6); M.a -= dt * sp / RO * ss(0.45, 0.95, M.q); } else { const T = -Math.ceil(-M.a / (2 * PI) - 0.04) * 2 * PI, d = T - M.a; if (m.show > 0.5) M.y += dt * 4.2 * ss(0.7, 1, M.q); else if (M.y > 0) { const e = Math.ceil(M.y / (2 * PI) - 0.02) * 2 * PI - M.y; M.y += Math.min(e, dt * Math.max(0.6, Math.min(4.2, e * 4))); if (e < 0.02) M.y = 0; } if (d < -0.5) M.a -= dt * Math.max(3.5, sp / RO); else { M.a += d * Math.min(1, dt * 6); M.q += Math.max(-dt * 1.6, Math.min(dt * 1.6, (M.y > 0 ? 1 : shut) - M.q)); if (M.q <= 0) M.a = 0; } }
     // weight: each foot that lands pushes the body down a little, and it springs back
     G.legs.forEach((l, i) => { const u = l.sw > 0 && l.sw < 1; if (M.up[i] && !u && M.q < 0.05) M.gv += 0.2; M.up[i] = u; }); M.gv += (-M.g * 190 - M.gv * 17) * dt; M.g += M.gv * dt; M.ln += (-c.turn * 0.22 * G.run - M.ln) * Math.min(1, dt * 4); M.tn = (M.tn || 0) + (c.turn - (M.tn || 0)) * Math.min(1, dt * 5);
     const q = ss(0, 1, M.q), o = 1 - q, a = M.a + m.show * q * 0.5 * S(t * 1.3), lie = q * (ss(0.35, 1, m.rest) * 1.42 + m.show * 0.2 + m.fear * 0.17 * S(t * 7.5) * (1 - G.run) + M.ln), al = Math.abs(lie), cy = RO * C(al) + 0.29 * S(al) * ss(0.1, 0.6, al), ca = C(a), sa = S(a), cl = C(lie), sl = S(lie), yc = C(M.y), ys = S(M.y);
     const rot = v => { const y = v[1] * ca - v[2] * sa, z = v[1] * sa + v[2] * ca; const x = v[0] * cl - y * sl; return [x * yc + z * ys, v[0] * sl + y * cl, z * yc - x * ys]; }, w = rot([0, -RC, 0]), at = p.b[0].at;
-    p.turn('body', a - G.pit * q, 0, 0); p.turn('body', 0, 0, lie + 0.035 * G.sway * o); if (M.y) p.turn('body', 0, M.y, 0); p.move('body', w[0] * q, mix(0.008 * br + m.alert * 0.03 - m.feed * 0.05 - 0.035 * M.mv - M.g * 1.1, cy + w[1] - at[1] - G.bob, q), w[2] * q);
+    p.turn('body', a - G.pit * q, 0, 0); p.turn('body', 0, 0, lie + 0.035 * G.sway * o); if (M.y) p.turn('body', 0, M.y, 0); p.move('body', w[0] * q, mix(0.008 * br + m.alert * 0.03 - m.feed * 0.05 - 0.035 * G.go - M.g * 1.1, cy + w[1] - at[1] - G.bob, q), w[2] * q);
     // ---- the hoop: tighten to a ring, throw forward to feed, rise like a periscope to look
     const feed = m.feed * o, call = m.call * o, tall = (m.alert + m.call * 0.7) * o, nod = 0.03 * S(c.phase * 12.566) * o; for (let i = 0; i < NA; i++) { const f = i / (NA - 1); p.turn('arc' + i, (i < 7 ? -KC : -0.2) * q + feed * (i < 3 ? -0.5 : 0.25) + tall * (i > 3 ? 0.11 : -0.03) + o * (0.012 * br * f + nod * 0.2 - M.g * 0.35 * f + call * 0.012 * S(t * 26 - i * 0.9)), o * (c.look[0] * 0.05 - M.tn * 0.04), o * 0.014 * G.sway * f); }
     p.turn('prow0', KC * q - feed * 0.35 + o * 0.02 * br, 0, 0); p.turn('prow1', KC * q - feed * 0.3 - tall * 0.15, 0, 0);
     // ---- neck and face. Tucked, the head lies in the hollow with its chin against the inner wall
     const lk = o * (1 - m.feed * 0.7), sing = call * (0.7 + 0.3 * S(t * 7)), chew = feed * (0.5 + 0.5 * S(t * 5.5)); p.turn('neck0', -0.776 * q + feed * 0.2 + tall * 0.1 + call * 0.08, c.look[0] * 0.2 * lk, 0); p.turn('neck1', -0.121 * q + feed * 0.1 + call * 0.08 + 0.5 * M.g, c.look[0] * 0.25 * lk, 0); p.turn('head', 0.847 * q + c.look[1] * 0.7 * lk + call * 0.08 + feed * (0.1 + 0.05 * S(t * 4)) - 0.6 * M.g, c.look[0] * 0.45 * lk, 0.09 * S(t * 0.6 + c.seed * 5) * o); p.turn('jaw', -0.62 * sing - 0.34 * chew - 0.012 * o * (1 + br), 0.1 * feed * S(t * 5.5 + 1), 0);
     // eyes: shut tight in the wheel; when it is only frightened it sometimes takes a look
-    const peek = m.fear * (1 - G.run) * 0.5 * ss(0.55, 0.9, S(t * 1.1 + c.seed * 4)), sq = sat(Math.max(0.2 + m.rest * 0.9 - m.alert * 0.2 + 0.2 * call, ss(0.35, 0.85, q) - peek));
+    const peek = m.fear * (1 - G.run) * 0.5 * ss(0.55, 0.9, S(t * 1.1 + c.seed * 4)), sq = sat(Math.max(c.wink, 0.2 + m.rest * 0.9 - m.alert * 0.2 + 0.2 * call, ss(0.35, 0.85, q) - peek));
     p.turn('visor', 0.05 + 0.03 * S(t * 0.8 + c.seed * 3) * o + 0.2 * m.alert * o + 0.16 * sing - 0.06 * feed - 0.09 * sq - 0.05 * q + 0.35 * peek - 0.5 * M.g, 0, 0.05 * S(t * 0.47 + c.seed) * o);
     for (const n of ['L', 'R']) { const h = HINGE[n], b = -1.9 * sq - 0.75 * ss(0.6, 1, sq), x = h.x; p.turn('lid' + n, x[0] * b, x[1] * b, x[2] * b); }
     // ---- legs fold flat against the sides, from wherever each foot was when the clench began
     if (M.q > 0.01) { for (const l of G.legs) { const v = l.tuck, d = rot([v[0], v[1] - at[1], v[2]]), fa = p.b[p.id(l.foot)].at, y = [d[0] + w[0] * q, d[1] + mix(at[1], cy + w[1], q), d[2] + w[2] * q].map((x, i) => x - fa[i] + l.tip[i]), e = ss(0, 0.6, M.q); if (!l.rest) l.rest = l.pole; if (!M.fold) { l.f0 = c.local(l.now || l.w); l.p0 = l.pitch; } if (e > 0.99) { l.f0 = [l.tip[0], 0, l.tip[2]]; l.p0 = 0; } const n = l.f0; l.now = c.world([mix(n[0], y[0], e), mix(n[1], y[1], e), mix(n[2], y[2], e)]); l.pole = rot(l.rest.map((x, i) => mix(x, l.fold[i], e))); l.pitch = l.p0 * (1 - e) + 0.5 * S(PI * e); l.w = l.from = l.to = c.ground(c.world([l.tip[0], 0, l.tip[2]])); l.sw = 0.5; p.scale(l.upper, mix(1, 0.42, e)); p.scale(l.lower, mix(1, 0.07, e)); p.scale(l.foot, mix(1, 0.05, e)); } M.fold = 1; }
-    else if (M.fold) { M.fold = 0; for (const l of G.legs) { l.pole = l.rest; l.w = l.now = l.from = l.to = l.seen = c.ground(c.world([l.tip[0], 0, l.tip[2]])); l.sw = l.s0 = l.x = l.pitch = 0; } }
+    else if (M.fold) { M.fold = 0; for (const l of G.legs) { l.pole = l.rest; l.w = l.now = l.from = l.to = c.ground(c.world([l.tip[0], 0, l.tip[2]])); l.sw = l.pitch = 0; } }
   }
 };

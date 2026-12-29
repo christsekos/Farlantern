@@ -9,7 +9,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
-import { existsSync, mkdirSync, openSync, closeSync, unlinkSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, closeSync, unlinkSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,12 +26,20 @@ export function serve(root = ROOT, port = 0) {
   return new Promise(ok => s.listen(port, '127.0.0.1', () => ok({ port: s.address().port, close: () => s.close() })));
 }
 
+// A lock file with its owner's mark in it. Returns the function that gives it back, or null when it is taken.
+// Only the owner's own mark is ever removed: after a lock is given back, or taken over as stale, the file belongs to somebody else.
+function lock(file, stale) {
+  const mark = process.pid + '-' + Math.random().toString(36).slice(2);
+  try { if (existsSync(file) && Date.now() - statSync(file).mtimeMs > stale) unlinkSync(file); writeFileSync(file, mark, { flag: 'wx' }); } catch { return null; }
+  return () => { try { if (readFileSync(file, 'utf8') === mark) unlinkSync(file); } catch { /* gone */ } };
+}
+
+// A running Chrome holds "lockfile" in its profile open, so nobody else can open it (Windows).
+function held(dir) { const f = path.join(dir, 'lockfile'); if (!existsSync(f)) return false; try { closeSync(openSync(f, 'r+')); return false; } catch { return true; } }
+
 // Reuse browser profiles so compiled shaders stay cached; each running browser holds its own.
 function profile() {
-  for (let i = 0; i < 40; i++) {
-    const dir = path.join(tmpdir(), 'farlantern-chrome-' + i), lock = dir + '.lock'; mkdirSync(dir, { recursive: true });
-    try { if (existsSync(lock) && Date.now() - statSync(lock).mtimeMs > 6e5) unlinkSync(lock); closeSync(openSync(lock, 'wx')); return { dir, release: () => { try { unlinkSync(lock); } catch { /* gone */ } } }; } catch { /* in use */ }
-  }
+  for (let i = 0; i < 40; i++) { const dir = path.join(tmpdir(), 'farlantern-chrome-' + i); mkdirSync(dir, { recursive: true }); if (held(dir)) continue; const release = lock(dir + '.lock', 6e5); if (release) return { dir, release }; }
   throw new Error('no free browser profile');
 }
 
@@ -40,17 +48,21 @@ function profile() {
 const LIMIT = { game: 2, studio: 3 };
 async function slot(kind) {
   const n = LIMIT[kind] || 2, t0 = Date.now(); for (;;) {
-    for (let i = 0; i < n; i++) { const f = path.join(tmpdir(), `farlantern-slot-${kind}-${i}`); try { if (existsSync(f) && Date.now() - statSync(f).mtimeMs > 3e5) unlinkSync(f); closeSync(openSync(f, 'wx')); return () => { try { unlinkSync(f); } catch { /* gone */ } }; } catch { /* taken */ } }
+    for (let i = 0; i < n; i++) { const free = lock(path.join(tmpdir(), `farlantern-slot-${kind}-${i}`), 3e5); if (free) return free; }
     if (Date.now() - t0 > 5.5e5) throw new Error('no free browser slot'); await new Promise(r => setTimeout(r, 250 + Math.random() * 250));
   }
 }
 export async function open({ size = [1600, 900], gpu = 'high', kind = 'game' } = {}) {
   const exe = CHROME.find(existsSync); if (!exe) throw new Error('Chrome not found; set CHROME');
-  const free = await slot(kind), { dir, release: rel } = profile(), srv = await serve(), release = () => { rel(); free(); }; process.once('exit', release);
-  const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required', `--window-size=${size[0]},${size[1]}`, 'about:blank'];
-  if (gpu === 'high') args.unshift('--force_high_performance_gpu'); if (gpu === 'low') args.unshift('--force_low_power_gpu');
-  const ch = spawn(exe, args, { stdio: ['ignore', 'ignore', 'pipe'] });
-  const wsUrl = await new Promise((ok, no) => { let b = ''; const t = setTimeout(() => { ch.kill(); srv.close(); release(); no(new Error('Chrome did not start')); }, 60000); ch.stderr.on('data', d => { b += d; const m = b.match(/ws:\/\/\S+/); if (m) { clearTimeout(t); ok(m[0]); } }); });
+  const free = await slot(kind), srv = await serve(); let ch, wsUrl, rel = () => {}; const release = () => { rel(); free(); }; process.once('exit', release);
+  const start = dir => {
+    const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required', `--window-size=${size[0]},${size[1]}`, 'about:blank'];
+    if (gpu === 'high') args.unshift('--force_high_performance_gpu'); if (gpu === 'low') args.unshift('--force_low_power_gpu');
+    const c = spawn(exe, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    return new Promise((ok, no) => { let b = ''; const fail = why => { clearTimeout(t); c.kill(); no(new Error('Chrome did not start: ' + why)); }, t = setTimeout(() => fail('no answer'), 45000); c.once('error', e => fail(e.message)); c.once('exit', () => fail('it ended at once')); c.stderr.on('data', d => { b += d; const m = b.match(/ws:\/\/\S+/); if (m) { clearTimeout(t); c.removeAllListeners('exit'); ok([c, m[0]]); } }); });
+  };
+  // Two tries, each with its own profile. The profile of a failed try stays locked until it goes stale, so nobody runs into it again.
+  for (let n = 0; !ch; n++) { try { const p = profile(); [ch, wsUrl] = await start(p.dir); rel = p.release; } catch (e) { if (n) { srv.close(); release(); throw e; } } }
   const ws = new WebSocket(wsUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
   let id = 0; const wait = new Map(), log = []; let sid = null;
   ws.onmessage = e => {

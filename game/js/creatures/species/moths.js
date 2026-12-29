@@ -104,6 +104,6 @@ export default {
     }
     // the neck undoes the winding and the tilt, so the face stays level and calm
     p.move('neck', 0, -0.02 * rest, 0); p.turn('neck', -tip * 0.42 + c.look[1] * 0.3 - 0.25 * m.feed + 0.2 * m.call - 0.2 * rest, -wind * 0.5 + c.look[0] * 0.4, 0); p.turn('head', -tip * 0.5 + c.look[1] * 0.6 - 0.3 * m.feed + 0.4 * m.call + 0.08 * m.alert - 0.38 * rest, -wind * 0.5 + c.look[0] * 0.55, 0.12 * S(t * 0.7 + c.seed * 3) * (1 - rest)); p.turn('jaw', -(0.5 * m.call * (0.65 + 0.35 * S(t * 9.2)) + 0.3 * m.feed * (0.5 + 0.5 * S(t * 7)) + 0.18 * m.fear), 0, 0);
-    p.turn('crest', -(0.55 * m.call + 0.5 * m.alert + 0.35 * m.show - 0.2 * run - 0.3 * m.fear) + 0.06 * S(t * 2.1), 0, 0); { const l = 0.02 * S(t * 0.7) - 0.2 * m.alert - 0.24 * m.fear + 0.3 * m.call + 0.12 * m.show + 1.4 * rest; p.turn('lidL', -l * 0.82, 0, l * 0.573); p.turn('lidR', -l * 0.82, 0, -l * 0.573); } p.scale('crest', 1 + 0.45 * m.call + 0.3 * m.alert + 0.35 * m.show - 0.15 * rest);
+    p.turn('crest', -(0.55 * m.call + 0.5 * m.alert + 0.35 * m.show - 0.2 * run - 0.3 * m.fear) + 0.06 * S(t * 2.1), 0, 0); { const l = Math.max(1.35 * c.wink, 0.02 * S(t * 0.7) - 0.2 * m.alert - 0.24 * m.fear + 0.3 * m.call + 0.12 * m.show + 1.4 * rest); p.turn('lidL', -l * 0.82, 0, l * 0.573); p.turn('lidR', -l * 0.82, 0, -l * 0.573); } p.scale('crest', 1 + 0.45 * m.call + 0.3 * m.alert + 0.35 * m.show - 0.15 * rest);
   }
 };

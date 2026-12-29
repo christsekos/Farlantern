@@ -19,7 +19,7 @@ export class Input {
   // Arrow keys turn at a steady rate per second, whatever the frame rate.
   read(dt = 1 / 60) {
     const k = 0.0021 * this.sens, q = Math.min(dt, 0.1) * 60, ax = (p, n) => (this.is(...p) ? 1 : 0) - (this.is(...n) ? 1 : 0), kx = ax(['ArrowRight'], ['ArrowLeft']) * 0.028 * q, ky = ax(['ArrowUp'], ['ArrowDown']) * 0.022 * q;
-    const o = { move: [ax(['KeyD'], ['KeyA']), ax(['KeyW'], ['KeyS'])], look: [this.dx * k + kx, (this.invert ? 1 : -1) * this.dy * k + ky], up: this.is('Space') ? 1 : 0, down: this.is('KeyC', 'ControlLeft') ? 1 : 0, roll: ax(['KeyE'], ['KeyQ']), run: this.is('ShiftLeft', 'ShiftRight'), jump: this.pressed('Space'), boost: this.is('ShiftLeft', 'ShiftRight'), pulse: this.is('KeyR'), brake: this.is('KeyX') };
+    const o = { move: [ax(['KeyD'], ['KeyA']), ax(['KeyW'], ['KeyS'])], look: [this.dx * k + kx, (this.invert ? 1 : -1) * this.dy * k + ky], up: this.is('Space') ? 1 : 0, down: this.is('KeyC', 'ControlLeft') ? 1 : 0, roll: ax(['KeyE'], ['KeyQ']), run: this.is('ShiftLeft', 'ShiftRight'), jump: this.pressed('Space'), boost: this.is('ShiftLeft', 'ShiftRight'), pulse: this.is('KeyR'), brake: this.is('KeyB') };
     this.dx = this.dy = 0; return o;
   }
   end() { this.hit.clear(); this.wheel = 0; }
