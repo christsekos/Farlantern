@@ -64,7 +64,7 @@ export function createGL(canvas) {
     const v = gl.createVertexArray(); gl.bindVertexArray(v); g.buf(new Uint8Array(m.vtx));
     [[0, 3, gl.FLOAT, false, 0], [1, 3, gl.FLOAT, false, 12], [2, 4, gl.UNSIGNED_BYTE, true, 24], [3, 4, gl.UNSIGNED_BYTE, true, 28]].forEach(([l, n, t, nm, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, nm, 32, o); });
     g.buf(m.idx, true); const r = { v, n: m.n, it: m.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
-    if (inst) { r.ib = gl.createBuffer(); r.cap = 0; r.cnt = 0; r.data = new Float32Array(64 * 8); gl.bindBuffer(gl.ARRAY_BUFFER, r.ib); for (const l of [4, 5]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, (l - 4) * 16); gl.vertexAttribDivisor(l, 1); } }
+    if (inst) { const f = new Float32Array(m.vtx.buffer || m.vtx, m.vtx.byteOffset || 0, (m.vtx.byteLength >> 5) * 8); let q = 0; for (let i = 0; i < f.length; i += 8) q = Math.max(q, f[i] * f[i] + f[i + 1] * f[i + 1] + f[i + 2] * f[i + 2]); r.rad = Math.sqrt(q); r.ib = gl.createBuffer(); r.cap = 0; r.cnt = 0; r.data = new Float32Array(64 * 8); gl.bindBuffer(gl.ARRAY_BUFFER, r.ib); for (const l of [4, 5]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, (l - 4) * 16); gl.vertexAttribDivisor(l, 1); } }
     gl.bindVertexArray(null); return r;
   };
   g.upload = r => { gl.bindBuffer(gl.ARRAY_BUFFER, r.ib); if (r.data.length * 4 > r.cap) { r.cap = r.data.length * 4; gl.bufferData(gl.ARRAY_BUFFER, r.cap, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, r.data, 0, r.cnt * 8); };
