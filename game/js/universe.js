@@ -163,6 +163,7 @@ export function scatterRules(w) {
   else big.push({ ...any, slot: 6, dens: B === 'barren' ? 0.07 : B === 'dune' ? 0.034 : 0.024, wet: 1, slope: B === 'dune' ? 0.6 : 1.6, s0: B === 'dune' ? 3.5 : 0.8, s1: B === 'barren' ? 8 : B === 'dune' ? 30 : 6.5, sink: B === 'dune' ? 0.02 : 0.12, zone: B === 'dune' ? 520 : 320, zo: 5, z0: B === 'dune' ? 0.02 : -0.12, zmin: B === 'dune' ? 0.02 : 0.06 });
   if (B === 'barren') big.push({ ...any, slot: 0, dens: 0.012, slope: 1.2, s0: 2, s1: 24, sink: 0.1, zone: 1400, zo: 9, z0: 0.08, zmin: 0.02 });
   if (B === 'glacial') big.push({ ...any, slot: 2, dens: 0.42, open: 1, h0: 2, slope: 0.42, s0: 2.6, s1: 17, sink: 0.035, zone: 800, zo: 9, z0: -0.12, zmin: 0, row: 120, dir: rng(hash(w.seed, 71)).dir() });
+  if (B === 'glacial') for (const f of tree) if (f.kind === 'shard') big.push({ ...any, slot: f.slot, dens: 0.05, wet: 1, afloat: 1, h0: -900, h1: 0.4, slope: 9, s0: 5, s1: 46, sink: 0.16, zone: 620, zo: 19, z0: -0.02, zmin: 0.02 }); // icebergs off the glacier front
   const X = k => (w.extra.find(e => e.kind === k) || {}).slot, own = k => plant.some(p => p.kind === k);
   if (X('reeds')) small.push({ ...damp, slot: X('reeds'), dens: 0.95, forest: 0, h0: -3.6, h1: 0.8, wet: 1, slope: 0.3, s0: 0.9, s1: 2.3, sink: 0.02, zone: 55, zo: 3, z0: 0, zmin: 0 });
   if (X('log')) small.push({ ...damp, slot: X('log'), dens: lone ? 0.0012 : 0.011, forest: lone ? 0 : 0.96, h0: 0.8, slope: 0.3, s0: 2.6, s1: 9, sink: 0.004 });

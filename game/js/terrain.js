@@ -147,7 +147,7 @@ export function makeTerrain(T) {
     if (T.dune) {
       const n = n0(x / T.duneW / 5, y / T.duneW / 5, z / T.duneW / 5) * 2.2 + n0(x / T.duneW / 1.4, y / T.duneW / 1.4, z / T.duneW / 1.4) * 0.32;
       const ph = (x * 0.62 + y * 0.35 + z * 0.7) / T.duneW + n; let t = ph - Math.floor(ph);
-      t = t < 0.74 ? Math.pow(t / 0.74, 1.55) : 1 - Math.pow((t - 0.74) / 0.26, 0.85); const big = 0.45 + 0.75 * n0(x / 2600, y / 2600, z / 2600);
+      { const a = Math.pow(t / 0.74, 1.55), b = Math.pow((1 - t) / 0.26, 1.12), k = 0.05 + 1.1 * minW / T.duneW; t = Math.max(0, 0.5 * (a + b - Math.sqrt((a - b) * (a - b) + k * k)) + k * 0.2); } const big = 0.45 + 0.75 * n0(x / 2600, y / 2600, z / 2600);
       dn = T.dune * t * Math.max(0.1, big) * land * (0.35 + 1.15 * sea); // long back, sharp crest, steep slip face
     }
     if (T.canyon) {
@@ -162,10 +162,10 @@ export function makeTerrain(T) {
     if (T.spire && minW < T.spireW * 0.5) {
       const w = ss(0.02, 0.3, n0(qx / 16000 + 13, qy / 16000, qz / 16000)) * ss(-0.05, 0.04, c) * (1 - ss(0.2, 0.6, mm)) - 0.01;
       if (w > 0) for (let o = 0; o < (minW < T.spireW * 0.12 ? 2 : 1); o++) {
-        const cs = T.spireW * (o ? 0.45 : 1), wob = 0.1 * n0(x / cs * 3, y / cs * 3, z / cs * 3) + (cs / 14 > minW ? 0.035 * n0(x / cs * 11, y / cs * 11, z / cs * 11) : 0);
+        const cs = T.spireW * (o ? 0.45 : 1), wob = (T.talus ? 0.1 : 0.2) * n0(x / cs * (T.talus ? 3 : 1.7), y / cs * (T.talus ? 3 : 1.7), z / cs * (T.talus ? 3 : 1.7)) + (cs / 14 > minW ? 0.035 * n0(x / cs * 11, y / cs * 11, z / cs * 11) : 0);
         cell(x / cs, y / cs, z / cs, 0.8);
         const rad = 0.24 + 0.17 * cJ, q = (cD + wob) / rad, e = (T.talus ? 0.3 * (1 - ss(0.55, 1.12, q)) + 0.7 * (1 - ss(0.56, 0.68, q)) : 1 - ss(0.62, 1.12, q)) * ss(0, 0.12, cE);
-        if (cI < 0.75) h += T.spire * w * (o ? 0.4 : 1) * (0.35 + cI) * (e * 0.86 + 0.14 * e * (1 - sat(cD / rad)));
+        if (cI < (T.talus ? 0.75 : 0.5)) h += T.spire * w * (o ? 0.4 : 1) * (0.35 + cI) * (e * 0.86 + 0.14 * e * (1 - sat(cD / rad)));
       }
     }
     let ray = 0;
@@ -184,6 +184,7 @@ export function makeTerrain(T) {
       const o = ss(0, 0.004, c), v = (1 - ss(0.012, 0.13, n)) * (1 - ss(160, 520, h)) * o, b = (1 - ss(0.012, 0.035, n)) * o;
       h = h * (1 - 0.86 * v) + (4 + (h > 0 ? 0 : h)) * 0.86 * v; h -= b * v * 13 * T.river;
     }
+    if (T.shelf && minW < 7 && h > 2.5) { const k = ss(-0.2, 0.25, n0(x / 150, y / 150 + 6, z / 150)), a = n0(x / 47, y / 47, z / 47), v = 1 - Math.abs(n0(x / 11 + a * 1.6, y / 34, z / 11 - a * 1.6)); h += (0.75 * k * v * v * v + 0.8 * a) * ss(2.5, 6, h) * (1 - ss(3, 7, minW)); } // drifts the wind has carved into ridges
     if (T.shelf) { // glaciers: a broken ice front at the sea, and crevasse fields inland
       h += T.shelf * (0.7 + 0.5 * n0(x / 900, y / 900, z / 900)) * ss(0.003, 0.0036, c + 0.0024 * n0(x / 620, y / 620, z / 620) + (minW < 60 ? 0.0011 * n0(x / 95, y / 95, z / 95) + (minW < 9 ? 0.00035 * n0(x / 17, y / 17, z / 17) : 0) : 0));
       if (minW < 24 && h > 12) { const k = ss(0.02, 0.22, n0(x / 2300, y / 2300 + 17, z / 2300)); if (k > 0) { const p = (x * 0.62 + y * 0.35 + z * 0.7) / 58 + 3.2 * n0(x / 640, y / 640, z / 640) + 0.35 * n0(x / 75, y / 75, z / 75), id = Math.floor(p), f = Math.abs(p - id - 0.5), ln = ss(-0.12, 0.2, n0(x / 210 + id * 3.7, y / 210, z / 210)); h -= Math.min(24, (h - 12) * 0.8) * k * ln * (1 - ss(0.02, 0.05 + 0.1 * ln + minW / 90, f)); } } // sets of parallel cracks, bent the way the ice flows
@@ -240,7 +241,7 @@ export function makeTerrain(T) {
     const n = 2 / (1 << l), arc = (T.F * n) / 2, res = rules.map(() => []);
     let s = (T.seed ^ Math.imul(px + 7, 73856093) ^ Math.imul(py + 3, 19349663) ^ (f * 83492791) ^ (l * 4256249)) >>> 0;
     const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    faceDir(f, -1 + n * (px + 0.5), -1 + n * (py + 0.5), tmp); const cx = tmp[0] * R, cy = tmp[1] * R, cz = tmp[2] * R, eps = 1.5 / R, floor = Math.min(0.6, ...rules.filter(u => u.wet).map(u => Math.max(u.h0, -1.4)));
+    faceDir(f, -1 + n * (px + 0.5), -1 + n * (py + 0.5), tmp); const cx = tmp[0] * R, cy = tmp[1] * R, cz = tmp[2] * R, eps = 1.5 / R, floor = Math.min(0.6, ...rules.filter(u => u.wet).map(u => Math.max(u.h0, u.afloat ? -900 : -1.4)));
     for (let j = 0; j < count; j++) for (let i = 0; i < count; i++) {
       const a = (i + rnd()) / count, b = (j + rnd()) / count, r1 = rnd(), r2 = rnd(), r3 = rnd(), r4 = rnd();
       faceDir(f, -1 + n * (px + a), -1 + n * (py + b), tmp); const x = tmp[0], y = tmp[1], z = tmp[2];
@@ -258,7 +259,7 @@ export function makeTerrain(T) {
       const h1 = sample(x + e1, y + e2, z + e3, 2, false), gx = y * e3 - z * e2, gy = z * e1 - x * e3, gz = x * e2 - y * e1; if (u.row) turn = Math.atan2(u.dir[0] * gx + u.dir[1] * gy + u.dir[2] * gz, u.dir[0] * e1 + u.dir[1] * e2 + u.dir[2] * e3) + (r3 - 0.5) * 0.5; // rows face one way
       const h2 = sample(x + gx, y + gy, z + gz, 2, false);
       const sl = Math.hypot(h1 - h, h2 - h) / 1.5; if (sl > u.slope) continue;
-      const rr = R + Math.min(h, h1, h2) - (u.sink || 0) * u.s1;
+      const rr = R + (u.afloat ? Math.max(0, Math.min(h, h1, h2)) : Math.min(h, h1, h2)) - (u.sink || 0) * u.s1;
       res[k].push(x * rr - cx, y * rr - cy, z * rr - cz, u.s0 + (u.s1 - u.s0) * (u.age ? size(r2, r4, grove, fo) : r2 * r2), turn, r4);
     }
     return { c: [cx, cy, cz], lists: res.map(a => new Float32Array(a)), arc };
