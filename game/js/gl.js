@@ -46,12 +46,12 @@ export function createGL(canvas) {
     if (o.aniso && aniso) gl.texParameterf(tg, aniso.TEXTURE_MAX_ANISOTROPY_EXT, o.aniso);
     return { t, tg, w, h, d: o.d, f: gl[b], ty: gl[c] };
   };
-  g.fbo = (cols, depth) => {
+  g.fbo = (cols, depth, check = true) => { // checking waits for the graphics chip: skip it for a kind that was checked before
     const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     cols.forEach((c, i) => c.layer !== undefined ? gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, c.tex.t, 0, c.layer) : gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, c.face !== undefined ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + c.face : T2, (c.tex || c).t, 0));
     if (depth) depth.layer !== undefined ? gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, depth.tex.t, 0, depth.layer) : gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, T2, depth.t, 0);
     gl.drawBuffers(cols.length ? cols.map((_, i) => gl.COLOR_ATTACHMENT0 + i) : [gl.NONE]);
-    const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('framebuffer 0x' + st.toString(16));
+    if (!check) return f; const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('framebuffer 0x' + st.toString(16));
     return f;
   };
   g.bind = (f, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); };

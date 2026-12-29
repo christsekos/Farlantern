@@ -44,15 +44,31 @@ export class Renderer {
     this.stVao = gl.createVertexArray(); gl.bindVertexArray(this.stVao); g.buf(new Float32Array(st)); for (const l of [0, 1]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, l * 16); } gl.bindVertexArray(null); this.stN = st.length / 8;
   }
   resize(force) {
-    const { g, canvas: c } = this, gl = g.gl, dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = Math.max(320, Math.round(c.clientWidth * dpr)), H = Math.max(200, Math.round(c.clientHeight * dpr)); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; force = true; }
-    const cap = Math.min(1, Math.sqrt((this.q.scale > 1 ? 5.2e6 : 3e6) / (W * H * this.q.scale * this.q.scale))), s = this.q.scale * this.dyn * cap, w = Math.round(W * s) & ~1, h = Math.round(H * s) & ~1; if (!force && w === this.w && h === this.h) return;
-    if (this.T) { for (const t of this.T) gl.deleteTexture(t.t); for (const f of this.F) gl.deleteFramebuffer(f); } this.T = []; this.F = []; this.w = w; this.h = h;
-    const t = (f, a = w, b = h, o) => { const x = g.tex('2d', f, a, b, o); this.T.push(x); return x; }, f = (a, d) => { const x = g.fbo(a, d); this.F.push(x); return x; }, N = { near: 1 };
-    this.g0 = t('rgba8', w, h, N); this.g1 = t('rgb10', w, h, N); this.g2 = t('rgba8', w, h, N); this.dep = t('d32', w, h, N); this.gF = f([this.g0, this.g1, this.g2], this.dep);
-    this.lit = t('rgba16f'); this.litF = f([this.lit]); this.hdr = t('rgba16f'); this.zT = t('r32f', w, h, N); this.hdrF = f([this.hdr, this.zT]); this.hdrOnly = f([this.hdr]);
-    this.aw = w >> 1; this.ah = h >> 1; this.ao = t('r8', this.aw, this.ah); this.aoF = f([this.ao]); this.airL = t('rgba16f', this.aw, this.ah, N); this.airT = t('rgba16f', this.aw, this.ah, N); this.airF = f([this.airL, this.airT]); const cs = this.q.clouds[2]; this.cw = Math.round(w * cs); this.ch = Math.round(h * cs); this.cT = [0, 1].map(() => t('rgba16f', this.cw, this.ch)); this.cD = [0, 1].map(() => t('rg32f', this.cw, this.ch, N)); this.cF = [0, 1].map(i => f([this.cT[i], this.cD[i]]));
-    this.taaT = [0, 1].map(() => t('rgba16f')); this.taaF = this.taaT.map(x => f([x])); this.bl = []; let a = w >> 1, b = h >> 1; for (let i = 0; i < 7 && a > 8 && b > 8; i++) { const x = t('rgba16f', a, b); this.bl.push({ t: x, f: f([x]), w: a, h: b }); a >>= 1; b >>= 1; } this.loT = t('rgba16f', 64, 36); this.loF = f([this.loT]);
-    this.reset = 2;
+    const { canvas: c } = this, dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = Math.max(320, Math.round(c.clientWidth * dpr)), H = Math.max(200, Math.round(c.clientHeight * dpr)); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; force = true; }
+    const cap = Math.min(1, Math.sqrt((this.q.scale > 1 ? 5.2e6 : 3e6) / (W * H * this.q.scale * this.q.scale))), s = this.q.scale * this.dyn * cap, w = Math.round(W * s) & ~1, h = Math.round(H * s) & ~1;
+    if (force || !this.T) { this.drop(this.next); this.next = null; const n = { w, h, T: [], F: [] }; for (const _ of this.targets(n, true)); this.swap(n); this.reset = 2; return; }
+    // A new render size while playing: making every picture buffer at once stops the game for 70 to 90 ms. So one is made per frame (the work is done by the graphics process, script time does not show it), and the size changes once all are there.
+    if (this.next && (this.next.w !== w || this.next.h !== h)) { this.drop(this.next); this.next = null; } if (w === this.w && h === this.h) return;
+    const n = this.next || (this.next = { w, h, T: [], F: [] }); n.job = n.job || this.targets(n, false); if (n.job.next().done) { this.next = null; this.carry(n); this.swap(n); }
+  }
+  drop(n) { const gl = this.g.gl; if (!n || !n.T) return; for (const t of n.T) gl.deleteTexture(t.t); for (const f of n.F) gl.deleteFramebuffer(f); }
+  swap(n) { this.drop(this); delete n.job; Object.assign(this, n); }
+  // Take the picture memory along into the new size, so the change does not flicker.
+  carry(n) {
+    const gl = this.g.gl, copy = (a, b, w, h, W, H, m) => { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.blitFramebuffer(0, 0, w, h, 0, 0, W, H, gl.COLOR_BUFFER_BIT, m); }, i = this.frame & 1; // this.frame is still the last drawn one here
+    copy(this.taaF[i], n.taaF[i], this.w, this.h, n.w, n.h, gl.LINEAR);
+    for (const [a, b, m] of [[this.cT[i], n.cT[i], gl.LINEAR], [this.cD[i], n.cD[i], gl.NEAREST]]) { const x = this.g.fbo([a], null, false), y = this.g.fbo([b], null, false); copy(x, y, this.cw, this.ch, n.cw, n.ch, m); gl.deleteFramebuffer(x); gl.deleteFramebuffer(y); }
+  }
+  // Makes all picture buffers of one size, one per step.
+  *targets(o, check) {
+    const { g } = this, { w, h } = o, t = (f, a = w, b = h, p) => { const x = g.tex('2d', f, a, b, p); o.T.push(x); return x; }, gl = g.gl, N = { near: 1 };
+    const f = (a, d) => { const x = g.fbo(a, d, check); o.F.push(x); if (!check) { gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | (d ? gl.DEPTH_BUFFER_BIT : 0)); } /* the first use is what costs time, so it happens here */ return x; };
+    o.g0 = t('rgba8', w, h, N); yield; o.g1 = t('rgb10', w, h, N); yield; o.g2 = t('rgba8', w, h, N); yield; o.dep = t('d32', w, h, N); yield; o.gF = f([o.g0, o.g1, o.g2], o.dep); yield;
+    o.lit = t('rgba16f'); o.litF = f([o.lit]); yield; o.hdr = t('rgba16f'); yield; o.zT = t('r32f', w, h, N); yield; o.hdrF = f([o.hdr, o.zT]); yield; o.hdrOnly = f([o.hdr]); yield;
+    o.aw = w >> 1; o.ah = h >> 1; o.ao = t('r8', o.aw, o.ah); o.aoF = f([o.ao]); yield; o.airL = t('rgba16f', o.aw, o.ah, N); yield; o.airT = t('rgba16f', o.aw, o.ah, N); o.airF = f([o.airL, o.airT]); yield;
+    const cs = this.q.clouds[2]; o.cw = Math.round(w * cs); o.ch = Math.round(h * cs); o.cT = []; o.cD = []; o.cF = []; o.taaT = []; o.taaF = []; o.bl = [];
+    for (const i of [0, 1]) { o.cT[i] = t('rgba16f', o.cw, o.ch); yield; o.cD[i] = t('rg32f', o.cw, o.ch, N); o.cF[i] = f([o.cT[i], o.cD[i]]); yield; o.taaT[i] = t('rgba16f'); o.taaF[i] = f([o.taaT[i]]); yield; }
+    let a = w >> 1, b = h >> 1; for (let i = 0; i < 7 && a > 8 && b > 8; i++) { const x = t('rgba16f', a, b); o.bl.push({ t: x, f: f([x]), w: a, h: b }); a >>= 1; b >>= 1; yield; } o.loT = t('rgba16f', 64, 36); o.loF = f([o.loT]);
   }
   setSystem(sys) {
     const { g } = this, gl = g.gl; this.sys = sys; this.surf.setSystem(sys); this.reset = 2;
