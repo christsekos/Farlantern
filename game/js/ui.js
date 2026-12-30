@@ -173,7 +173,7 @@ export const fmtSize = a => { const [w, t, l] = [0, 1, 2].map(i => Math.max(0, n
 
 /* ---------- controls shown in the help screen: keep in step with input.js and game.js ---------- */
 export const CONTROLS = [
-  { title: 'On foot', keys: [[['W', 'A', 'S', 'D'], 'Walk'], [['Mouse'], 'Look around'], [['Shift'], 'Run'], [['Space'], 'Jump. Hold to climb, add a direction to fly level'], [['E'], 'Hold to relight or share light'], [['Q'], 'Send out a scan'], [['F'], 'Board the ship, ride a friend'], [['Click'], 'Sweep light. Hold to gather it, let go to send a wave'], [['Right click'], 'Turn a blow back'], [['C'], 'Slip aside'], [['R'], 'Burst of light, leap']] },
+  { title: 'On foot', keys: [[['W', 'A', 'S', 'D'], 'Walk'], [['Mouse'], 'Look around'], [['Shift'], 'Run'], [['Space'], 'Jump. Hold to climb, add a direction to fly level'], [['E'], 'Hold to relight, share light, or ask a friend aboard'], [['Q'], 'Send out a scan'], [['F'], 'Board the ship, ride a friend'], [['Click'], 'Sweep light. Hold to gather it, let go to send a wave'], [['Right click'], 'Turn a blow back'], [['C'], 'Slip aside'], [['R'], 'Burst of light, leap']] },
   { title: 'In the ship', keys: [[['Mouse'], 'Steer'], [['W', 'A', 'S', 'D'], 'Speed up, slow down, slide'], [['Space', 'C'], 'Rise, sink'], [['Q', 'E'], 'Roll'], [['Shift'], 'Boost'], [['R'], 'Hold for the pulse drive'], [['B'], 'Brake hard'], [['X'], 'Send out a scan'], [['Click'], 'Burst of light against wisps'], [['F'], 'Land, step outside']] },
   { title: 'Anywhere', keys: [[['M'], 'Star chart'], [['J'], 'Journal'], [['P'], 'Photo mode'], [['V'], 'Change the view'], [['H'], 'Hide the display'], [['Esc'], 'Pause']] }
 ];

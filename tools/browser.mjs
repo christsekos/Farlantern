@@ -28,9 +28,10 @@ export function serve(root = ROOT, port = 0) {
 
 // A lock file with its owner's mark in it. Returns the function that gives it back, or null when it is taken.
 // Only the owner's own mark is ever removed: after a lock is given back, or taken over as stale, the file belongs to somebody else.
+const gone = mark => { const pid = parseInt(mark, 10); if (!(pid > 0)) return false; try { process.kill(pid, 0); return false; } catch (e) { return e.code === 'ESRCH'; } }; // its owner was cut off and never gave it back
 function lock(file, stale) {
   const mark = process.pid + '-' + Math.random().toString(36).slice(2);
-  try { if (existsSync(file) && Date.now() - statSync(file).mtimeMs > stale) unlinkSync(file); writeFileSync(file, mark, { flag: 'wx' }); } catch { return null; }
+  try { if (existsSync(file) && (Date.now() - statSync(file).mtimeMs > stale || gone(readFileSync(file, 'utf8')))) unlinkSync(file); writeFileSync(file, mark, { flag: 'wx' }); } catch { return null; }
   return () => { try { if (readFileSync(file, 'utf8') === mark) unlinkSync(file); } catch { /* gone */ } };
 }
 

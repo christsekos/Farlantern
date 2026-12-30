@@ -147,20 +147,12 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 35. Level flight, asked for by the owner. Space alone climbs; Space with a direction flies level (`lift()` in `player.js`): 9.7 m/s sideways after half a second, 11 m/s in the end, 16 with Shift. It keeps 2.6 m above the ground here and just ahead, and follows the eyes up when they are raised. Fuel still lasts 5 s.
 36. Lanterns have names and flame colours (`lampNames`, `FLAMES` in `universe.js`), grown from the world's seed, so every player sees the same ones. The name is on the marker, the prompt, the fight bar and the banner. `uFlameC` turns the amber fire of the model into another colour; zero means amber.
 37. Ribbons of light join all lit lanterns of a world (`ribbons()` in `game.js`, `drawRibbons` in `renderer.js`, `RIBBON_VS/FS` in `shaders.js`). A new one grows out of the lantern just lit for about 5.5 s; with all five lit a veil hangs from them. Near a lantern each ribbon wears the colour of the lantern it leads to, so the sky shows the way. Points lie closer together near the lanterns, or corners show. `node tools/ribbons.mjs high 5 night,space` takes pictures (also `day`, `dusk`, `grow`).
+38. Points 35 to 37 finished after the owner said "resume". Ribbons cost about 1 ms at most on the built-in chip, within the noise, and nothing measurable on the NVIDIA one. From the second lantern on, the banner waits 5 s (`this.later` in `game.js`) so the growing ribbons are seen first. Ribbons are stronger by day. In a 26 s fight without hitting back, flying took 5 hits, running 6 and standing still 16: level flight does not make dodging too easy.
+39. A companion travels in the ship, the owner's idea. Hold E beside a befriended ground animal of at most 3.6 m to ask it along, and again to let it stay. One at a time. It boards with you from anywhere on that world, steps out on the side away from the hull, comes up from behind when you get more than 130 m ahead, and is saved. `friends` entries carry `from` (species, seed and colours, so it looks the same everywhere), `crew`, and `body: 'ship'` while aboard. Its species joins `guests`, not `kinds`, so no wild herd of it appears on the new world. Where it cannot stand (open sea) it stays inside. `node tools/companion.mjs geet 4` plays the whole journey on world 4.
+40. `tools/browser.mjs` takes over the place of a run that was cut off, instead of waiting five minutes for it.
 
-## Paused by the owner on 2026-12-30
-
-Resume only when the owner says so. Points 35 to 37 are built and all automatic checks pass (movement 72, smoothness 12, fights 117, menus 281, models 2857, sound 1230, animals 122, saving). They are **not** on the private page yet: ask before updating it.
-
-**Left to do for these three**
-- Measure the ribbons on the built-in graphics chip, close to a lantern and with all five lit. Not measured at all yet.
-- The banner covers the ribbons while they grow. Show it later, or higher, or let the camera look up.
-- By day the ribbons are faint. Look at the day and dusk pictures again after the last colour change.
-- Watch the moment the fifth lantern lights (flash and veil) and check the lantern's own light in each of the five colours.
-- Play a real lantern fight with level flight: it may make dodging too easy.
-- Add checks for the names (five different ones, the same every time).
-
-**Asked by the owner, not started:** taking a befriended animal along in the ship to other worlds. Today a friend is saved and stays yours, but belongs to the world where it was met (`friends` in `fauna.js` keeps `body`).
+**Ideas, not started:** giants called down at a lit lantern; companions that refuse lava or ice; the companion visible inside the cockpit; in-game tips for winning light back.
+**Not on the private page yet:** points 35 to 39. Ask before updating it.
 
 ## Where it stands (2026-12-29)
 

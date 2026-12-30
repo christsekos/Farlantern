@@ -55,7 +55,7 @@ export class Fauna {
 
   // ------------------------------------------------------------------ species of this world
   setBody(b) {
-    if (b === this.body) return; for (const a of this.list) a.ai.dead = true; for (const q of this.friends.values()) if (q.a) { q.pos = q.a.pos; q.a = null; } for (const h of this.herds) h.members.length = 0; this.herds.length = 0; this.list.length = 0; this.cells.clear(); this.echo.length = 0; this.todo.length = 0; this.nest.length = 0; this.alarms.length = 0; this.kinds = []; this.species = []; this.song.length = 0; this.count = { ground: 0, air: 0, swarm: 0, sea: 0 }; this.spot = null; this.sites = []; this.wasAwake = undefined; this.warm = false;
+    if (b === this.body) return; for (const a of this.list) a.ai.dead = true; for (const q of this.friends.values()) if (q.a) { q.pos = q.a.pos; q.a = null; } for (const h of this.herds) h.members.length = 0; this.herds.length = 0; this.list.length = 0; this.cells.clear(); this.echo.length = 0; this.todo.length = 0; this.nest.length = 0; this.alarms.length = 0; this.kinds = []; this.guests = []; this.species = []; this.song.length = 0; this.count = { ground: 0, air: 0, swarm: 0, sea: 0 }; this.spot = null; this.sites = []; this.wasAwake = undefined; this.warm = false;
     this.body = b || null; if (!b || b.gas || !b.terrain) return; this.G = new Ground(b);
     const r = rng(hash(b.seed, 611)), fit = SPECIES.filter(d => d && d.build && (d.biomes || []).includes(b.kind) && ((KIND[d.kind] || KIND.walker).group !== 'sea' || b.sea === 1)); for (let i = fit.length - 1; i > 0; i--) { const j = r.int(0, i), t = fit[i]; fit[i] = fit[j]; fit[j] = t; }
     if (this.W.sys?.seed === 1 && b.id === 1) { const i = fit.findIndex(d => d.id === 'hollowcrest'); if (i > 0) fit.unshift(...fit.splice(i, 1)); } // the first world is always home to the Pæonixum
@@ -66,8 +66,28 @@ export class Fauna {
       try { sp = this.R.zoo && this.R.zoo.add ? this.R.zoo.add(def, seed, pal) : { def, kit: buildSpecies(def, seed, pal, 0, true), height: def.height || 2 }; } catch (e) { console.error('species', def.id, e); continue; }
       const T = this.traits(def, sp, b, id++, rng(seed)); this.posture(T); T.key = b.key + '/' + def.id; T.name = def.name; T.latin = latin; this.kinds.push(T); this.species.push({ key: T.key, name: def.name, latin, def, nocturnal: T.nocturnal });
     }
-    const Z = this.R.zoo; if (Z && Z.drop) { const now = new Set(this.kinds.map(k => k.sp)), old = this.lastSp || new Set(); Z.drop(s => now.has(s) || old.has(s)); this.lastSp = now; }
+    for (const f of this.friends.values()) if (f.from && (f.crew || f.body === b.key)) this.guest(f);
+    const Z = this.R.zoo; if (Z && Z.drop) { const now = new Set([...this.kinds, ...this.guests].map(k => k.sp)), old = this.lastSp || new Set(); Z.drop(s => now.has(s) || old.has(s)); this.lastSp = now; }
   }
+  // ------------------------------------------------------------------ the companion: one friend that travels in the ship
+  // f.from keeps what its body grew from, so it looks the same under any sun; f.crew marks the one that comes along; f.body is 'ship' while aboard.
+  guest(f) {
+    const b = this.body, def = f.from && SPECIES.find(d => d.id === f.from.id); if (!def || !b || this.kinds.some(k => k.key === f.sp) || this.guests.some(k => k.key === f.sp)) return;
+    try { const { seed, pal } = f.from, sp = this.R.zoo && this.R.zoo.add ? this.R.zoo.add(def, seed, pal) : { def, kit: buildSpecies(def, seed, pal, 0, true), height: def.height || 2 }, T = this.traits(def, sp, b, 90 + this.guests.length, rng(seed)); this.posture(T); T.key = f.sp; T.name = def.name; T.latin = f.from.latin; this.guests.push(T); } catch (e) { console.error('companion', f.sp, e); }
+  }
+  friendOf(a) { return a && a.friend && a.ai ? this.friends.get(a.ai.T.key + '#' + a.key) || null : null; }
+  get crew() { for (const f of this.friends.values()) if (f.crew) return f; return null; }
+  crewName() { const f = this.crew, d = f && f.from && SPECIES.find(q => q.id === f.from.id); return d ? d.name : ''; }
+  canBoard(a) { const T = a && a.ai && a.ai.T; return !!(T && a.friend && !a.ai.dead && T.group === 'ground' && (a.sp.def.height || 9) <= 3.6 && this.friendOf(a)); } // what fits through the hatch
+  invite(a) { if (!this.canBoard(a)) return false; const f = this.friendOf(a), T = a.ai.T; for (const o of this.friends.values()) o.crew = false; f.crew = true; f.from = f.from || { id: T.def.id, seed: T.sp.seed, pal: T.sp.pal, latin: T.latin }; a.ai.showAt = this.time; a.ai.gaze = 'you'; a.ai.look = 4; this.sing(a, 0); return true; }
+  settleHere(a) { const f = this.friendOf(a); if (!f || !f.crew) return false; f.crew = false; f.pos = a.pos; this.sing(a, 0); return true; }
+  // Into the ship, from wherever it is on this world: a companion is never left behind. True if there was one.
+  aboard() { const f = this.crew; if (!f || f.body === 'ship') return false; if (f.a && !f.a.ai.dead) this.remove(f.a); f.a = null; f.body = 'ship'; return true; }
+  // Out again beside p. Where it could not stand it stays inside.
+  ashore(p, f) { const q = this.crew, b = this.body; if (!q || q.body !== 'ship' || !b || !b.terrain || !fin(p)) return false; this.guest(q); const s = this.foothold(q, p, f, 3.4); if (!s) return false; q.body = b.key; q.pos = s; q.a = null; return true; }
+  kindOf(f) { return this.kinds.find(k => k.key === f.sp) || this.guests.find(k => k.key === f.sp); }
+  // Firm, level ground at distance r from p, first behind the way f and then all round.
+  foothold(q, p, f, r) { const T = this.kindOf(q); if (!T) return null; const d = this.dir(p), w = flat(fin(f) ? mul(f, -1) : anyPerp(d), d), here = Math.max(0, this.G.h(d)); for (const k of [1, 1.6, 2.4]) for (const a of [0.5, -0.5, 1.2, -1.2, 2, -2, Math.PI]) { const R = (r + T.r) * k, e = norm(mad(d, rotAxis(w, d, a), R / this.body.R)), h = this.G.h(e); if (h > T.minH + 0.1 && Math.abs(h - here) < R * 0.6) return this.at(e, h); } return null; }
   // Everything the behaviour needs to know about a species, once.
   traits(def, sp, b, id, r) {
     const K = KIND[def.kind] || KIND.walker, S = def.size || [0.9, 1.1], k = (S[0] + S[1]) / 2, h = Math.max(0.05, (def.height || 2) * k), walk = Math.max(0.05, def.walk || h * 0.5), run = Math.max(walk * 1.2, def.run || walk * 4); let w = 0.1, l = 0.1; for (const q of sp.kit.bones) { w = Math.max(w, Math.abs(q.at[0])); l = Math.max(l, Math.abs(q.at[2])); } if (sp.kit.legs.length) { w = Math.max(...sp.kit.legs.map(q => Math.abs(q.tip[0]))); }
@@ -182,8 +202,8 @@ export class Fauna {
   // unlit lantern; menace: where the nearest Quell is. Species with companion: true point out the one and warn of the other.
   update(dt, ctx) {
     this.song.length = 0; this.events.length = 0; const b = this.body; if (!(dt > 0) || !ctx || !fin(ctx.pos) || !b || b.gas || !b.terrain) return; dt = Math.min(dt, 0.1); const t0 = clock(); this.time += dt; this.trunkTurn = false; this.stats.thinks = 0;
-    this.sense(dt, ctx); if (!this.kinds.length) return; const c = this.c; this.G.anchor(this.spot ||= this.dir(c.pos)); if (dot(this.spot, c.dir) < 1 - 0.5 * (1200 / b.R) ** 2) { this.spot = c.dir; this.G.anchor(c.dir); }
-    if (!this.warm && c.alt < 60000) { this.warm = true; const Z = this.R.zoo; if (Z && Z.ready && Z.worker) for (const k of this.kinds) try { Z.ready(k.sp); } catch { /* shown later */ } }
+    this.sense(dt, ctx); if (!this.kinds.length && !this.guests.length) return; const c = this.c; this.G.anchor(this.spot ||= this.dir(c.pos)); if (dot(this.spot, c.dir) < 1 - 0.5 * (1200 / b.R) ** 2) { this.spot = c.dir; this.G.anchor(c.dir); }
+    if (!this.warm && c.alt < 60000) { this.warm = true; const Z = this.R.zoo; if (Z && Z.ready && Z.worker) for (const k of [...this.kinds, ...this.guests]) try { Z.ready(k.sp); } catch { /* shown later */ } }
     this.scout(); try { this.settle(); if (this.friends.size) this.recall(); } catch (e) { const T = this.making; if (T) this.fault(T, e); else console.error(e); }
     for (let i = this.herds.length - 1; i >= 0; i--) { const h = this.herds[i]; try { this.runHerd(h, dt); } catch (e) { this.fault(h.T, e); } if (!h.members.length) { this.herds.splice(i, 1); h.gone = true; if (h.C && h.C.herd === h) { h.C.herd = null; this.cells.delete(h.C.key); h.T.at = null; } } }
     for (let i = this.echo.length - 1; i >= 0; i--) { const e = this.echo[i]; if (this.time < e.t) continue; this.echo[i] = this.echo[this.echo.length - 1]; this.echo.pop(); if (!e.a.ai.dead) this.sing(e.a, e.left); }
@@ -487,11 +507,12 @@ export class Fauna {
     const n = { ...h, C: null, key: 'friend/' + T.key + '#' + a.key, members: [a], home: a.pos, goal: null, friend: true, dying: false, prey: null, near: [], visitor: null, hunted: null, r: rng(hash(a.key, 5)), t: 1e9, mode: T.kind === 'flyer' ? 'soar' : 'graze' }; ai.h = n; ai.i = 0; this.herds.push(n); this.friends.set(T.key + '#' + a.key, { key: T.key + '#' + a.key, body: this.body.key, sp: T.key, seed: a.key, young: a.young, pos: a.pos, a }); ai.showAt = this.time; ai.showN = 3; ai.gaze = 'you'; ai.look = 6; this.sing(a, 0); if (h.members.length) for (const o of h.members) if (dist(o.pos, a.pos) < 25) { o.ai.showAt = this.time + 0.4 + dist(o.pos, a.pos) / 9; o.ai.bold = sat(o.ai.bold + 0.25); } return true;
   }
   // Friends are remembered where they were left. Plain data for a save: friendList(), and restore(list).
-  friendList() { return [...this.friends.values()].map(({ key, body, sp, seed, young, a, pos }) => ({ key, body, sp, seed, young, pos: a && !a.ai.dead ? [...a.pos] : pos })); }
+  friendList() { return [...this.friends.values()].map(({ key, body, sp, seed, young, a, pos, from, crew }) => ({ key, body, sp, seed, young, ...(from ? { from } : {}), ...(crew ? { crew } : {}), pos: a && !a.ai.dead ? [...a.pos] : pos })); }
   restore(list) { if (Array.isArray(list)) for (const f of list) { const o = f && f.key && this.friends.get(f.key); if (f && fin(f.pos) && f.key && !(o && o.a)) this.friends.set(f.key, { ...f, a: null }); } }
   recall() {
     for (const f of this.friends.values()) {
-      if (f.a && !f.a.ai.dead) { f.pos = f.a.pos; const h = f.a.ai.h; if (h.d > Math.max(500, f.a.ai.T.see * 1.4)) h.dying = true; continue; } f.a = null; if (f.body !== this.body.key || dist(f.pos, this.c.pos) > 380) continue; const T = this.kinds.find(k => k.key === f.sp); if (!T || T.broken) continue; for (const o of [...this.list]) if (o.key === f.seed && o.ai.T === T) this.remove(o); const d = this.dir(f.pos), r = rng(hash(f.seed, 9));
+      if (f.crew && f.a && !f.a.ai.dead && !f.a.ai.ridden && this.c.foot && this.c.alt < 30 && dist(f.a.pos, this.c.pos) > 130) { const s = this.foothold(f, this.c.pos, this.c.fast > 1 ? this.c.vel : null, 22); if (s) { this.remove(f.a); f.a = null; f.pos = s; } } // fell far behind: it comes up again from the rear
+      if (f.a && !f.a.ai.dead) { f.pos = f.a.pos; const h = f.a.ai.h; if (h.d > Math.max(500, f.a.ai.T.see * 1.4)) h.dying = true; continue; } f.a = null; if (f.body !== this.body.key || dist(f.pos, this.c.pos) > 380) continue; const T = this.kindOf(f); if (!T || T.broken) continue; for (const o of [...this.list]) if (o.key === f.seed && o.ai.T === T) this.remove(o); const d = this.dir(f.pos), r = rng(hash(f.seed, 9));
       const h = { T, C: null, key: 'friend/' + f.key, home: f.pos, centre: f.pos, up: d, members: [], r, mode: T.kind === 'flyer' ? 'soar' : 'graze', t: 1e9, next: 0, goal: null, water: null, look: 99, songT: 20, showT: 12, near: [], hunted: null, d: 0, spin: 1, dying: false, size: 0, altK: r(), night: 0.5, friend: true }; const a = this.birth(T, f.seed, f.young, d, 0, h, 0); a.friend = true; f.a = a; this.herds.push(h);
     }
   }
