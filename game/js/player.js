@@ -35,7 +35,7 @@ const SIDE = [0.3, 0.12], OVER = { crystalback: [0.5, 0.34, 0.22], kilnwalker: [
 export const gravity = b => (b.atm ? 11 * clamp(Math.sqrt(b.R / 417000), 0.75, 1.1) : 4.4);
 
 // ---------- tuning ----------
-export const MOVE = { walk: 4.5, run: 9, jump: 5.6, steep: Math.cos(50 * Math.PI / 180), firm: Math.cos(46 * Math.PI / 180), jetClimb: 7.5, jetPush: 21, jetTime: 5, refill: 2.4, float: -1.34, wade: 1.25, swim: 2.5, swimRun: 4, fall: 52 };
+export const MOVE = { walk: 4.5, run: 9, jump: 5.6, steep: Math.cos(50 * Math.PI / 180), firm: Math.cos(46 * Math.PI / 180), jetClimb: 7.5, jetPush: 21, jetTime: 5, jetFly: 11, jetRun: 16, jetGrip: 4.2, jetLow: 2.6, refill: 2.4, float: -1.34, wade: 1.25, swim: 2.5, swimRun: 4, fall: 52 };
 const RISE = 0.45; // ground that rises more than this in one slice is a wall, not a slope
 const HIP = 0.92, HEAD = 1.63, PI = Math.PI;
 // The skeleton. The hips lead and the chest turns on them at the belt. Bone i drives slot (i + 15) % 16 of the mesh, so the mesh keeps its own numbers.
@@ -152,6 +152,11 @@ export class Player {
     this.nearT -= dt; const T = this.R && this.R.tiles; if (!T) { this.near.length = 0; return; } if (this.nearT > 0 && this.nearP && len(sub(this.pos, this.nearP)) < 4) return; this.nearT = 0.6; this.nearP = this.pos; this.near.length = 0; const o = sub(this.pos, b.pos);
     for (const t of T) { if (!t.c || (t.b && t.b !== b)) continue; const x = t.c[0] - o[0], y = t.c[1] - o[1], z = t.c[2] - o[2]; if (Math.hypot(x, y, z) > (t.arc || 64) * 1.5 + 200) continue; for (let k = 0; k < t.rules.length; k++) { const s = t.rules[k].slot; if (s > 2 && s !== 6) continue; const a = t.lists[k]; for (let j = 0; j < a.length; j += 6) { const X = a[j] + x, Y = a[j + 1] + y, Z = a[j + 2] + z, q = X * X + Y * Y + Z * Z; if (q > 260) continue; const sc = a[j + 3]; this.near.push({ p: [this.pos[0] + X, this.pos[1] + Y, this.pos[2] + Z], r: s === 6 ? sc * 0.42 : 0.12 + sc * 0.03, h: s === 6 ? sc * 0.75 : 60 }); } } }
   }
+  // How fast the jetpack wants to rise. Alone it climbs. With a direction it flies level, high enough to clear the ground here and just ahead; ahead with the eyes raised, it follows them up.
+  lift(b, up, alt, vh, push, ahead) {
+    const M = MOVE, w = this.world, low = Math.max(lid(w, b, up), lid(w, b, w.dir(b, mad(this.pos, vh, 0.45)))), gap = clamp((M.jetLow - (alt - low)) * 3, 0, M.jetClimb), look = ahead > 0 ? ahead * M.jetFly * Math.max(0, Math.sin(this.pitch) - 0.2) * 1.4 : 0;
+    return mix(M.jetClimb, Math.min(M.jetClimb, Math.max(gap, look)), sat(push * 1.5));
+  }
   slice(h, i, b) {
     const w = this.world, M = MOVE, g = gravity(b), gas = b.gas; let up = w.dir(b, this.pos), alt = altitude(b, this.pos), d = up; const water = b.sea === 1;
     let hv = this.head; hv = level(hv, up, this.f); const rt = norm(cross(hv, up)); let wx = i.move[0], wy = i.move[1]; const wl = Math.hypot(wx, wy); if (wl > 1) { wx /= wl; wy /= wl; } const push = Math.min(1, wl), wish = add(mul(hv, wy), mul(rt, wx));
@@ -171,7 +176,7 @@ export class Player {
     } else { // ---- in the air
       this.air += h; this.coyote -= h; this.sliding = false; if (this.want > 0) { if (this.coyote > 0 && this.lock <= 0) this.leap(0); else this.armed = true; } if (this.air > 0.3) this.armed = true; if (i.up < 0.1) this.jetOff = false;
       jet = i.up > 0.1 && this.armed && this.fuel > 0 && !this.jetOff && !this.jumped; vz -= g * h;
-      if (jet) { if (vz < M.jetClimb) vz = Math.min(M.jetClimb, vz + (M.jetPush + g) * i.up * h); this.fuel = Math.max(0, this.fuel - h * i.up / M.jetTime); if (this.fuel === 0) this.jetOff = true; vh = mix3(vh, mul(wish, i.run ? 14 : 9), damp(push > 0.01 ? 1.7 : 0.7, h)); if (this.mode !== 'jet') { this.mode = 'jet'; this.events.push('jet'); } }
+      if (jet) { const to = this.lift(b, up, alt, vh, push, wy); if (vz < to) vz = Math.min(to, vz + (M.jetPush + g) * i.up * h); this.fuel = Math.max(0, this.fuel - h * i.up / M.jetTime); if (this.fuel === 0) this.jetOff = true; vh = mix3(vh, mul(wish, i.run ? M.jetRun : M.jetFly), damp(push > 0.01 ? M.jetGrip : 0.7, h)); if (this.mode !== 'jet') { this.mode = 'jet'; this.events.push('jet'); } }
       else { this.mode = 'air'; const s = Math.max(len(vh), i.run ? M.run : M.walk); if (push > 0.01) vh = mix3(vh, mul(wish, Math.min(s, 14)), damp(2, h)); else if (b.atm) vh = mul(vh, Math.exp(-0.25 * h)); }
       if (under > 0) { const k = damp(4 * sat(under), h); vz = mix(vz, 0, k); vh = mul(vh, 1 - k * 0.6); } if (vz < -M.fall) vz = -M.fall;
       if (this.jumped) { vz = this.jumped; this.jumped = 0; }

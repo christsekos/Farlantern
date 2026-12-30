@@ -1,5 +1,6 @@
 import { SKINLIGHT } from './creatures/skin.js';
 // All GLSL. World space here is always camera-relative, in metres.
+export const RIB = 320; // pieces of one ribbon of light
 export const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp samplerCube;
 precision highp sampler2DArray; precision highp sampler2DArrayShadow;
@@ -333,7 +334,7 @@ void main(){ vec3 p=aP,n=aN,rel;
  if(puff){ vec3 D=normalize(${shadow ? 'vec3(uSMat[0].z,uSMat[1].z,uSMat[2].z)' : 'rel'}),R=normalize(cross(D,up+b*.03)),U=cross(R,D); vec2 k=aE.zw*2.-1.; float w=fract(dot(aP,vec3(91.7,37.3,53.1))+iR.y); if(w>.5) k.x=-k.x; if(fract(w*2.)>.5) k=vec2(k.y,-k.x); vec3 o=R*k.x+U*k.y; rel+=o*aE.x*.5*sc; n=normalize(n+o*.75${shadow ? '' : '-D*.2'}); }` : `if(uSkin>.5){ mat4 B=uBones[int(aE.x*16.)]; p=(B*vec4(p,1)).xyz; n=mat3(B)*n; } rel=(uModel*vec4(p,1)).xyz; n=mat3(uModel)*n;`}
  ${shadow ? 'gl_Position=uSMat*vec4(rel,1); vCard=vec3(aE.zw,aC.a);' : `vRel=rel; vN=n; vC=vec4(aC.rgb*aC.rgb,aC.a); vE=aE; vO=aP; vS=${inst ? 'iR.y; vZ=iP.w; { vec3 a=iP.xyz-uPC; vA=.5+.5*sin(a.x/173.+2.*sin(a.z/291.))*sin(a.y/197.+1.7*sin(a.x/353.+1.)); }' : '0.; vZ=1.; vA=0.'}; gl_Position=uVP*vec4(rel,1);`} }`;
 export const PROP_FS = HEAD + `
-in vec3 vRel,vN,vO; in vec4 vC,vE; in float vS,vZ,vA; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; uniform float uId,uGlow,uPanel,uNight,uDetS; uniform vec4 uTint,uLeafK; uniform sampler2DArray uDet,uLeaf; uniform sampler3D uN3;
+in vec3 vRel,vN,vO; in vec4 vC,vE; in float vS,vZ,vA; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; uniform float uId,uGlow,uPanel,uNight,uDetS; uniform vec3 uFlameC; uniform vec4 uTint,uLeafK; uniform sampler2DArray uDet,uLeaf; uniform sampler3D uN3;
 // Detail seen from three sides, so no face is ever stretched: rg tilt, b height, a tone.
 vec4 tr3(vec3 p,vec3 w,float l,out vec3 n){ vec4 a=texture(uDet,vec3(p.zy,l)),b=texture(uDet,vec3(p.xz,l)),c=texture(uDet,vec3(p.xy+.37,l)); vec2 A=a.xy*2.-1.,B=b.xy*2.-1.,C=c.xy*2.-1.; n=vec3(0,A.y,A.x)*w.x+vec3(B.x,0,B.y)*w.y+vec3(C.x,C.y,0)*w.z; return a*w.x+b*w.y+c*w.z; }
 void main(){ vec3 N=normalize(vN); vec3 V=-normalize(vRel); if(vE.y<.05&&dot(N,V)<-.2) N=-N; float kd=vC.a*255.,h1=fract(vS*13.7),h2=fract(vS*5.3); vec3 c=vC.rgb*(.8+.4*h1); c=mix(c,c.gbr,.09*(h2-.5)); if(kd>1.5&&kd<3.5) c*=mix(vec3(1.13,1.,.8),vec3(.84,.96,1.06),fract(vS*3.1)); float ro=vE.z,me=vE.w,ao=1.,em=vC.a*uGlow;
@@ -351,7 +352,7 @@ void main(){ vec3 N=normalize(vN); vec3 V=-normalize(vRel); if(vE.y<.05&&dot(N,V
    if(uLeafK.x>7.5){ float by=vO.y+.05*(d.w-.5)+.02*sin(vO.x*5.+vO.z*4.+vS); vec4 b1=texture(uDet,vec3(.21,by*2.7,1.)),b2=texture(uDet,vec3(by*9.,.63,0.)); float sb=smoothstep(.8,.5,abs(N.y)),bd=smoothstep(.3,.7,b1.w); c*=mix(1.,(.5+.85*bd)*(.55+.85*b2.w),sb); c=mix(c,c*vec3(1.12,1.,.86),sb*smoothstep(.5,.66,b2.w)); N=normalize(N+vec3(0,(b1.y-.5)*2.6+(b2.x-.5)*2.2,0)*sb); ao*=mix(1.,.5+.5*smoothstep(.2,.45,b2.z),sb); } } }
  if(uLeafK.x>5.5&&vE.y>.7&&em>.02) em*=.5+.62*sat(dot(N,V)); // lit fruit: brightest where one looks into it
  if(uLeafK.y<0.&&vE.y>.1) em=max(em,.085*uNight*smoothstep(0.,.3,vE.y));
- c=mix(c,c*uTint.rgb,uTint.a); o0=vec4(sqrt(sat(c)),ro); o1=vec4(N*.5+.5,vE.y>.3?.6667:0.); o2=vec4(sat(em),me,ao,uId); }`;
+ c*=1.+uFlameC*sat(vC.a*4.); c=mix(c,c*uTint.rgb,uTint.a); o0=vec4(sqrt(sat(c)),ro); o1=vec4(N*.5+.5,vE.y>.3?.6667:0.); o2=vec4(sat(em),me,ao,uId); }`;
 export const GRASS_VS = HEAD + GROUND + `
 layout(location=0) in vec3 aG; out vec3 vRel,vN; out vec3 vCol; out float vT,vX,vP; out vec3 vK; uniform sampler2DArray uPos,uNrm,uMsk,uDet; uniform vec3 uPC,uOrg; uniform vec4 uTile; uniform float uCount,uFar,uWindS,uTall,uSizeM; uniform ivec2 uLay; uniform vec2 uUVo; uniform vec4 uPush;
 void main(){ float id=float((uint(gl_InstanceID)*1597u)&4095u); vec2 ce=vec2(mod(id,64.),floor(id/64.)); vec2 r=h22(ce+uTile.xy*7.+uTile.zw*vec2(131.,57.)),r2=h22(ce*1.7+uTile.xy*3.+uTile.zw*vec2(17.,91.)+4.); vec2 g=(uTile.xy+(ce+r)/64.)*16.; vec2 tq=g*1.9,ti=floor(tq); vec3 th=h32(ti+uTile.zw*vec2(3.1,7.7)); vec2 tc=(ti+.2+.6*th.xy)/1.9; float bl=aG.z; bool card=bl>1.5; if(!card) g=mix(g,tc,.5*th.z+.12); ivec2 b=ivec2(min(floor(g),63.)); vec2 f=g-vec2(b); int L=uLay.x;
@@ -551,6 +552,21 @@ export const PART_FS = HEAD + `in vec2 vQ; in vec4 vC; out vec4 o; uniform sampl
 // Camera-facing beams and glows: from A to B with a width.
 export const BEAM_VS = HEAD + `out vec2 vQ; out vec3 vRel; uniform vec3 uA,uB; uniform vec2 uW; void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vec3 p=mix(uA,uB,c.y),ax=normalize(uB-uA); vec3 s=normalize(cross(ax,normalize(p))); vQ=vec2(c.x*2.-1.,c.y); p+=s*vQ.x*mix(uW.x,uW.y,c.y); vRel=p; vec4 q=uVP*vec4(p,1); gl_Position=vec4(q.xy,q.w>0.?.0:-2.,q.w); }`;
 export const BEAM_FS = HEAD + `in vec2 vQ; in vec3 vRel; out vec4 o; uniform sampler2D uZ; uniform sampler3D uN3; uniform vec4 uBC; uniform float uMode; void main(){ vec2 uv=gl_FragCoord.xy/uRes; float z=textureLod(uZ,uv,0.).r; float d=dot(vRel,normalize(uCZ)); if(z>0.&&uNear/z<d) discard; float x=abs(vQ.x),a; if(uMode<.5) a=(exp(-x*x*26.)*1.4+.3*exp(-x*x*5.))*pow(1.-vQ.y,1.6)*(.8+.4*textureLod(uN3,vec3(vQ.x*.1,vQ.y*2.-uTime*.05,.2),0.).b); else { float n=textureLod(uN3,vec3(vQ.x*.25,vQ.y*.9-uTime*2.1,uTime*.3),0.).b; a=exp(-x*x*(4.+vQ.y*9.))*pow(1.-vQ.y,1.5)*(.55+.9*n)*(1.+.9*exp(-vQ.y*9.)); } a*=smoothstep(1.,.8,x); o=vec4(uBC.rgb*uBC.a*a,1); }`;
+
+// Ribbons of light between two lanterns of a world: an arch over the ground from direction uDA towards uDT (at right angles to it), as thin threads that wind round each other.
+// uArc: ground radius, height of the arch, angle between the lanterns, how far it has grown. uRib: strength, veil (0 the ribbon, 1 the curtain below it), flash, phase. uSky: is the eye under the clouds, height of the clouds, is it in the air, width.
+export const RIBBON_VS = HEAD + `out vec2 vQ; out vec3 vRel; out float vH,vW,vF; uniform vec3 uPC,uDA,uDT; uniform vec4 uArc,uRib,uSky; float rise(float u){ return pow(max(sin(PI*sat(u)),0.),1.55); } // steep out of the lantern, then over and away across the sky
+vec3 at(float u,out vec3 d,out float h){ float s=(.5-.5*cos(PI*u))*uArc.z; d=uDA*cos(s)+uDT*sin(s); h=9.+uArc.y*rise(u); return uPC+d*(uArc.x+h); }
+void main(){ int i=gl_VertexID>>1; float v=float(i)/@RIB@,u=v-sin(2.*PI*v)*.1583,x=float(gl_VertexID&1),e=.02*min(u,1.-u)+2e-5,h,h2; /* close together near the lanterns, where the eye is */ vec3 d,d2,p=at(u,d,h),t=normalize(at(u+e,d2,h2)-at(u-e,d2,h2)); vH=h; vW=v; vF=smoothstep(.02,.42,length(cross(t,normalize(p))));
+ if(uRib.y<.5){ x=x*2.-1.; float l=length(p); p+=normalize(cross(t,p/l))*x*max(2.,l*uSky.w); } else { float w=sin(u*37.+uTime*.21+uRib.w)*.5+sin(u*83.-uTime*.13)*.3; p+=normalize(cross(t,d))*w*h*.07-d*h*.62*x; vH=h*(1.-.62*x); }
+ vQ=vec2(x,u); vRel=p; vec4 q=uVP*vec4(p,1); gl_Position=vec4(q.xy,q.w>0.?0.:-2.,q.w); }`.replace('@RIB@', RIB + '.');
+export const RIBBON_FS = HEAD + `in vec2 vQ; in vec3 vRel; in float vH,vW,vF; out vec4 o; uniform sampler2D uZ,uCloudT; uniform sampler3D uN3; uniform vec3 uPC,uC0,uC1; uniform vec4 uArc,uRib,uSky; void main(){ float u=vQ.y,K=uArc.w; if(u>K) discard; vec2 uv=gl_FragCoord.xy/uRes; float z=textureLod(uZ,uv,0.).r,d=dot(vRel,normalize(uCZ)); if(z>0.&&uNear/z<d) discard;
+ float l=length(vRel); vec3 r=vRel/l; float b=dot(r,uPC),c2=dot(uPC,uPC),q=uArc.x*uArc.x-(c2-b*b); if(c2>uArc.x*uArc.x&&q>0.&&b>0.&&b-sqrt(q)<l*.995) discard; // the world itself stands in the way
+ float len=uArc.x*uArc.z,a; vec3 col=pow(mix(uC1,uC0,smoothstep(.3,.7,u)),vec3(1.35)); // near one lantern it wears the colour of the other: it shows where it leads
+ float head=K<.999?exp(-(K-u)*70.):0.,run=pow(.5+.5*sin(u*24.-uTime*.7+uRib.w),14.)+.6*pow(.5+.5*sin(u*17.+uTime*.45+uRib.w*2.),18.);
+ if(uRib.y<.5){ float x=vQ.x,k=vW*150.,s=0.; for(int i=0;i<4;i++){ float f=float(i),y=x-.42*sin(k*(1.+f*.23)+f*1.7+uTime*(.16+.05*f)+uRib.w)*(1.-.12*f),w=i==0?60.:170.; s+=exp(-y*y*w)*(i==0?1.:.55); } a=s*(.6+1.2*run)+.2*exp(-x*x*4.)*(1.+run); a*=vF; a*=smoothstep(1.,.75,abs(x)); a+=head*exp(-x*x*9.)*3.; col=mix(col,vec3(1.,.96,.9),sat(s*.07+run*.16*s+head*.7)); }
+ else { float n=textureLod(uN3,vec3(u*len*6e-6,uTime*.006,uRib.w),0.).b,m=textureLod(uN3,vec3(u*len*2.7e-5,uTime*.011,vQ.x*.03),0.).b; a=pow(1.-vQ.x,2.2)*smoothstep(.3,.75,n)*(.35+1.1*m)*(1.+run*.8)*.16; }
+ a*=smoothstep(0.,.012,u)*smoothstep(0.,.012,1.-u)*(1.+uRib.z*2.5); vec3 U=-normalize(uPC); float e=dot(r,U); a*=mix(1.,smoothstep(-.01,.16,e),uSky.z); if(uSky.x>.5&&vH>uSky.y) a*=textureLod(uCloudT,uv,0.).a; o=vec4(col*uRib.x*a,1); }`;
 
 /* ---------- sky cube ---------- */
 // A galaxy seen from inside: a disc of star clouds with a warm heart, four depths of glowing gas and dark dust laid over each other, one great nebula, and far galaxies.

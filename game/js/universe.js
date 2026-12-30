@@ -3,6 +3,15 @@ import { rng, hash, hex, norm, cross, dot, mul, mad, mix, anyPerp, rotAxis } fro
 
 const SYL = { a: ['Ae', 'Bel', 'Cai', 'Dru', 'El', 'Fen', 'Gal', 'Hes', 'Ith', 'Jor', 'Kel', 'Lum', 'Mir', 'Nox', 'Or', 'Pell', 'Quin', 'Rho', 'Sel', 'Tal', 'Um', 'Ves', 'Wyn', 'Xan', 'Yl', 'Zeph'], b: ['a', 'e', 'i', 'o', 'u', 'ae', 'ia', 'o', 'e'], c: ['dra', 'lis', 'mar', 'neth', 'phor', 'rin', 'sa', 'thos', 'vane', 'wen', 'xis', 'ric', 'lune', 'mora', 'nd', 'th', 'ros', 'quill'] };
 export const makeName = r => r.pick(SYL.a) + (r() < 0.55 ? r.pick(SYL.b) : '') + r.pick(SYL.c);
+// Every lantern has a name of its own and a flame of its own colour. The same world always gets the same five.
+export const FLAMES = [[1, 0.6, 0.24], [1, 0.3, 0.36], [0.36, 0.95, 0.5], [0.66, 0.42, 1], [0.26, 0.68, 1]];
+const LAMP = { a: ['Ember', 'Ash', 'Thorn', 'Salt', 'Mist', 'Amber', 'Hollow', 'Cinder', 'Tallow', 'Heron', 'Willow', 'Copper', 'Marrow', 'Lark', 'Sable', 'Briar'], b: ['wake', 'mere', 'rest', 'reach', 'lea', 'hearth', 'vigil', 'tarn'], c: ['Hollow', 'Patient', 'Drowned', 'Wandering', 'Last', 'Sleeping', 'Crooked', 'Faithful', 'Buried', 'Gentle'], d: ['Star', 'Hearth', 'Beacon', 'Ember', 'Vigil', 'Promise'], e: ['Quiet', 'Stubborn', 'Borrowed', 'Homeward', 'Lonely', 'Unspoken', 'Elder', 'Watchful'], f: ['Flame', 'Candle', 'Wick', 'Lamp', 'Spark'], g: ['Keeper', 'Pilgrim', 'Ferryman', 'Weaver', 'Widow', 'Shepherd', 'Piper'], h: ['Light', 'Candle', 'Vigil', 'Lamp'] };
+export function lampNames(seed, n = 5) {
+  const r = rng(hash(seed, 808)), out = [], used = new Set(), take = k => { for (let i = 0; ; i++) { const w = r.pick(LAMP[k]); if (!used.has(w) || i > 40) { used.add(w); return w; } } };
+  const forms = [() => take('a') + take('b'), () => take('c') + ' ' + take('d'), () => 'The ' + take('e') + ' ' + take('f'), () => take('a') + take('b'), () => take('g') + '\u2019s ' + take('h')];
+  const tones = FLAMES.map((_, i) => i); for (const L of [forms, tones]) for (let i = L.length - 1; i > 0; i--) { const j = r.int(0, i); [L[i], L[j]] = [L[j], L[i]]; }
+  for (let i = 0; i < n; i++) out.push({ name: forms[i % 5](), tone: tones[i % 5] }); return out;
+}
 const LAT = { a: ['Lumi', 'Vela', 'Cryo', 'Aer', 'Mosa', 'Thal', 'Oro', 'Nyct', 'Pter', 'Calo', 'Dendr', 'Gloss', 'Spir', 'Umbr'], b: ['phora', 'dendron', 'pteris', 'cephalus', 'anthes', 'morpha', 'ceras', 'donta', 'flora', 'stoma', 'gyra'], c: ['alata', 'mirabilis', 'nocturna', 'serena', 'vagans', 'aurea', 'tenuis', 'procera', 'umbrosa', 'solitaria', 'fluens', 'candens', 'errans', 'pendula'] };
 export const speciesName = r => { const a = r.pick(LAT.a), b = r.pick(LAT.b); return a + (/[aeiou]$/.test(a) ? '' : 'o') + b + ' ' + r.pick(LAT.c); };
 

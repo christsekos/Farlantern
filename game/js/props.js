@@ -371,12 +371,14 @@ export function poseLantern(p, k, t, F, P, o) {
 // grows on the stone only where something can live: none without air, little on ice, sand or lava. It travels in tint[0], unused while tint[3] is 0.
 const MOSS = { verdant: 1, archipelago: 1, lumen: 0.7, dune: 0.2, glacial: 0.12, ember: 0.08, barren: 0 }, TINTS = new Map();
 const mossTint = b => { const k = !b ? 1 : !b.atm ? 0 : MOSS[b.kind] ?? 0.6; let t = TINTS.get(k); if (!t) TINTS.set(k, (t = [k, 1, 1, 0])); return t; };
+// The fire is modelled in amber; this turns it into another colour. Given as "how much more of each", so that nothing at all means amber.
+const FIRES = new Map(), flameTint = c => { if (!c) return null; let t = FIRES.get(c); if (!t) FIRES.set(c, (t = c.map((v, i) => v / LANTERN.light[i] - 1))); return t; };
 export function lanternModels(g) { const near = lanternMesh(), parts = lanternParts(); return { base: g.model(near), parts: parts.map(p => ({ ...p, mesh: null, m: g.model(p.mesh) })), far: [0, 1].map(k => g.model(lanternFar(k))) }; }
 export function drawLantern(R, M, L, k, t, cam, o = {}) {
-  if (!R || !M || !L || !L.f || !L.p) return; k = clamp(+k || 0, 0, 1); const d = cam ? dist(L.p, cam) : 0; if (!(d < 9000)) return; const glow = 0.05 + 0.95 * k * (o.glow ?? 1), tint = mossTint(o.body), still = k < 0.002 || k > 0.998;
-  if (d > 170 && still) R.bodies.push({ m: M.far[k > 0.5 ? 1 : 0], f: L.f, p: L.p, glow, tint, noShadow: d > 700 });
-  else { R.bodies.push({ m: M.base, f: L.f, p: L.p, glow, tint }); for (const p of M.parts) { const q = poseLantern(p, k, t, L.f, L.p); R.bodies.push({ m: p.m, f: q.f, p: q.p, glow, tint }); } }
-  if (d < 400 && R.lights) { const c = LANTERN.light, a = 1.1 + 88 * k * (o.glow ?? 1), h = LANTERN.core[1] + 0.5 * k; R.lights.push({ p: mad(L.p, L.f.u, h), r: 60, c: [a * c[0], a * c[1] * 0.86, a * c[2] * 0.74] }); }
+  if (!R || !M || !L || !L.f || !L.p) return; k = clamp(+k || 0, 0, 1); const d = cam ? dist(L.p, cam) : 0; if (!(d < 9000)) return; const glow = 0.05 + 0.95 * k * (o.glow ?? 1), tint = mossTint(o.body), flame = flameTint(L.col), still = k < 0.002 || k > 0.998;
+  if (d > 170 && still) R.bodies.push({ m: M.far[k > 0.5 ? 1 : 0], f: L.f, p: L.p, glow, tint, flame, noShadow: d > 700 });
+  else { R.bodies.push({ m: M.base, f: L.f, p: L.p, glow, tint, flame }); for (const p of M.parts) { const q = poseLantern(p, k, t, L.f, L.p); R.bodies.push({ m: p.m, f: q.f, p: q.p, glow, tint, flame }); } }
+  if (d < 400 && R.lights) { const c = L.col || LANTERN.light, a = 1.1 + 88 * k * (o.glow ?? 1), h = LANTERN.core[1] + 0.5 * k; R.lights.push({ p: mad(L.p, L.f.u, h), r: 60, c: [a * c[0], a * c[1] * 0.86, a * c[2] * 0.74] }); }
 }
 // The whole lantern as one light mesh, asleep (0) or open (1), for the distance.
 export function lanternFar(k = 0) { const I = { r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1] }; return farMesh(joinMeshes([{ mesh: lanternMesh() }, ...lanternParts().map(p => { const q = poseLantern(p, k, 0, I, [0, 0, 0], {}); return { mesh: p.mesh, f: q.f, p: q.p }; })]), 0.42); }

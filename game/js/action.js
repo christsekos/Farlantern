@@ -450,7 +450,7 @@ export class Action {
   // ================================================================== for the screens
   // The bar in the middle of the display, or null.
   get fight() {
-    const S = this.hold; if (S) { const w = S.warden && live(S.warden) ? S.warden : null; if (w) return { kind: 'warden', name: 'The warden', step: w.stage + 1, steps: 3, value: sat((w.stage + w.hurt) / 3) }; return { kind: 'siege', name: 'Keep the flame alive', step: Math.max(1, S.i + 1), steps: S.n, value: sat(S.k) }; }
+    const S = this.hold; if (S) { const w = S.warden && live(S.warden) ? S.warden : null; if (w) return { kind: 'warden', name: 'The warden', step: w.stage + 1, steps: 3, value: sat((w.stage + w.hurt) / 3) }; return { kind: 'siege', name: S.L.name ? 'Keep ' + S.L.name.replace(/^The /, 'the ') + ' alight' : 'Keep the flame alive', step: Math.max(1, S.i + 1), steps: S.n, value: sat(S.k) }; }
     if (this.flame) return { kind: 'flame', name: 'Carry the flame home', step: 0, steps: 1, value: sat(this.flame.life), text: '' }; return null;
   }
   get gather() { return this.pulling ? this.pull : 0; }

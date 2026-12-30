@@ -144,6 +144,24 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 
 34. Smoother play. The stops of 70 to 115 ms on the built-in chip came from `pace()` changing the picture size, which rebuilt every picture buffer in one frame. `resize()` now makes one buffer per frame (`targets`), swaps when all are there and carries the picture memory over (`carry`). The loop's `even()` gives the simulation the steady frame rate instead of single display ticks, with exact total time. The first two shadow maps draw only the plants that can reach them (`n0`, `n1` in `instances()`). Tried without gain: drawing animals after the ground with view culling, and skipping skin bumps far away. Animals still cost 6 to 7 ms near a herd on that chip, probably from their vertices, so a fourth, much simpler mesh level is the next step.
 
+35. Level flight, asked for by the owner. Space alone climbs; Space with a direction flies level (`lift()` in `player.js`): 9.7 m/s sideways after half a second, 11 m/s in the end, 16 with Shift. It keeps 2.6 m above the ground here and just ahead, and follows the eyes up when they are raised. Fuel still lasts 5 s.
+36. Lanterns have names and flame colours (`lampNames`, `FLAMES` in `universe.js`), grown from the world's seed, so every player sees the same ones. The name is on the marker, the prompt, the fight bar and the banner. `uFlameC` turns the amber fire of the model into another colour; zero means amber.
+37. Ribbons of light join all lit lanterns of a world (`ribbons()` in `game.js`, `drawRibbons` in `renderer.js`, `RIBBON_VS/FS` in `shaders.js`). A new one grows out of the lantern just lit for about 5.5 s; with all five lit a veil hangs from them. Near a lantern each ribbon wears the colour of the lantern it leads to, so the sky shows the way. Points lie closer together near the lanterns, or corners show. `node tools/ribbons.mjs high 5 night,space` takes pictures (also `day`, `dusk`, `grow`).
+
+## Paused by the owner on 2026-12-30
+
+Resume only when the owner says so. Points 35 to 37 are built and all automatic checks pass (movement 72, smoothness 12, fights 117, menus 281, models 2857, sound 1230, animals 122, saving). They are **not** on the private page yet: ask before updating it.
+
+**Left to do for these three**
+- Measure the ribbons on the built-in graphics chip, close to a lantern and with all five lit. Not measured at all yet.
+- The banner covers the ribbons while they grow. Show it later, or higher, or let the camera look up.
+- By day the ribbons are faint. Look at the day and dusk pictures again after the last colour change.
+- Watch the moment the fifth lantern lights (flash and veil) and check the lantern's own light in each of the five colours.
+- Play a real lantern fight with level flight: it may make dodging too easy.
+- Add checks for the names (five different ones, the same every time).
+
+**Asked by the owner, not started:** taking a befriended animal along in the ship to other worlds. Today a friend is saved and stays yours, but belongs to the world where it was met (`friends` in `fauna.js` keeps `body`).
+
 ## Where it stands (2026-12-29)
 
 **First complete version.** Landscapes, skies, 18 species, fights, riding, saving, sound and menus are all in `build/farlantern`. `art/land` and `art/sky` are fully merged and kept only as history.

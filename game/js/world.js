@@ -1,5 +1,5 @@
 // The simulated world: which system we are in, the sun, planetshine, and where things stand.
-import { makeSystem } from './universe.js';
+import { makeSystem, lampNames, FLAMES } from './universe.js';
 import { rng, hash, norm, sub, add, mul, mad, dot, cross, len, flat, rotAxis, anyPerp, clamp, ss, mix, TAU } from './math.js';
 
 export const DAY = 2400; // seconds for one full day
@@ -26,6 +26,7 @@ export class World {
       const d = r.dir(); if (Math.abs(d[1]) > 0.86) continue; const h = b.terrain.height(d); if (h < 6 || h > 1700) continue;
       const n = this.normal(b, d, 14); if (dot(n, d) < 0.97) continue; const f = flat(r.dir(), d); b.lanterns.push({ id: b.key + '/' + i, d, h, p: this.at(b, d, h), f: { f, u: d, r: norm(cross(f, d)) }, lit: false }); break;
     }
+    lampNames(b.seed).forEach((q, i) => { const L = b.lanterns.find(l => l.id === b.key + '/' + i); if (L) { L.name = q.name; L.tone = q.tone; L.col = FLAMES[q.tone]; } });
   }
   // Light bouncing off the nearest big neighbour: gives nights their colour. Far from the giant it would fade to nothing and leave nights flat,
   // without a single shadow, so after sunset its strength is brought closer to that of the home world, as an eye used to the dark would see it.
