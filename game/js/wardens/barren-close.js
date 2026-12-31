@@ -33,15 +33,15 @@ const ZONE = {
   escape(pos, up, slack) { const v = tang(sub(this.p, pos), up), l = len(v), R = this.r - 0.7 * slack; return l < R || l > this.far + 1 + slack ? null : { go: v.map(x => x / l) }; }
 };
 
-// Where the hollow opens: a few steps from the traveller, on level ground, out in the open, and rather towards the warden than away from it.
+// Where the hollow opens: a few steps from the traveller, on level ground and out in the open. Before him or beside him, never at his back, because the eye looks over his shoulder at the warden.
 export function hollow(A, e, to, last) {
   const m = A.me, L = A.hold && A.hold.L, d = CLOSE.near + CLOSE.step * A.r(), a0 = A.r() * TAU, side = A.r(); let best = null, bs = 1e9; for (let i = 0; i < 12; i++) {
-    const w = rotAxis(to, m.up, a0 + i / 12 * TAU), p = A.ground(mad(m.foot, w, d)); let s = abs(dot(sub(p, m.foot), m.up)) * 2 - 0.7 * dot(w, to) + 0.5 * abs(((i / 12 + side) % 1) - 0.5) + (L ? 1.2 * max(0, 9 - dist(p, L.p)) : 0) + (A.between(m.foot, p) ? 1.5 : 0) + (last ? 3 * max(0, 3 - dist(p, last.p)) : 0); if (s < bs) { bs = s; best = p; } }
+    const w = rotAxis(to, m.up, a0 + i / 12 * TAU), p = A.ground(mad(m.foot, w, d)); let s = abs(dot(sub(p, m.foot), m.up)) * 2 + 5 * max(0, 0.45 - dot(w, to)) + 0.8 * abs(((i / 12 + side) % 1) - 0.5) + (L ? 1.2 * max(0, 9 - dist(p, L.p)) : 0) + (A.between(m.foot, p) ? 1.5 : 0) + (last ? 3 * max(0, 3 - dist(p, last.p)) : 0); if (s < bs) { bs = s; best = p; } }
   return best;
 }
 // Lets the stones close after T seconds.
 export function closing(A, e, to, T, last = null) {
-  const p = hollow(A, e, to, last), r = CLOSE.gap[e.stage] * (A.setting === 'light' ? 1.2 : 1), up = e.up, a = A.r(), z = { ...ZONE, p, r, far: CLOSE.far, up, dir: level(rotAxis(to, up, a * TAU), up), a, t: 0, T, by: e, n: CLOSE.dmg, cutT: 0 };
+  const p = hollow(A, e, to, last), r = CLOSE.gap[e.stage] * (A.setting === 'light' ? 1.2 : 1), up = e.up, a = A.r(), z = { ...ZONE, p, r, far: CLOSE.far, up, dir: last ? last.dir : level(rotAxis(to, up, a * TAU), up), turn: last ? 0 : 0.9, a, /* the second time every stone keeps its side */ t: 0, T, by: e, n: CLOSE.dmg, cutT: 0 };
   z.tongues = Array.from({ length: 13 }, (_, i) => { const w = rotAxis(z.dir, up, (i + 0.35 * sin(i * 5 + a * 9)) / 13 * TAU); return { s: (i * 0.618 + a) % 1, p: Array.from({ length: 6 }, (_, j) => { const f = j / 5; return mad(A.ground(mad(p, rotAxis(w, up, 0.13 * sin(f * 4 + i * 2)), mix(z.far + 0.6, r, f))), up, 0.12); }) }; });
   A.zones.push(z); (e.closing ||= []).push(z); A.fell(p, r + 0.6); A.fell(mad(p, sub(A.me.foot, p), 0.5), 1.6); return z; // no rock stands in the hollow or on the way there
 }

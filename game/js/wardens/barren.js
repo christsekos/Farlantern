@@ -20,7 +20,7 @@ class Barren {
   constructor(st) {
     const r = (this.r = rng(hash(st.seed * 23 + 11, 59))); this.clock = r() * 500; this.hold = this.drive = this.kick = this.spin = 0; this.mv = ''; this.hit = 0; this.dust = 0; this.late = 0;
     this.stones = STONES.map(o => ({ o, i: o.i, a: r(), b: r(), P: [0, 5, 0], q: [0, 0, 0, 1], l: [0, 1, 0], w: 0, v: 0, firm: 0, lay: 0, over: 0, on: 0, along: [1, 0, 0], out: [0, 0, 1], g: { push: [0, 0, 0], ease: 1 }, soft: [0, 0, 0] }));
-    this.bits = PIECES.map(b => ({ b, i: b.i, s: this.stones[b.stone], a: r(), P: [0, 5, 0], q: [0, 0, 0, 1], l: [0, 1, 0], size: b.half + b.r, one: 1, lay: 0, over: 0, on: 0, along: [1, 0, 0], out: [0, 0, 1], g: { push: [0, 0, 0], ease: 1 }, soft: [0, 0, 0], down: 1, fell: null }));
+    this.bits = PIECES.map(b => ({ b, i: b.i, s: this.stones[b.stone], a: r(), P: [0, 5, 0], q: [0, 0, 0, 1], l: [0, 1, 0], size: b.half + b.r, one: 1, lay: 0, over: 0, on: 0, along: [1, 0, 0], out: [0, 0, 1], g: { push: [0, 0, 0], ease: 1 }, soft: [0, 0, 0], down: 1, fell: null, veil: 0 }));
     this.crumbs = Array.from({ length: CRUMBS }, (_, i) => ({ s: i % PARTS, u: pow(r(), 1.2), x: r.range(-1, 1), y: r.range(-1, 1), l: pow(r(), 3), a: r() * 9 }));
     this.gpu = { uBQ: new Float32Array(PARTS * 4), uBP: new Float32Array(PARTS * 4), uBX: new Float32Array(PARTS * 4), uSeeE: [0, 0, 1, 0], uCool: 1, uDark: 0, open: false };
   }
@@ -64,7 +64,7 @@ class Barren {
       m.l = qrot(m.q, b.axis);
     }
     // nobody walks into anybody. A whole stone gives way as one
-    for (const q of this.stones) { q.g.push = [0, 0, 0]; q.g.ease = 1 - 0.97 * ss(0.4, 0.97, q.firm); } for (const m of this.bits) { m.g.push = [0, 0, 0]; m.g.ease = 1; } spread(this.bits.map(m => ({ P: m.P, l: m.l, h: max(0.1, m.b.half - m.b.r * 0.9), r: m.b.r * 1.2, g: m.one > 0.5 ? m.s.g : m.g })), 0.6, 4); const e = 1 - exp(-16 * dt);
+    for (const q of this.stones) { q.g.push = [0, 0, 0]; q.g.ease = 1 - 0.97 * ss(0.4, 0.97, q.firm); } for (const m of this.bits) { m.g.push = [0, 0, 0]; m.g.ease = 1; } spread(this.bits.map(m => ({ P: m.P, l: m.l, h: max(0.1, m.b.half - m.b.r * 0.9), r: m.b.r * 1.2, g: m.one > 0.5 ? m.s.g : m.g })), 0.6, 5); const e = 1 - exp(-(16 + 20 * min(1, max(...this.stones.map(q => q.v)) * 3)) * dt);
     for (const m of this.bits) { const g = m.one > 0.5 ? m.s.g : m.g, B = Q.B, v = st.v; for (let k = 0; k < 3; k++) m.soft[k] += ((k === 1 && m.P[1] < 5 ? max(g.push[k], -0.3) : g.push[k]) - m.soft[k]) * e; const lag = 0.035 * (m.one > 0.5 ? m.s.o.half + 2 : m.size) * (1 - m.s.v); m.P = [m.P[0] + m.soft[0] - (v[0] * B[0] + v[1] * B[1] + v[2] * B[2]) * lag, m.P[1] + m.soft[1], m.P[2] + m.soft[2] + (v[0] * B[6] + v[1] * B[7] + v[2] * B[8]) * lag]; // what is heavy is slow to follow when the whole warden moves
       // it rises out of the ground at the beginning; burnt out, there is nothing left that holds it
       const born = ss(0, 1, (age - 0.13 * m.s.i) / 1.5); if (born < 1) m.P[1] = mix(-7, m.P[1], born) + 1.5 * sin(PI * born); if (D > 0 && !st.cool) { const T = max(0, D * 2.4 - 0.2 - 0.5 * m.a), y = m.P[1] - 4.6 * T * T, floor = m.b.r * 0.6; m.P[1] = max(floor, y); if (y < floor && !m.fell) { m.fell = true; const p = this.out(m.P[0], 0.4, m.P[2]); this.thud(Q, [it.pos[0] + p[0], it.pos[1] + p[1], it.pos[2] + p[2]], 4, 5, 1.3); } m.q = qmul(qaxis(m.a - 0.5, 0.2, m.s.b - 0.5, 0.5 * T), m.q); } else m.fell = null; }
@@ -76,14 +76,16 @@ class Barren {
   }
   // Where a stone stands while they close round the traveller: upright round the hollow, leaning back; then they fall upon it. Returns place, turn and how much it belongs there.
   shut(z, q, it, t) {
-    const o = q.o, S = SLOT[o.i], k = z.t / z.T, a = z.t - z.T - CLOSE.shut - CLOSE.hold, x = z.cut ? z.cutT : a, open = ss(0, 0.7, x), w = ss(0.04 + 0.14 * q.a, 0.62 + 0.16 * q.a, k) * (1 - ss(z.cut ? 0.1 : 0.45, z.cut ? 1.5 : CLOSE.open, x)); if (w <= 0) return [q.P, q.q, 0]; const e = sat((z.t - z.T) / CLOSE.shut) ** 2, draw = ss(0.82, 0.99, k) * (1 - e), r = this.inn(rotAxis(z.dir, z.up, S.a - 0.9 * (1 - ss(0, 0.85, k)))), R = front(z) + 0.35 + S.deep + 0.9 * draw + 6 * open, lean = mix(0.2 + 0.12 * draw, -0.05, e) + 0.25 * open, G = this.inn(z.p.map((c, i) => c - it.pos[i])), l = [r[0] * sin(lean), cos(lean), r[2] * sin(lean)];
+    const o = q.o, S = SLOT[o.i], k = z.t / z.T, a = z.t - z.T - CLOSE.shut - CLOSE.hold, x = z.cut ? z.cutT : a, open = ss(0, 0.7, x), w = ss(0.04 + 0.14 * q.a, 0.62 + 0.16 * q.a, k) * (1 - ss(z.cut ? 0.1 : 0.45, z.cut ? 1.5 : CLOSE.open, x)); if (w <= 0) return [q.P, q.q, 0]; const e = sat((z.t - z.T) / CLOSE.shut) ** 2, draw = ss(0.82, 0.99, k) * (1 - e), r = this.inn(rotAxis(z.dir, z.up, S.a - z.turn * (1 - ss(0, 0.85, k)))), R = front(z) + 0.35 + S.deep + 0.9 * draw + 6 * open, lean = mix(0.2 + 0.12 * draw, -0.05, e) + 0.25 * open, G = this.inn(z.p.map((c, i) => c - it.pos[i])), l = [r[0] * sin(lean), cos(lean), r[2] * sin(lean)];
     return [[G[0] + r[0] * R, o.half * mix(0.98, S.sink, e) + (1 - e) * (2.2 + 0.25 * sin(t * 2.1 + o.i)) + 0.8 * draw + 4.5 * open, G[2] + r[2] * R], qfit(o.axis, [0, 0, 1], l, r), w];
   }
   /* ---------- how it is drawn ---------- */
   pieces(Q, st, it, fx, dt, D, w, burst, S) {
     const G = this.gpu, O = Q.O, qB = qaxes(this.out(1, 0, 0), this.out(0, 1, 0), this.out(0, 0, 1)), t = st.t, glow = 0.2 + 0.16 * fx.night + 0.05 * sin(t * 1.3) + 0.06 * st.sg + 0.5 * w + 0.5 * burst + 0.25 * this.bare; G.uCool = st.cool || D <= 0 ? 1 : 0; G.uDark = fx.night; this.see(Q, it, fx); const E = G.uSeeE; let near = false;
     for (const m of this.bits) { const { b } = m, [r0, r1, r2] = b.rnd, j = b.i * 4, u = qmul(qB, m.q), P = this.out(m.P[0], m.P[1], m.P[2]), X = O[0] + P[0], Y = O[1] + P[1], Z = O[2] + P[2], c = qrot(u, b.pivot); G.uBQ[j] = u[0]; G.uBQ[j + 1] = u[1]; G.uBQ[j + 2] = u[2]; G.uBQ[j + 3] = u[3]; G.uBP[j] = X - c[0]; G.uBP[j + 1] = Y - c[1]; G.uBP[j + 2] = Z - c[2]; G.uBX[j] = sat((D - 0.3) * 2.2 - r0 * 0.55); G.uBX[j + 1] = glow * (0.7 + 0.6 * r1); G.uBX[j + 2] = r2; G.uBX[j + 3] = st.burn * (0.45 + 0.55 * r1);
-      const along = X * E[0] + Y * E[1] + Z * E[2], R = m.size + 1.6; if (hypot(X, Y, Z) < m.size + 4.6 || E[3] > 0 && along > -R && along < E[3] + R && hypot(X - E[0] * along, Y - E[1] * along, Z - E[2] * along) < R) near = true; }
+      // a piece right before the eye goes away as a whole and comes back when there is room for it
+      const l = qrot(u, b.axis), h = max(0.1, b.half - b.r * 0.8), k = clamp(-(X * l[0] + Y * l[1] + Z * l[2]), -h, h), gone = m.one > 0.5 ? 3.4 : 2.8, v = ss(gone, gone - 1.7, hypot(X + l[0] * k, Y + l[1] * k, Z + l[2] * k) - b.r); m.veil += clamp(v - m.veil, -dt * 2.6, dt * 4.5); if (m.veil > G.uBX[j]) G.uBX[j] = -m.veil;
+      const along = X * E[0] + Y * E[1] + Z * E[2], R = m.size + 1.6; if (m.veil > 0 || E[3] > 0 && along > -R && along < E[3] + R && hypot(X - E[0] * along, Y - E[1] * along, Z - E[2] * along) < R) near = true; }
     G.open = near || D > 0; S.add(G);
   }
   // Stone that stands between the eye and the traveller is worn away. The rules tell who the traveller is (it.you).

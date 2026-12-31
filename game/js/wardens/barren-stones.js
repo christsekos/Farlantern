@@ -9,7 +9,7 @@ const VS = shadow => HEAD + ROT + `
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aQ; layout(location=3) in vec3 aS; uniform vec4 uBQ[${PARTS}],uBP[${PARTS}],uBX[${PARTS}];
 ${shadow ? 'uniform mat4 uSMat;' : 'out vec3 vRel,vN,vO; out vec2 vE; flat out vec4 vX,vR; flat out vec3 vS; flat out vec2 vK;'}
 void main(){ int i=int(aQ.x+.5); vec4 q=uBQ[i],x=uBX[i]; vec3 rel=uBP[i].xyz+rot(q,aP);
- ${shadow ? 'if(abs(x.x)>.55) rel=vec3(0); gl_Position=uSMat*vec4(rel,1);' : 'vRel=rel; vN=aN; vO=aP; vE=aQ.zw; vX=x; vR=q; vS=aS; vK=vec2(aQ.y,aQ.x); gl_Position=uVP*vec4(rel,1);'} }`;
+ ${shadow ? 'if(x.x>.55) rel=vec3(0); gl_Position=uSMat*vec4(rel,1);' : 'vRel=rel; vN=aN; vO=aP; vE=aQ.zw; vX=x; vR=q; vS=aS; vK=vec2(aQ.y,aQ.x); gl_Position=uVP*vec4(rel,1);'} }`;
 const FS = HEAD + ROT + `#define HOLY ${HOLLOW.y.toFixed(2)}
 const vec3 COLD=vec3(.40,.47,1.); vec3 fire(float x){ return mix(mix(vec3(.86,.13,.012),vec3(1.,.44,.07),smoothstep(0.,.5,x)),vec3(1.,.86,.56),smoothstep(.55,1.5,x)); }
 in vec3 vRel,vN,vO; in vec2 vE; flat in vec4 vX,vR; flat in vec3 vS; flat in vec2 vK; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; uniform float uId,uCool,uDark; uniform vec4 uSeeE; uniform sampler3D uN3; uniform sampler2DArray uDet;
@@ -17,11 +17,11 @@ vec3 Dx,Dy;
 // Detail seen from three sides, so that no face is stretched: rg tilt, b height, a tone.
 vec4 tr3(vec3 p,float s,vec3 w,float l,out vec3 n){ vec3 x=Dx*s,y=Dy*s; vec4 a=textureGrad(uDet,vec3(p.zy,l),x.zy,y.zy),b=textureGrad(uDet,vec3(p.xz,l),x.xz,y.xz),c=textureGrad(uDet,vec3(p.xy+.37,l),x.xy,y.xy); vec2 A=a.xy*2.-1.,B=b.xy*2.-1.,C=c.xy*2.-1.; n=vec3(0,A.y,A.x)*w.x+vec3(B.x,0,B.y)*w.y+vec3(C.x,C.y,0)*w.z; return a*w.x+b*w.y+c*w.z; }
 void main(){ Dx=dFdx(vO); Dy=dFdy(vO); vec3 N=normalize(vN),V=-normalize(vRel); float k=vK.x,e=vE.x,c=vE.y,d=length(vRel),sd=vK.y*.37; vec3 q=vO+floor(vK.y)*vec3(3.1,1.7,5.3); vec4 n=textureLod(uN3,q*.075,0.),m=textureLod(uN3,q*.33+.3,0.).brga;
- // worn away: while it burns, right before the eye, and wherever it stands between the eye and the traveller. The hole before the eye is cut along the line of sight, a little
+ // worn away: while it burns, when it comes right before the eye (then the whole piece goes, vX.x is below 0), and round the line of sight to the traveller. That hole is a little
  // narrower at the back than at the front, so that a rim of the inside shows and the stone looks as thick as it is.
- bool inside=!gl_FrontFacing; float t=dot(vRel,uSeeE.xyz),L=uSeeE.w,rag=0.; vec3 vd=vRel/d; if(L>0.||d<5.) rag=textureLod(uN3,vd*2.6+.2,0.).b*.65+textureLod(uN3,vd*8.5,0.).g*.35-.5; float th=(.62+.95*sat(t/max(L,.1)))*(inside?.86:1.)+rag*.8,far0=length(vRel-uSeeE.xyz*t),
-  e1=L>0.&&t>0.&&t<L-.3?far0-th:9.,e2=(d-(inside?2.1:2.4)-rag*2.4)*.5,ec=min(e1,e2),dw=abs(vX.x),ew=dw>.002?mix(n.b,m.b,.4)*1.5-.09-dw*1.45:9.; if(ec<0.||ew<0.) discard;
- float rm=max(smoothstep(.2,0.,ew),smoothstep(.16,0.,ec)*.3),rim=uCool<.5?smoothstep(.2,0.,ew):0.,fine=smoothstep(30.,8.,d); vec4 f=vec4(.5); if(fine>0.) f=textureLod(uN3,q*1.6+.1,0.);
+ bool inside=!gl_FrontFacing; float t=dot(vRel,uSeeE.xyz),L=uSeeE.w,ec=9.,dw=abs(vX.x),ew=dw>.002?mix(n.b,m.b,.4)*1.5-.09-dw*1.45:9.;
+ if(L>0.&&t>0.&&t<L-.3){ vec3 vd=vRel/d; float rag=textureLod(uN3,vd*2.2+.2,0.).b*.8+textureLod(uN3,vd*7.,0.).g*.2-.5; ec=length(vRel-uSeeE.xyz*t)-(.62+.95*t/L)*(inside?.84:1.)-rag*.7; } if(ec<0.||ew<0.) discard;
+ float rm=max(smoothstep(.2,0.,ew)*(vX.x<0.?.1:1.),smoothstep(.16,0.,ec)*.3),rim=uCool<.5?smoothstep(.2,0.,ew):0.,fine=smoothstep(30.,8.,d); vec4 f=vec4(.5); if(fine>0.) f=textureLod(uN3,q*1.6+.1,0.);
  if(inside){ // the inside, seen through a hole: dull black glass
   vec3 I=normalize(mix(-rot(vR,N),V,.5)+(m.rga-.5)*.7); float g=smoothstep(.5,.75,m.g),lit=sat(rm*.8-rim+.1*g*(.3+uDark)),h=sat(rim); vec3 al=mix(mix(vec3(.018,.019,.028),vec3(.06,.062,.085),g),COLD,lit); al=mix(al,fire(h*.62),h); o0=vec4(sqrt(al),.4); o1=vec4(I*.5+.5,0.); o2=vec4(max(lit*.62,h*.66),1.-max(lit,h),.55,uId); return; }
  vec3 al; float ro,ao=1.,seam=0.,vein=0.,form=0.,crestK=0.,print=0.;
