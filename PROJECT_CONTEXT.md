@@ -11,8 +11,8 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | --- | --- | --- | --- | --- |
 | The base for the seven flames, and Driftlight (lumen) | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-base` | done: on `build/farlantern` at `6b3b657`, and on the owner's page | 2026-12-31 22:53 | |
 | Flame: verdant, Rootlight | free. Own worktree, branch `feature/flame-verdant` from `build/farlantern`, files `game/js/flames/verdant.js` and `tools/test-flame-verdant.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
-| Flame: glacial, Stillness | free. Own worktree, branch `feature/flame-glacial` from `build/farlantern`, files `game/js/flames/glacial.js` and `tools/test-flame-glacial.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
-| Flame: archipelago, Clearwater | free. Own worktree, branch `feature/flame-archipelago` from `build/farlantern`, files `game/js/flames/archipelago.js` and `tools/test-flame-archipelago.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
+| Flame: glacial, Stillness | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-still-water`, files `game/js/flames/glacial.js` and `tools/test-flame-glacial.mjs` | in progress | 2026-12-31 23:25 | |
+| Flame: archipelago, Clearwater | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-still-water`, files `game/js/flames/archipelago.js` and `tools/test-flame-archipelago.mjs` | in progress | 2026-12-31 23:25 | |
 | Flame: dune, Undersand | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/dune.js` and `tools/test-flame-dune.mjs` | done, `3de1e59` | 2026-12-31 23:16 | |
 | Flame: barren, Hollow step | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/barren.js` and `tools/test-flame-barren.mjs` | done, `3de1e59` | 2026-12-31 23:16 | |
 | Flame: ember, Toll | free. Own worktree, branch `feature/flame-ember` from `build/farlantern`, files `game/js/flames/ember.js` and `tools/test-flame-ember.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
@@ -29,9 +29,10 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | reviewed, ready to join, PR #2 | 2026-12-31 14:12 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | waiting for review, PR #5 | 2026-12-31 14:56 | 2026-12-31-1214-opencode-five-wardens.md |
 
-**Waiting for the owner:** whether to start Stillness and Clearwater.
+**Waiting for the owner:** nothing.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 23:25 · **Decided** · Stillness and Clearwater are built next, in Claude Code. · (owner, in Claude Code)
 - 2026-12-31 22:57 · **Decided** · The remaining flames are built in Claude Code, two at a time, with pictures after each pair. Hollow step and Undersand first. · (owner, in Claude Code)
 - 2026-12-31 22:57 · **Decided** · No T3 for now: what was available there is used up. · (owner, in Claude Code)
 - 2026-12-31 22:53 · **Decided** · The creature behaviours join the main game, and building the seven flames starts with the shared base. · (owner, in Claude Code)
