@@ -60,9 +60,10 @@ Farlantern is an original space-exploration game that runs in a browser. You fly
 | `game/js/player.js`, `ship.js`, `input.js`, `save.js` | Walking, jetpack and riding; flying and landing; controls; saving |
 | `game/js/fauna.js`, `creatures/species/*.js` | Herds, moods, friendship and riding; one file for each of the 18 species |
 | `game/js/action.js`, `quell.js` | Fight rules (sieges, packs, warden, storms, flame runs); how the Quell and the light look |
+| `game/js/wardens/index.js`, `common.js`, `<world>.js`, `tubes.js` | One file per kind of world for its warden, look and rules together. `index.js` explains what a warden can say about itself; `action.js` and `quell.js` only ask. `tubes.js` draws bending limbs |
 | `game/js/audio.js`, `ui.js`, `ui.css`, `props.js` | Music and sound; menus and display; detailed ship, suit and lantern models |
 | `tools/play.mjs`, `tour.mjs`, `fight.mjs` | Start the real game, play through ground and flight actions, fight with real buttons |
-| `tools/test-*.mjs` | Tests of the separate parts |
+| `tools/test-*.mjs` | Tests of the separate parts. `action-kit.mjs` holds the stand-in player, `warden-kit.mjs` the checks every warden must pass, `test-warden-eye.mjs` how well the camera shows them |
 | `docs/GAME.md`, `CREATURES.md`, `JOINING.md` | Game design, species guide, saved list of joining fixes |
 | `tools/browser.mjs` | Drives headless Chrome for real GPU screenshots, no dependencies |
 | `tools/views.mjs` | Named views, for example `node tools/views.mjs shots/a start night --q=high`; add `--jobs=1 --prof` for timings |
@@ -91,6 +92,8 @@ Frame order: shadows (4 cascades), g-buffer, occlusion, clouds, lighting, stars 
 - The ground texture repeats every 4 m, so anything finer near the feet has to come from the second, closer layer in `TERRAIN_FS`.
 - Pictures of the same view differ a little from run to run (terrain patches, clouds, wind). Compare sharpness only between runs made the same way.
 - Killing a test script leaves its browser slot locked for five minutes.
+- On battery the fast graphics chip of a laptop is held to a fraction of its power, and every timing comes out about four times too slow. Measure plugged in.
+- A CSS gradient that is painted in one layer together with fine lines and words can make Chrome build a new shader the first time it shows. All drawing waits for it, one to three seconds. A fade in the display needs `will-change: transform`, so that it has a layer of its own. The game's own timings show nothing of this: only a browser trace does (look for `createGraphicsPipeline`). The same goes for a group with part opacity (an `svg` with several paths, a label with a background) inside a larger layer: give it `will-change: opacity`. Anything new in the display belongs in `rehearse()` too.
 
 ### GPU time per frame (one browser, nothing else running, 2026-12-29)
 
@@ -156,6 +159,18 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 
 41. Several agents may now work on this repo. What is happening now, the owner's decisions and the open questions live in `PROJECT_CONTEXT.md` on the branch `memory` (see `AGENT_WORKFLOW.md`). This file stays the technical record.
 
+42. The verdant warden (`wardens/verdant.js`): an arch of braided roots that walks, then a crouch on four legs, then an upturned crown. Its own attack, `roots`, runs lines through the ground that break out from the warden outward. Limbs are instanced tubes (`tubes.js`), a new kind of batch in `Fx`. Wear must run smoothly from piece to piece of a limb, or it ends in a clean cut in front of the camera.
+43. On the built-in chip roots first cost 2.5 to 3 ms more than the old slabs. The cost was painting hidden pieces, not vertices: skipping back sides, drawing the nearest pieces first (`sort()`) and reading the noise once on low brought it level (24.9 against 25.2 ms a frame, 9.3 against 9.3 on the fast chip).
+44. Plug-in point for wardens: `action.js` and `quell.js` name no world any more. Proved by comparing whole fights slice by slice before and after, near and far, on both danger settings: identical. The six worlds without a warden of their own have a small file that shows the common one. `node tools/quell-shots.mjs acts day --world=ember` shows every move by the real rules, `node tools/fight.mjs 4 .6 110 --world=ember` plays the fight in the real game.
+45. Each warden decides how close the traveller can get (`skirt(e)` in its file), asked by `game.js` every frame. The common one and verdant keep the old widths of 5.6, 6 and 4.2 m. At 0 the obstacle is left out altogether: `player.js` adds 0.3 m to every obstacle, so a width of 0 alone would leave an invisible pole.
+
+46. All seven wardens are built and joined: ember a bell on legs of basalt (`toll`), glacial a crown of ice (`gyre`), archipelago standing water (`drag`), dune fins under the sand (`breach`), lumen a flower of dark petals (`dusk`), barren stones that close in (`close`). Each has three shapes, its own attack and its own test, `tools/test-warden-<world>.mjs`.
+47. The fight stood still for one to three seconds in its first moments, most often on the ember world. It was not the wardens: Chrome was building shaders for the fades behind the fight bar and the dials (see the fact above). The banner that names the warden did the same just before it rose. With layers of their own the longest frame of a whole ember fight is 35 ms, against pauses of 0.9 to 3.3 s before.
+48. The fight camera stands up to 3 m further back from a warden wider than 6 m. Lumen filled the picture for 93% of a fight, now 28%; the others did not change. `tools/test-warden-eye.mjs` measures this for all seven and fails with the old camera. A penalty for standing close to the warden was tried too and changed nothing, so it was left out.
+49. Lumen still stood still after entry 47, up to 2.8 seconds. Two more causes. The ring that closes around an enemy and the label of a sign fade as groups, inside the layer of the sign; that needs a picture within the picture, and Chrome built the shader for it in mid-fight. Both have a layer of their own now (`will-change: opacity`), and so has every part of the display. Beyond that there is a rehearsal behind the loading screen: `rehearse()` in `ui.js` runs a second, nearly invisible interface through a fight, and `Action.rehearse()` draws one shade, one wisp, the warden of this world and every light move. Loading still takes 11 to 12 seconds. Result: the first 12 seconds of a fight had no frame over 60 ms on any of the seven worlds. How the part was found: hide one part of the display at a time and list the `createGraphicsPipeline` lines of a trace; that does not depend on timing.
+50. Whole fights showed two more causes of a standstill, on dune and archipelago. (a) A warden's own drawing programs were built when it rose, 1.8 and 2.5 seconds of driver work on dune. `Action.greet()` now draws it on arrival, 50 m below the ground ahead (behind the eye the clear water of archipelago was left out, and cost 0.7 seconds when it rose), until `g.waiting` (programs asked for and not finished) is empty; under a second, once per kind of world. (b) The blurred shadow of the sign labels: a label changes its width all the time, and Chrome built the blur in mid-fight, 1.3 seconds in the trace that caught it. The labels have a plain soft edge now. Result: the last whole fight on each of the seven worlds, three on archipelago and two on dune, had no frame over 80 ms except in one slow stretch. A freeze also raised the average frame time and made the game lower its sharpness; steps of sharpness alone cost no pause (14 measured).
+51. The seven wardens on the built-in chip at low quality, ms per frame over the three stages, own look against the common one: barren 17 to 19 (15 to 18), dune 21 to 23 (22 to 24), verdant 28 to 31 (27 to 32), lumen 28 to 32 (29 to 30), glacial 29 to 33 (25 to 28), ember 28 to 36 (26 to 27), archipelago 30 to 35 (32 to 34). Three single readings of 43 to 49, two of them with the common warden, are left out as strays. The world costs most of it. A scripted player also won a whole fight against each of the seven at night, with no errors.
+
 ## Where it stands (2026-12-29)
 
 **First complete version.** Landscapes, skies, 18 species, fights, riding, saving, sound and menus are all in `build/farlantern`. `art/land` and `art/sky` are fully merged and kept only as history.
@@ -167,8 +182,9 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 **Known faults**
 - The Kilnwalker's rider is small, because the animal is 8.6 m tall.
 - Planet labels overlap when several worlds lie in the same direction.
+- Archipelago's third stage once ran at about 10 frames per second for 1.3 seconds (frames of 80 to 130 ms). An earlier fight there and one on glacial had such a stretch too. The cause is not known; the card was not especially hot. It did not come back in the three fights after that, nor could a render of another session explain it.
 - The camera passes through tree crowns when riding a tall animal.
-- The warden can hide the explorer for up to half a second when it changes stage, and still looks like slabs up close.
+- Barren's third shape looks loose, and glacial's low sweep is its weakest view.
 - Nights on the volcanic world are dark in the foreground, though no longer black; the ground around an unlit lantern stays very dark.
 - Members of a herd look alike.
 - Seen from orbit, round lakes in a regular pattern look like punched holes. Shore reeds look like bent plastic strips up close.

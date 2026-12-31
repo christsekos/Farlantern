@@ -10,9 +10,10 @@ export function createGL(canvas) {
   const dbg = gl.getExtension('WEBGL_debug_renderer_info'); g.gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown';
 
   const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  g.program = (name, vs, fs) => { const p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p); return { name, p, v, f, src: [vs, fs], ready: false }; };
+  g.waiting = new Set(); // programs asked for and not finished yet
+  g.program = (name, vs, fs) => { const p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p); const P = { name, p, v, f, src: [vs, fs], ready: false }; g.waiting.add(P); return P; };
   g.done = P => !par || gl.getProgramParameter(P.p, par.COMPLETION_STATUS_KHR);
-  g.finish = P => {
+  g.finish = P => { g.waiting.delete(P);
     if (!gl.getProgramParameter(P.p, gl.LINK_STATUS)) { const m = [gl.getShaderInfoLog(P.v), gl.getShaderInfoLog(P.f), gl.getProgramInfoLog(P.p)].filter(Boolean).join('\n'); throw new Error(P.name + ': ' + m); }
     P.u = []; const n = gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS); let unit = 0; gl.useProgram(P.p);
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(P.p, i), nm = a.name.replace('[0]', ''), loc = gl.getUniformLocation(P.p, a.name), e = { nm, loc, type: a.type, size: a.size, unit: -1 }; if (TEX[a.type]) { e.unit = unit; gl.uniform1i(loc, unit++); } P.u.push(e); }

@@ -508,3 +508,22 @@ class Chart {
     const R = 33 * u; c.save(); c.translate(s.px, s.py); c.rotate(T * 0.12); for (let i = 0; i < 48; i++) { const b = i / 48 * TAU; c.strokeStyle = A('196,107', (i % 4 ? 0.55 : 1) * e); c.beginPath(); c.moveTo(Math.cos(b) * R, Math.sin(b) * R); c.lineTo(Math.cos(b) * (R + (i % 4 ? 4 : 7.5) * u), Math.sin(b) * (R + (i % 4 ? 4 : 7.5) * u)); c.stroke(); } c.restore();
   }
 }
+
+/* ---------- a rehearsal behind the loading screen ---------- */
+// Chrome builds a shader the first time a new mix of lines, words and fades is painted, and the whole picture waits for it, up to three seconds.
+// So a second interface, too faint to see, goes through a fight once while the world loads. The real one keeps its state and never knows.
+export async function rehearse(gap = 65) {
+  if (!globalThis.document || !document.body) return; const root = h('div', { 'aria-hidden': 'true', style: 'opacity:.012;z-index:6' }); document.body.appendChild(root); let ui = null, at = 0;
+  try {
+    ui = new UI(root); ui.say = () => {}; const foe = (i, kind, on, k) => ({ id: kind + i, kind, name: kind === 'warden' ? 'Warden' : 'The Quell', x: on ? (0.12 + 0.13 * i + 0.037 * at) % 0.9 + 0.05 : i % 2, y: 0.25 + (0.06 * i + 0.071 * at) % 0.6, on, dist: 6 + 9 * i, k });
+    for (let n = 0; n < 24; n++) {
+      at = n; const ship = n > 20, cold = n % 4 > 1, k = (n % 5) / 4;
+      ui.hud({ mode: ship ? 'ship' : 'foot', light: 270 - 9 * n + (n % 4 > 1 ? 34 : 0), lightMax: 300, cost: 100, danger: n % 3 ? 0.6 : 0, body: { name: 'Rehearsal', label: 'World' }, time: n / 24, lanterns: [1, 1, 0, 0, 0].map(lit => ({ lit })), fuel: n % 4 < 2 ? 0.15 + k / 2 : 1, throttle: k, boost: k, pulse: k, canPulse: true, speed: 300, alt: 900,
+        gather: n % 3 ? k : 0, reticle: ship ? 'ship' : 'dot', prompt: n % 5 > 2 ? { key: 'E', text: 'Hold to wake the lantern', progress: k } : null, hint: n % 6 > 2 ? 'Right click turns a blow back' : null, fight: n % 7 === 6 ? null : { kind: cold ? 'warden' : 'siege', step: 1 + n % 3, steps: 3, value: 1 - n / 24 },
+        markers: [foe(0, 'foe', true, k), foe(1, 'foe', n % 2 > 0, 1 - k), foe(2, 'foe', false, k), foe(3, 'hunter', n % 3 > 0, k), foe(4, cold ? 'warden' : 'foe', n % 4 > 0, k), { ...foe(5, 'lantern', true, 0), name: 'Lantern' }, { ...foe(6, 'ship', false, 0), name: 'Ship', dim: true }] });
+      if (n % 3 === 1) ui.hit(n, 0.4 + k / 2); if (n === 1) ui.discover({ kind: 'warden', title: 'The warden', sub: 'It holds the last flame of this world' }); if (n === 2) ui.discover({ kind: 'creature', title: 'Rehearsal', sub: 'Seen once', reward: 5 }); if (n === 4) ui.toast('Press [E] to hold'); if (n === 7) ui.awaken('Rehearsal', 3, 5, 'Lantern');
+      await new Promise(r => setTimeout(r, gap));
+    }
+  } catch (e) { console.warn('rehearsal', e); }
+  try { if (ui) ui.destroy(); } finally { root.remove(); }
+}

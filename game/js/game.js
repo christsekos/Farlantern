@@ -9,8 +9,9 @@ import { Player } from './player.js';
 import { Ship } from './ship.js';
 import { Fauna } from './fauna.js';
 import { Action, Eye } from './action.js';
+import { wardenOf } from './wardens/index.js';
 import { Sound } from './audio.js';
-import { UI } from './ui.js';
+import { UI, rehearse } from './ui.js';
 import * as Props from './props.js';
 import * as Save from './save.js';
 import { norm, sub, add, mul, mad, dot, cross, len, dist, flat, frame, rotAxis, clamp, sat, mix, ss, damp, anyPerp, TAU } from './math.js';
@@ -28,7 +29,6 @@ const PARTS = { // air life per kind of world: [day, night]
 const pairKey = (a, b) => (a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id);
 const GLOOM = [1.5, 0.85]; // the widest the lens opens by day: without and with the dark about
 const LAND = { gas: 'There is no ground here to land on.', high: 'Too high to land. Fly down below 4 km first.', lava: 'Nothing but lava below. Look for solid ground.', steep: 'Too steep here. Look for flatter ground.' };
-const SKIRT = [5.6, 6, 4.2]; // how far out the slabs of the warden stand in each of its shapes: nobody walks in between them
 const PLAIN = { tree: 'Tree', plant: 'Plant' }, KINDS = { bloom: 'Crown tree', umbrella: 'Parasol tree', spire: 'Spire tree', frond: 'Frond palm', cap: 'Lantern cap', coil: 'Coil tree', coral: 'Coral tree', column: 'Pillar plant', bubble: 'Bubble tree', shard: 'Shard tree', fern: 'Fern', flower: 'Wildflower', tuft: 'Tuft', pad: 'Pad plant', bulb: 'Glow bulb' };
 
 export async function start(canvas, FL, url) {
@@ -47,7 +47,7 @@ class Game {
     const { R, ui, W } = this; this.M = Props.lanternModels(R.g);
     ui.loading(0.62, 'Tuning the instruments'); await tick(); Sound.prepare(); ui.loading(0.64, 'Charting the system'); await tick(); this.player = new Player(W, R); this.ship = new Ship(W, R); this.fauna = new Fauna(W, R); this.action = new Action(W, R); this.has = !!Save.load(); this.enter(this.s.seed); ui.loading(0.75, 'Growing the ground'); this.placeStart(); this.wire(); this.apply(this.set);
     let last = performance.now(); const loop = now => { requestAnimationFrame(loop); const dt = this.even(clamp((now - last) / 1000, 0.0005, 0.1)); last = now; if (this.halt) return; try { this.frame(dt * (FL.rate ?? 1)); this.fails = 0; } catch (e) { FL.error = String(e.stack || e); console.error(FL.error); if (++this.fails > 60) this.halt = true; } }; this.fails = 0; R.loading = true; requestAnimationFrame(loop);
-    const t0 = performance.now(); for (;;) { await new Promise(r => setTimeout(r, 60)); if (performance.now() - last > 250) { last = performance.now(); try { this.frame(0.016); } catch (e) { console.error(e.stack || e); } } /* a page in the background draws no frames: keep loading anyway */ const q = R.surf.stats.queue || 0, el = performance.now() - t0; ui.loading(1 - 0.25 * Math.exp(-el / 5000), 'Growing the ground'); if ((el > 900 && q === 0) || el > 40000) break; } R.loading = false; this.fadeTo = 0; FL.booted = true;
+    const t0 = performance.now(), ready = Promise.all([rehearse(), this.action.rehearse()]); for (;;) { await new Promise(r => setTimeout(r, 60)); if (performance.now() - last > 250) { last = performance.now(); try { this.frame(0.016); } catch (e) { console.error(e.stack || e); } } /* a page in the background draws no frames: keep loading anyway */ const q = R.surf.stats.queue || 0, el = performance.now() - t0; ui.loading(1 - 0.25 * Math.exp(-el / 5000), 'Growing the ground'); if ((el > 900 && q === 0) || el > 40000) break; } await ready; R.loading = false; this.fadeTo = 0; FL.booted = true;
     if (url.get('play')) this.begin(url.get('play') !== 'new'); else this.title();
   }
   // ---- places
@@ -152,7 +152,7 @@ class Game {
   mood(g, el) { const R = this.R; R.vig = 0.3 + 0.27 * g; if (g < 0.002) return {}; const c = this.W.sunCol, day = ss(-0.05, 0.12, el), o = { sat: mix(1.3, 1.04, g), sunCol: [c[0] * (1 - 0.72 * g), c[1] * (1 - 0.66 * g), c[2] * (1 - 0.5 * g)] }; if (day > 0) o.expLim = [0.02, Math.exp(mix(Math.log(GLOOM[0]), Math.log(GLOOM[1]), g * day))]; return o; }
   // Danger, once a frame: action.js decides, this spends the light, moves the traveller and tells the player.
   brave(dt, pos, vel, mode, night, b) {
-    const { action: A, player: P, ship: S, W, s, ui, sound, cam } = this; A.update(dt, { pos, vel, f: mode === 'ship' ? S.fr.f : this.facing(), mode, ship: { pos: S.pos, vel: S.vel, landed: S.landed }, ride: this.rideA, night, awake: this.awake(b), light: s.light, lit: Object.keys(s.lit).length, setting: this.set.danger, fauna: this.fauna, taught: s.taught, home: this.startAt.b === b ? this.startAt : null }); this.gain(A.settle()); if (mode === 'foot') P.vel = mad(P.vel, A.push, dt * (P.grounded ? 12 : 1)); const lamp = (this.lamp = b.lanterns.find(L => dist(L.p, pos) < 40)); P.solids = A.list.filter(e => e.kind === 'warden' && e.dissolve < 0.5).map(e => { const v = sub(pos, e.pos), l = len(mad(v, e.up, -dot(v, e.up))); e.skirt = Math.min(SKIRT[e.stage] || 5, Math.max(e.skirt || 0, l - 0.3) + 3 * dt); return { p: e.pos, r: e.skirt, h: 20 }; }); if (lamp) for (const o of Props.LANTERN.solids) P.solids.push({ p: mad(mad(mad(lamp.p, lamp.f.r, o.p[0]), lamp.d, o.p[1]), lamp.f.f, -o.p[2]), r: o.r, h: o.h });
+    const { action: A, player: P, ship: S, W, s, ui, sound, cam } = this; A.update(dt, { pos, vel, f: mode === 'ship' ? S.fr.f : this.facing(), mode, ship: { pos: S.pos, vel: S.vel, landed: S.landed }, ride: this.rideA, night, awake: this.awake(b), light: s.light, lit: Object.keys(s.lit).length, setting: this.set.danger, fauna: this.fauna, taught: s.taught, home: this.startAt.b === b ? this.startAt : null }); this.gain(A.settle()); if (mode === 'foot') P.vel = mad(P.vel, A.push, dt * (P.grounded ? 12 : 1)); const lamp = (this.lamp = b.lanterns.find(L => dist(L.p, pos) < 40)); P.solids = A.list.filter(e => e.kind === 'warden' && e.dissolve < 0.5).map(e => { /* how close one gets is up to the warden; at 0 nothing stands in the way */ const v = sub(pos, e.pos), l = len(mad(v, e.up, -dot(v, e.up))); e.skirt = Math.min(wardenOf(e.look).skirt(e), Math.max(e.skirt || 0, l - 0.3) + 3 * dt); return { p: e.pos, r: e.skirt, h: 20 }; }).filter(s => s.r > 0); if (lamp) for (const o of Props.LANTERN.solids) P.solids.push({ p: mad(mad(mad(lamp.p, lamp.f.r, o.p[0]), lamp.d, o.p[1]), lamp.f.f, -o.p[2]), r: o.r, h: o.h });
     // while the dark is here nobody slips in between the petals; who stands inside is eased out
     if (lamp && A.hold && A.hold.L === lamp) { const v = sub(pos, lamp.p), l = len(mad(v, lamp.d, -dot(v, lamp.d))); this.ring = Math.min(3.75, Math.max(this.ring || 0, l - 0.3) + 2.2 * dt); P.solids.push({ p: lamp.p, r: this.ring, h: 20 }); } else this.ring = 0;
     // wild animals run before the dark gathers
