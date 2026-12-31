@@ -17,7 +17,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | free, for T3 Code, branch `feature/warden-lumen` | paused, waits for the plug-in point (second group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: barren | free, for T3 Code, branch `feature/warden-barren` | paused, waits for the plug-in point (second group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
 
-**Waiting for the owner:** nothing. Pictures of the verdant warden's first stage come next.
+**Waiting for the owner:** the open question about `game.js`, before dune and barren start. Ember, glacial and archipelago can start now.
 
 ## 3. Decisions (newest first)
 - 2026-12-31 11:30 · **Decided** · After verdant the same agent builds the plug-in point (step 1 of the parallel plan). Verdant must play exactly as before and all tests must pass. · (owner, in T3 Code)
@@ -35,7 +35,8 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - Earlier technical decisions and their reasons: the table in `PROJECT_MEMORY.md`.
 
 ## 4. Open questions
-- None right now. Ideas for later (proposals): giants such as the Kilnwalker called down in a beam at a lit lantern; short in-game tips for winning light back and beating the warden.
+- 2026-12-31 11:44 · May `game.js` ask the warden how close the traveller can come (one line, `SKIRT`)? Today it is a fixed 4 to 6 m round the middle. Barren needs it (its attack leaves a gap to stand in) and dune too (nothing should block above the sand while it is under). Recommended: yes, done once before the second group starts. · asked by OpenCode
+- Ideas for later (proposals): giants such as the Kilnwalker called down in a beam at a lit lantern; short in-game tips for winning light back and beating the warden.
 
 ## 5. Project rules
 - **Original only.** No names, characters, creatures, art, levels, music or text from any existing game, film or book, and no close variations of them.
@@ -50,6 +51,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 11:44 · OpenCode in T3 Code (claude-opus-5-6) · **plug-in point ready** on `feature/world-wardens`: one file per warden, six stand ready. Verdant and the common warden play exactly as before (whole fights compared slice by slice), all tests pass, not reviewed yet · `4e2e9df`
 - 2026-12-31 11:30 · OpenCode in T3 Code (claude-opus-5-6) · Verdant warden finished: three stages, its own attack, fight won three times with real buttons, every test passes, frame time level with the old warden on both chips · `a89559a`
 - 2026-12-31 11:08 · Claude Code (claude-opus-5-6) · Planned the parallel work on the other six wardens: a plug-in point first, then one branch per warden · `sessions/2026-12-31-1108-claude-wardens-parallel.md`
 - 2026-12-31 11:04 · OpenCode in T3 Code (claude-opus-5-6) · Verdant warden: stages two and three, the root attack, and the game now uses it on verdant worlds; 131 action checks pass, real fight and speed not measured yet · `760605c`

@@ -1,5 +1,5 @@
 # World wardens · brief by Claude Code · claude-opus-5-6
-**State:** in progress, verdant, by OpenCode in T3 Code (claude-opus-5-6). Approved by the owner on 2026-12-31.
+**State:** done: verdant and the plug-in point, by OpenCode in T3 Code (claude-opus-5-6). The other wardens follow `2026-12-31-1108-claude-wardens-parallel.md`. Approved by the owner on 2026-12-31.
 **Branch / PR:** `feature/world-wardens`, cut from `build/farlantern`. Open a pull request at the end and do not merge it yourself.
 
 ## The goal
@@ -62,11 +62,16 @@ Ask the owner first, because other work happens there: `game.js`, `fauna.js`, `p
 
 - Verdant finished (`a89559a`). Slow chip 24.9 ms against 25.2 ms for the old warden (three runs in turn), fast chip 9.3 against 9.3.
 
+- Plug-in point (`4e2e9df`). Read the top of `game/js/wardens/index.js` first: it lists everything a warden can say about itself. `verdant.js` is the example. Checks every warden must pass: `tools/warden-kit.mjs`, run by `node tools/test-warden-<world>.mjs`. Pictures: `node tools/quell-shots.mjs warden day,night --world=<world>`, the same with `close` and `acts`. A real fight: `node tools/fight.mjs 4 .6 110 --world=<world>`.
+
 ## Half done
-The plug-in point, step 1 of `2026-12-31-1108-claude-wardens-parallel.md`.
+Nothing.
 ## Next steps
-Build the plug-in point, prove that verdant plays the same, push, then stop.
+An agent from another provider, or at least another chat, reviews `feature/world-wardens`. Then the six wardens, as the parallel plan says.
 ## Watch out for
+- The private page needs the new folder `game/js/wardens/` as well, all of it.
+- The camera often stands among the legs in a real fight. Look at pictures from `fight.mjs`, not only at the posed ones.
+- On the slow chip many limbs behind each other are what costs. `sort()` in `tubes.js` helps, more limbs do not.
 - Read "Project rules" in `PROJECT_CONTEXT.md`, above all originality and the commit identity.
 - Nights on volcanic worlds are dark in front of the player: check that the ember warden can be seen.
 - The warden can hide the player for half a second when it changes stage. Do not make that worse.
