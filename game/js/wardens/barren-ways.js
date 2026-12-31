@@ -33,19 +33,23 @@ export const PIECES = [
 ].map(([stone, pivot, axis, half, r, rnd], i) => ({ i, stone, pivot, axis: unit(axis), half, r, rnd, from: pivot.map((x, k) => x - STONES[stone].mid[k]) })), PARTS = PIECES.length;
 
 /* ---------- the ways ---------- */
-const N = 256;
-// f(u) for u 0..1 gives {p: place, l: way the long axis lies, or null for along the way, z: outward, pace: metres a second, on: 1 where it stands on the ground}.
+const N = 256, M = 640, dot3 = (A, i, B, j) => A[i] * B[j] + A[i + 1] * B[j + 1] + A[i + 2] * B[j + 2];
+// f(u) for u 0..1 gives {p: place, l: way the long axis lies, or nothing for along the way, z: outward, pace: metres a second, on: 1 where it stands on the ground}.
 // The table that comes out runs evenly in time. After a round the long axis may have turned over; then the next round is run the other way up.
+// It is made when it is first needed, so that other worlds do not pay for it; prepare() makes them one at a time.
 class Way {
-  constructor(f, smooth = 0) {
-    const raw = Array.from({ length: N * 4 }, (_, i) => f(i / (N * 4))), M = raw.length, at = i => raw[((i % M) + M) % M]; let T = 0; const time = [0]; for (let i = 0; i < M; i++) { const a = at(i), b = at(i + 1), d = hypot(b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]); T += d / ((a.pace + b.pace) / 2); time.push(T); }
-    this.T = T; const R = []; for (let i = 0, j = 0; i < N; i++) { const t = i / N * T; while (time[j + 1] < t) j++; const k = (t - time[j]) / (time[j + 1] - time[j] || 1), a = at(j), b = at(j + 1), m = (x, y) => x.map((v, e) => mix(v, y[e], k)), way = unit([0, 1, 2].map(e => at(j + 2).p[e] - at(j - 1).p[e])); R.push({ p: m(a.p, b.p), l: a.l ? unit(m(a.l, b.l)) : way, z: unit(m(a.z, b.z)), on: mix(a.on || 0, b.on || 0, k), way }); }
+  constructor(f, smooth = 0) { this.f = f; this.smooth = smooth; this.D = null; }
+  get T() { if (!this.D) this.make(); return this.time; }
+  make() {
+    const { f } = this, W = new Float64Array(M * 11), time = new Float64Array(M + 1), R = new Float64Array(N * 13); let T = 0; for (let i = 0; i < M; i++) { const { p, l, z, pace, on = 0 } = f(i / M), o = i * 11; W[o] = p[0]; W[o + 1] = p[1]; W[o + 2] = p[2]; if (l) { W[o + 3] = l[0]; W[o + 4] = l[1]; W[o + 5] = l[2]; } W[o + 6] = z[0]; W[o + 7] = z[1]; W[o + 8] = z[2]; W[o + 9] = on; W[o + 10] = pace; }
+    for (let i = 0; i < M; i++) { const a = i * 11, b = (i + 1) % M * 11; T += hypot(W[b] - W[a], W[b + 1] - W[a + 1], W[b + 2] - W[a + 2]) * 2 / (W[a + 10] + W[b + 10]); time[i + 1] = T; } this.time = T;
+    const norm = (A, o) => { const l = 1 / (hypot(A[o], A[o + 1], A[o + 2]) || 1); A[o] *= l; A[o + 1] *= l; A[o + 2] *= l; }; for (let i = 0, j = 0; i < N; i++) { const t = i / N * T, r = i * 13; while (time[j + 1] < t) j++; const k = (t - time[j]) / (time[j + 1] - time[j] || 1), a = j * 11, b = (j + 1) % M * 11, c = (j + 2) % M * 11, d = (j + M - 1) % M * 11; for (let e = 0; e < 10; e++) R[r + e] = mix(W[a + e], W[b + e], k); for (let e = 0; e < 3; e++) R[r + 10 + e] = W[c + e] - W[d + e]; norm(R, r + 10); if (!(R[r + 3] || R[r + 4] || R[r + 5])) for (let e = 0; e < 3; e++) R[r + 3 + e] = R[r + 10 + e]; norm(R, r + 3); norm(R, r + 6); }
     // one long axis, never head over heels from one place to the next
-    for (let i = 1; i < N; i++) { const a = R[i - 1].l, b = R[i].l; if (a[0] * b[0] + a[1] * b[1] + a[2] * b[2] < 0) R[i].l = b.map(x => -x); } { const a = R[N - 1].l, b = R[0].l; this.flip = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] < 0; }
-    const q = (i, k) => { const w = floor(i / N), r = R[i - w * N], s = k === 'l' && this.flip && w % 2 ? -1 : 1; return r[k].map(x => x * s); }, w = Math.round(smooth * N); this.D = new Float32Array(N * 13); for (let i = 0; i < N; i++) { const l = [0, 0, 0], z = [0, 0, 0]; for (let d = -w; d <= w; d++) { const g = 1 - abs(d) / (w + 1), a = q(i + d, 'l'), b = q(i + d, 'z'); for (let e = 0; e < 3; e++) { l[e] += a[e] * g; z[e] += b[e] * g; } } this.D.set([...R[i].p, ...unit(l), ...unit(z), R[i].on, ...R[i].way], i * 13); }
+    for (let i = 1; i < N; i++) if (dot3(R, i * 13 - 10, R, i * 13 + 3) < 0) for (let e = 3; e < 6; e++) R[i * 13 + e] *= -1; this.flip = dot3(R, N * 13 - 10, R, 3) < 0;
+    const w = Math.round(this.smooth * N), D = Float32Array.from(R); if (w) for (let i = 0; i < N; i++) { for (let e = 3; e < 9; e++) { let v = 0; for (let d = -w; d <= w; d++) { const q = i + d, out = q < 0 || q >= N; v += R[(q + N) % N * 13 + e] * (w + 1 - abs(d)) * (out && this.flip && e < 6 ? -1 : 1); } D[i * 13 + e] = v; } norm(D, i * 13 + 3); norm(D, i * 13 + 6); } this.D = D;
   }
   // k: how many rounds since the beginning, any number.
-  at(k) { const w = floor(k), x = (k - w) * N, i = floor(x) % N, f = x - floor(x), j = (i + 1) % N, D = this.D, s = this.flip && w % 2 ? -1 : 1, s1 = j ? s : this.flip && (w + 1) % 2 ? -1 : 1, g = (o, u = 1, v = 1) => [0, 1, 2].map(e => D[i * 13 + o + e] * u * (1 - f) + D[j * 13 + o + e] * v * f); return { p: g(0), l: unit(g(3, s, s1)), z: unit(g(6)), on: mix(D[i * 13 + 9], D[j * 13 + 9], f), way: unit(g(10)) }; }
+  at(k) { if (!this.D) this.make(); const w = floor(k), x = (k - w) * N, i = floor(x) % N, f = x - floor(x), j = (i + 1) % N, D = this.D, s = this.flip && w % 2 ? -1 : 1, s1 = j ? s : this.flip && (w + 1) % 2 ? -1 : 1, g = (o, u = 1, v = 1) => [0, 1, 2].map(e => D[i * 13 + o + e] * u * (1 - f) + D[j * 13 + o + e] * v * f); return { p: g(0), l: unit(g(3, s, s1)), z: unit(g(6)), on: mix(D[i * 13 + 9], D[j * 13 + 9], f), way: unit(g(10)) }; }
 }
 
 // The first shape. The great ring leans back: low in front of the traveller, high behind the spark. What comes down is faster than what climbs.
@@ -69,6 +73,8 @@ const SPIRE = new Way(u => {
   const parts = [[0.36, k => climb(k, B0)], [0.06, k => drop(k, B0, foot(BACK[1], 17))], [0.12, k => drag(k, BACK[1], TAU + A0, 17, 3)], [0.36, k => climb(k, A0)], [0.06, k => drop(k, A0, foot(BACK[0], 17))], [0.04, k => drag(k, BACK[0], B0, 17, 3)]];
   for (const [l, f] of parts) { if (u < l) return f(u / l); u -= l; } return parts[0][1](0);
 }, 0.012);
+// Makes one more of the tables ready, if any is missing.
+export const prepare = () => { for (const w of [ROUND, OUTER, HALL, SPIRE]) if (!w.D) { w.make(); return; } };
 export const WAYS = { ROUND, OUTER, HALL, SPIRE };
 
 /* ---------- who follows whom ---------- */

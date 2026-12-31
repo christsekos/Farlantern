@@ -6,7 +6,7 @@
 // Places here are x to its right, y up, z BEHIND it, in metres from the point on the ground where it stands.
 import { COMMON } from './common.js';
 import { Stones } from './barren-stones.js';
-import { STONES, PIECES, PARTS, MIDDLE, stonePose, piecePose, spread, tall, qmul, qaxis, qrot, qmix, qfit, qaxes } from './barren-ways.js';
+import { STONES, PIECES, PARTS, MIDDLE, stonePose, piecePose, prepare, spread, tall, qmul, qaxis, qrot, qmix, qfit, qaxes } from './barren-ways.js';
 import { CLOSE, front, close, tick } from './barren-close.js';
 import { rng, hash, clamp, sat, mix, ss, TAU, rotAxis } from '../math.js';
 const { sin, cos, min, max, exp, pow, PI, hypot, random, sqrt } = Math;
@@ -34,7 +34,7 @@ class Barren {
     const w = it.wind || 0, k = it.strike || 0; if (w > 0) { if (this.hold <= 0.05 || it.move !== this.mv) { this.mv = it.move || 'slam'; this.hit = 0; } this.hold = max(this.hold, ss(0, 0.75, w)); this.drive = 0.16 * ss(0.94, 1, w) ** 2; this.spin = -0.25 * ss(0, 0.8, w); } else if (k > 0) { this.hold = 1; const e = sat(k / 0.14); this.drive = mix(0.16, 1, e * e); this.spin = ss(0, 0.5, k); } else this.hold = max(0, this.hold - dt * (this.mv === 'slam' ? 0.55 : 0.8)); this.kick = k > 0 ? 1 : this.kick * exp(-2.2 * dt);
   }
   draw(Q, st, it, s, dt) {
-    const fx = Q.fx, t = st.t, D = (st.D = it.dissolve || 0), w = ss(0, 1, it.wind || 0); this.B = Q.B; this.lite = !!(fx.R.q && fx.R.q.fauna < 1); const S = Stones.of(fx); if (S.busy) this.late = min(st.age, 1.4); // it comes out of the ground when it has been carved
+    const fx = Q.fx, t = st.t, D = (st.D = it.dissolve || 0), w = ss(0, 1, it.wind || 0); this.B = Q.B; this.lite = !!(fx.R.q && fx.R.q.fauna < 1); const S = Stones.of(fx); prepare(); if (S.busy) this.late = min(st.age, 1.4); // it comes out of the ground when it has been carved
     const age = st.age - this.late, live = (1 - ss(0.4, 1, D)) * ss(0, 1.6, age); st.sg += clamp(clamp(it.stage || 0, 0, 2) - st.sg, -dt * 0.5, dt * 0.5); const fr = st.sg % 1, burst = 4 * fr * (1 - fr); this.act(it, dt); const h = ss(0, 1, this.hold), on = m => (this.mv === m ? h : 0), slam = on('slam'), low = on('low'), rain = on('rain'), d = this.drive;
     // one clock for all; it hurries when a blow is coming
     this.clock += (1 + 0.9 * w + 2 * burst + rain) * (1 + 0.2 * sin(t * 0.31)) * dt; this.where(Q, st, it, dt, age, D, { slam, low, rain, d, burst }); const bare = (this.bare = max(...this.stones.map(q => q.v))), g0 = min(1, Math.floor(st.sg)), k = ss(0, 1, st.sg - g0);
@@ -81,7 +81,7 @@ class Barren {
   }
   /* ---------- how it is drawn ---------- */
   pieces(Q, st, it, fx, dt, D, w, burst, S) {
-    const G = this.gpu, O = Q.O, qB = qaxes(this.out(1, 0, 0), this.out(0, 1, 0), this.out(0, 0, 1)), t = st.t, glow = 0.2 + 0.16 * fx.night + 0.05 * sin(t * 1.3) + 0.06 * st.sg + 0.5 * w + 0.5 * burst + 0.25 * this.bare; G.uCool = st.cool || D <= 0 ? 1 : 0; G.uDark = fx.night; this.see(Q, it, fx); const E = G.uSeeE; let near = false;
+    const G = this.gpu, O = Q.O, qB = qaxes(this.out(1, 0, 0), this.out(0, 1, 0), this.out(0, 0, 1)), t = st.t, glow = 0.2 + 0.1 * fx.night + 0.05 * sin(t * 1.3) + 0.06 * st.sg + 0.5 * w + 0.5 * burst + 0.25 * this.bare; G.uCool = st.cool || D <= 0 ? 1 : 0; G.uDark = fx.night; this.see(Q, it, fx); const E = G.uSeeE; let near = false;
     for (const m of this.bits) { const { b } = m, [r0, r1, r2] = b.rnd, j = b.i * 4, u = qmul(qB, m.q), P = this.out(m.P[0], m.P[1], m.P[2]), X = O[0] + P[0], Y = O[1] + P[1], Z = O[2] + P[2], c = qrot(u, b.pivot); G.uBQ[j] = u[0]; G.uBQ[j + 1] = u[1]; G.uBQ[j + 2] = u[2]; G.uBQ[j + 3] = u[3]; G.uBP[j] = X - c[0]; G.uBP[j + 1] = Y - c[1]; G.uBP[j + 2] = Z - c[2]; G.uBX[j] = sat((D - 0.3) * 2.2 - r0 * 0.55); G.uBX[j + 1] = glow * (0.7 + 0.6 * r1); G.uBX[j + 2] = r2; G.uBX[j + 3] = st.burn * (0.45 + 0.55 * r1);
       // a piece right before the eye goes away as a whole and comes back when there is room for it
       const l = qrot(u, b.axis), h = max(0.1, b.half - b.r * 0.8), k = clamp(-(X * l[0] + Y * l[1] + Z * l[2]), -h, h), gone = m.one > 0.5 ? 3.4 : 2.8, v = ss(gone, gone - 1.7, hypot(X + l[0] * k, Y + l[1] * k, Z + l[2] * k) - b.r); m.veil += clamp(v - m.veil, -dt * 2.6, dt * 4.5); if (m.veil > G.uBX[j]) G.uBX[j] = -m.veil;

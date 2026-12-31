@@ -42,7 +42,7 @@ void main(){ Dx=dFdx(vO); Dy=dFdy(vO); vec3 N=normalize(vN),V=-normalize(vRel); 
   al=skin?st:mix(al,st,rind); ro=skin?rs:mix(ro,.84,rind); G=normalize(mix(G,R,rind)); ao=mix(1.,.25+.75*smoothstep(.1,.6,a.z),rind); seam=skin?exp(-e*e*700.)*.35:seam*(1.-rind); form*=1.-.85*rind; }
  G=normalize(rot(vR,G)); if(dot(G,V)<0.) G=normalize(G-V*dot(G,V)*1.02);
  // by night the edges carry the outline: a cold thread where two faces meet, and a faint bloom where a face turns away from the eye
- float turn=1.-abs(dot(normalize(rot(vR,N)),V)),edge=uDark*(.2+.9*smoothstep(.35,.7,n.g))*(exp(-e*e*(skin?90.:160.))*(skin?.62:.4)+(skin?.2:.07)*turn*turn*turn);
+ float turn=1.-abs(dot(normalize(rot(vR,N)),V)),edge=uDark*(.12+.95*smoothstep(.38,.72,n.g))*(exp(-e*e*(skin?90.:160.))*(skin?.55:.32)+(skin?.2:.07)*turn*turn*turn);
  float fr=pow(1.-sat(dot(G,V)),3.),sheen=(1.-rind)*(uDark*(.12*form+.2*fr*(.4+n.b))+(1.-uDark)*(.085*crestK*(.4+n.b)+.03*form+.11*fr)+print*(.1+.35*vX.y)),g=vX.y,pulse=.82+.18*sin(uTime*1.9+n.b*14.+sd*5.),lit=sat((seam*smoothstep(.04,.8,g)*1.1+vein*smoothstep(.15,1.,g)*1.1)*pulse+sheen+edge+rm-rim),h=sat(max(rim,vX.w*(seam+vein*1.4+.1*smoothstep(.55,.8,m.b))));
  al=mix(al,COLD,lit); al=mix(al,fire(h*.62),h); o0=vec4(sqrt(sat(al)),clamp(ro,.06,1.)); o1=vec4(G*.5+.5,0.); o2=vec4(max(lit*.62,h*.66),(1.-rind)*(1.-max(lit,h)),ao,uId); }`;
 

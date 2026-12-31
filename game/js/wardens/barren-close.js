@@ -36,7 +36,7 @@ const ZONE = {
 // Where the hollow opens: a few steps from the traveller, on level ground and out in the open. Before him or beside him, never at his back, because the eye looks over his shoulder at the warden.
 export function hollow(A, e, to, last) {
   const m = A.me, L = A.hold && A.hold.L, d = CLOSE.near + CLOSE.step * A.r(), a0 = A.r() * TAU, side = A.r(); let best = null, bs = 1e9; for (let i = 0; i < 12; i++) {
-    const w = rotAxis(to, m.up, a0 + i / 12 * TAU), p = A.ground(mad(m.foot, w, d)); let s = abs(dot(sub(p, m.foot), m.up)) * 2 + 5 * max(0, 0.45 - dot(w, to)) + 0.8 * abs(((i / 12 + side) % 1) - 0.5) + (L ? 1.2 * max(0, 9 - dist(p, L.p)) : 0) + (A.between(m.foot, p) ? 1.5 : 0) + (last ? 3 * max(0, 3 - dist(p, last.p)) : 0); if (s < bs) { bs = s; best = p; } }
+    const w = rotAxis(to, m.up, a0 + i / 12 * TAU), p = A.ground(mad(m.foot, w, d)); let s = abs(dot(sub(p, m.foot), m.up)) * 2 + 5 * max(0, 0.45 + dot(w, to)) + /* to: from the warden to the traveller */ 0.8 * abs(((i / 12 + side) % 1) - 0.5) + (L ? 1.2 * max(0, 9 - dist(p, L.p)) : 0) + (A.between(m.foot, p) ? 1.5 : 0) + (last ? 3 * max(0, 3 - dist(p, last.p)) : 0); if (s < bs) { bs = s; best = p; } }
   return best;
 }
 // Lets the stones close after T seconds.
