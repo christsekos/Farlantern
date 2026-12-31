@@ -9,7 +9,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
-| Review of the plan `docs/FLAMES.md` | Gemini Neon High in Antigravity, a separate copy, local branch `review/flames`, writes only `docs/FLAMES_REVIEW.md` | in progress | 2026-12-31 21:45 | |
+| Review of the plan `docs/FLAMES.md` | Gemini Neon High in Antigravity, a separate copy, local branch `review/flames`, writes only `docs/FLAMES_REVIEW.md` | review written, not committed yet; the plan is unchanged until the owner chooses | 2026-12-31 21:51 | |
 | Tips for new players | Claude Code (claude-opus-5-6), a separate copy, branch `feature/tips`, files `game/js/tips.js`, `game.js`, `action.js` | done: on `build/farlantern` at `91d8ace`, and on the owner's page | 2026-12-31 21:30 | |
 | Creatures with character: temperaments, thief, drama queen, copycat, pebbles | Claude Code (claude-opus-5-6), a separate copy, branch `feature/creature-character`, mainly `fauna.js` and `game.js` | built and tested, waits for the owner before merging | 2026-12-31 21:21 | `85ea485` |
 | Joining the seven wardens | Claude Code (claude-opus-5-6), a separate copy, later branch `feature/world-wardens` | done: merged into `build/farlantern` at `db5b930`, and on the owner's page | 2026-12-31 19:06 | 2026-12-31-1108-claude-wardens-parallel.md |
@@ -53,6 +53,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - Earlier technical decisions and their reasons: the table in `PROJECT_MEMORY.md`.
 
 ## 4. Open questions
+- 2026-12-31 21:51 · Which changes from the review go into `docs/FLAMES.md`? Recommended: a use outside fights for every flame, weaker Clearwater, Undersand and Hollow step, one last warden that shrinks as flames are given back, the ring's lanterns helping in act two, the dark star hinted at from the start, and a way back to visited stars. · asked by Claude Code
 - 2026-12-31 21:36 · Are the details of `docs/FLAMES.md` right (each flame deepens one of the seven moves, flames given back in the last fight, the Quell was cold and not evil)? Recommended: yes to all. Nobody builds from it before the owner's yes. · asked by Claude Code
 - 2026-12-31 12:25 · May the ember warden get a bell sound of its own? The toll now uses the ordinary slam, because `audio.js` is shared by all wardens. Recommended: yes, after the wardens are joined, together with sounds the others may need. · asked by OpenCode
 - Ideas for later (proposals): giants such as the Kilnwalker called down in a beam at a lit lantern; short in-game tips for winning light back and beating the warden.
@@ -70,6 +71,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 21:51 · Claude Code (claude-opus-5-6) · Read the review of the plan and checked its main claims in the code. Confirmed: the star chart never leads back to the first star (`neighbours()` gives seeds from 2 up), 8 of its 9 neighbours lack at least one kind of world, a warden rests only 1.7 s, the renderer keeps 8 lights, small things are streamed to 190 m, a second Space in the air arms the jetpack. Not measured: the loading stall it expects from seven warden models · no commit yet
 - 2026-12-31 21:43 · Claude Code (claude-opus-5-6) · Prepared a separate copy and a brief for the review of `docs/FLAMES.md`. The review has not started · no commit yet
 - 2026-12-31 23:41 · Claude Code (claude-opus-5-6) · Creatures with character are built on `feature/creature-character`: temperaments, the thief, the drama queen, the copycat, the pebble collector. New `quirks.js` and `test-quirks.mjs`, every test file passes, watched in the real game. Not merged and not on the page: that needs the owner's yes · `85ea485`
 - 2026-12-31 21:36 · Claude Code (claude-opus-5-6) · Wrote the plan for the seven powers, the dark star and the ending at the owner's request: `docs/FLAMES.md`. Nothing built yet · `9c470ed`
