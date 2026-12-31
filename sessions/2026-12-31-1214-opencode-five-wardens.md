@@ -11,6 +11,7 @@ This chat coordinates and writes no warden itself. One subagent per world, all i
 - Glacial, first stage (`e1230e6`): `glacial.js` and its own mesh in `glacial-crown.js`. It hangs in the air, `skirt` is 0, and it sinks to about 11 m when somebody comes near, because the camera cannot look up further.
 - Wish for the plug-in point, not essential: the height at which the light strikes is fixed at about 1.7 m in `action.js`, and under glacial there is only air there.
 - Lumen, first stage (`a0341c5`): `lumen.js` and its own mesh in `lumen-petals.js`. Up to 22 large solid petals overlap, drawn nearest first: measure this one carefully on the slow chip in step 3.
+- Barren, first stage (`6474d5e`): `barren.js` and its own stones in `barren-stones.js`. `skirt` is 0. Asked for in the next stage: a clearer empty middle, a better outline at night, and no carving of stones (0.15 to 0.3 s) when the game loads on other worlds.
 ## Half done
 All five first stages.
 ## Next steps
