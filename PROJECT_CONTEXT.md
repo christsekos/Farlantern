@@ -32,6 +32,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 **Waiting for the owner:** the laptop plugged in and the game closed, for pictures and measurements.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 23:59 · **Decided** · Before Stillness and Clearwater are finished: quality that follows the real speed, a battery saver (steady 30 frames a second), and a Very low level. Sharpness is not to be traded away. · (owner, in Claude Code)
 - 2026-12-31 23:25 · **Decided** · Stillness and Clearwater are built next, in Claude Code. · (owner, in Claude Code)
 - 2026-12-31 22:57 · **Decided** · The remaining flames are built in Claude Code, two at a time, with pictures after each pair. Hollow step and Undersand first. · (owner, in Claude Code)
 - 2026-12-31 22:57 · **Decided** · No T3 for now: what was available there is used up. · (owner, in Claude Code)
@@ -81,6 +82,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 23:59 · Claude Code (claude-opus-5-6) · Started on it, branch `feature/smooth-low-power`. Touches `renderer.js`, `game.js`, `ui.js`, `save.js`: please leave those alone until it is done.
 - 2026-12-31 23:31 · Claude Code (claude-opus-5-6) · Stillness and Clearwater: rules built and tested on branch `feature/flames-still-water`. Still open: new pictures, whole fights in the real game, cost, all tests, merge. Paused because these need the graphics chip, which the owner is playing on, on battery.
 - 2026-12-31 23:23 · Claude Code (claude-opus-5-6) · Updated the owner's page with Hollow step and Undersand (`3de1e59`), at the owner's word.
 - 2026-12-31 23:16 · Claude Code (claude-opus-5-6) · Built Hollow step and Undersand (`3de1e59` on `build/farlantern`). All tests pass, last fights on barren and dune won in the real game, no measurable cost. Not on the page yet.
