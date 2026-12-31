@@ -10,7 +10,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
 | Tips for new players | Claude Code (claude-opus-5-6), a separate copy, branch `feature/tips`, files `game/js/tips.js`, `game.js`, `action.js` | done: on `build/farlantern` at `91d8ace`, and on the owner's page | 2026-12-31 21:30 | |
-| Creatures with character: temperaments, thief, drama queen, copycat, pebbles | Claude Code (claude-opus-5-6), a separate copy, branch `feature/creature-character`, mainly `fauna.js` and `game.js` | in progress | 2026-12-31 21:21 | none yet |
+| Creatures with character: temperaments, thief, drama queen, copycat, pebbles | Claude Code (claude-opus-5-6), a separate copy, branch `feature/creature-character`, mainly `fauna.js` and `game.js` | built and tested, waits for the owner before merging | 2026-12-31 21:21 | `85ea485` |
 | Joining the seven wardens | Claude Code (claude-opus-5-6), a separate copy, later branch `feature/world-wardens` | done: merged into `build/farlantern` at `db5b930`, and on the owner's page | 2026-12-31 19:06 | 2026-12-31-1108-claude-wardens-parallel.md |
 | README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | done: the seven wardens are merged into `build/farlantern` and pushed with the new README, `db5b930` | 2026-12-31 19:06 | 2026-12-31-1216-claude-readme.md |
 | Trailer: the new wardens in it | Claude Code (claude-opus-5-6), owner's working copy, files in `trailer/` only | done: scripts pushed to `build/farlantern` as `28a06ee`; the films stay out of git because of their size | 2026-12-31 19:36 | 2026-12-31-1216-claude-readme.md |
@@ -68,6 +68,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 23:41 · Claude Code (claude-opus-5-6) · Creatures with character are built on `feature/creature-character`: temperaments, the thief, the drama queen, the copycat, the pebble collector. New `quirks.js` and `test-quirks.mjs`, every test file passes, watched in the real game. Not merged and not on the page: that needs the owner's yes · `85ea485`
 - 2026-12-31 21:36 · Claude Code (claude-opus-5-6) · Wrote the plan for the seven powers, the dark star and the ending at the owner's request: `docs/FLAMES.md`. Nothing built yet · `9c470ed`
 - 2026-12-31 21:30 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `91d8ace` (tips for new players), four files · `91d8ace`
 - 2026-12-31 21:27 · Claude Code (claude-opus-5-6) · Tips for new players are built: `game/js/tips.js`, new test `test-tips.mjs`, every test file passes, watched in the real game. The page needs the owner's yes · `91d8ace`
