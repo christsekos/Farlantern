@@ -12,6 +12,7 @@ import { Action, Eye } from './action.js';
 import { wardenOf } from './wardens/index.js';
 import { Sound } from './audio.js';
 import { UI, rehearse } from './ui.js';
+import { Tips, fightTips, roamTips } from './tips.js';
 import * as Props from './props.js';
 import * as Save from './save.js';
 import { norm, sub, add, mul, mad, dot, cross, len, dist, flat, frame, rotAxis, clamp, sat, mix, ss, damp, anyPerp, TAU } from './math.js';
@@ -39,7 +40,7 @@ export async function start(canvas, FL, url) {
 }
 
 class Game {
-  constructor(R, ui, set, canvas) {
+  constructor(R, ui, set, canvas) { this.tips = new Tips(); this.fell = false;
     Object.assign(this, { R, ui, set, canvas }); this.W = new World(R); this.input = new Input(canvas); this.sound = new Sound(); this.cam = { pos: [0, 0, 0], f: frame([0, 0, 1], [0, 1, 0]), fov: 1.05 }; this.s = Save.load() || Save.fresh(); this.mode = 'title'; this.hold = 0; this.marks = 0; this.anim = 0; this.pulse = null; this.warping = null; this.photo = null; this.clock = 0; this.ft = 16; this.slowT = 0; this.fastT = 0; this.back = 12; this.lift = {}; this.crys = []; this.sprays = []; this.near = null; R.gone = new Map(); R.fade = 1;
     this.eye = new Eye(this.W); this.trauma = this.stop = this.breath = this.shakeT = this.idleT = this.catchT = 0; this.show = null; this.calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   }
@@ -68,8 +69,8 @@ class Game {
     I.onLock = on => { if (!on && !ui.open && !this.photo && !this.warping && this.mode !== 'title' && !this.quiet) this.pause(); this.quiet = false; };
     addEventListener('beforeunload', () => this.save()); document.addEventListener('visibilitychange', () => { this.sound.suspend(document.hidden); if (document.hidden) this.save(); }); try { globalThis.claude?.hot?.snapshot?.(() => ({ farlantern: { ...this.s, t: this.W.t } })); } catch { /* only inside Claude */ }
   }
-  title() { this.mode = 'title'; this.input.enabled = false; this.input.unlock(); this.ui.title({ canContinue: this.has, onStart: () => { if (this.has) { this.s = Save.fresh(); this.enter(1); this.placeStart(); } this.begin(false); }, onContinue: () => this.begin(true), onSettings: () => this.settings(() => this.title()) }); }
-  begin() { this.sound.start(); this.sound.volume(this.set.master, this.set.music, this.set.effects); this.ui.close(); this.mode = 'foot'; this.R.reset = 1; this.input.enabled = true; this.input.lock(); this.sound.play('ui-select'); this.blend = { pos: [...this.cam.pos], f: this.cam.f, k: 0 }; this.has = true; this.hintT = 3; if (!this.set.third) this.player.third = false; }
+  title() { this.mode = 'title'; this.input.enabled = false; this.input.unlock(); this.ui.title({ canContinue: this.has, onStart: () => { if (this.has) { this.s = Save.fresh(); this.tips = new Tips(); this.fell = false; this.enter(1); this.placeStart(); } this.begin(false); }, onContinue: () => this.begin(true), onSettings: () => this.settings(() => this.title()) }); }
+  begin() { this.sound.start(); this.sound.volume(this.set.master, this.set.music, this.set.effects); this.ui.close(); this.mode = 'foot'; this.R.reset = 1; this.input.enabled = true; this.input.lock(); this.sound.play('ui-select'); this.blend = { pos: [...this.cam.pos], f: this.cam.f, k: 0 }; this.has = true; if (!this.set.third) this.player.third = false; }
   resume() { this.ui.close(); this.photo = null; this.input.enabled = true; this.input.clear(); this.input.lock(); }
   pause() { this.save(); this.input.enabled = false; this.input.unlock(); this.sound.play('ui-open'); this.ui.pause({ onResume: () => this.resume(), onSettings: () => this.settings(() => this.pause()), onMap: () => this.map(), onJournal: () => this.journal(), onPhoto: () => this.openPhoto(), onTitle: () => { this.save(); this.title(); } }); }
   settings(back) { this.ui.settings({ ...this.set }, (v, done) => { Object.assign(this.set, v); Save.storeSettings(this.set); this.apply(v); if (done) back(); }, back); }
@@ -83,7 +84,6 @@ class Game {
   // ---- light and discoveries
   gain(n) { this.s.light = clamp(this.s.light + n, 0, MAX); }
   see(key, name, latin, kind) { const { s, body } = this; if (s.seen[key]) return false; s.seen[key] = { name, latin, world: body.name, note: body.label, kind }; this.gain(GAIN.species); this.ui.discover({ key, title: name, sub: latin, kind, reward: GAIN.species }); this.sound.play('discover'); return true; }
-  teach(id, text) { if (this.s.taught[id] || !this.set.hints) return null; return { id, text }; }
   scan() {
     if (this.pulse || this.mode === 'title') return; const p = this.mode === 'ship' ? this.ship.pos : this.player.pos, b = this.body; this.pulse = { p: [...p], r: 1, c: [0.25, 0.7, 0.8] }; this.sound.play('scan'); this.marks = 14; this.s.taught.scan = 1; if (!b || b.gas) return;
     for (const q of this.fauna.scan(p, 95) || []) this.see(q.key, q.name, q.latin || q.def?.latin || b.label, 'Creature'); this.crys = this.crystals(p, 95).slice(0, 8);
@@ -167,7 +167,8 @@ class Game {
       else if (e.type === 'warden' && !e.stage) ui.discover({ title: 'The warden', sub: 'It holds the last flame of this world', kind: 'Warden', reward: 0 });
       else if (e.type === 'storm' && !e.done) ui.discover({ title: 'Storm wall', sub: 'Outrun it, or find shelter', kind: 'Storm', reward: 0 });
       else if (e.type === 'throw' || (e.type === 'fall' && this.mode === 'ride')) { P.dismount(); this.rideA = null; this.mode = 'foot'; }
-      if (e.type === 'fall') { ui.discover({ title: 'Your light went out', sub: e.to.lantern ? 'A lantern calls you back' : 'You wake where you began', kind: 'Fall', reward: 0 }); }
+      if (e.type === 'lost' && e.why === 'left') ui.toast('You went too far from the lantern, and it stayed dark. Go back and try again.');
+      if (e.type === 'fall') { this.fell = true; ui.discover({ title: 'Your light went out', sub: e.to.lantern ? 'A lantern calls you back' : 'You wake where you began', kind: 'Fall', reward: 0 }); }
       else if (e.type === 'wake') { const far = dist(W.at(b, e.d, 0), pos) > 1500; P.place(b, e.d, e.f); P.act('wake'); this.arrive = { t: 0, far }; if (far) for (const n of this.R.surf.nodes) n.used = 0; /* the old ground may go at once */ if (e.ship) S.place(b, e.ship, e.f, true); this.rideA = null; this.mode = 'foot'; this.blend = null; this.eye.rest(); this.R.reset = 2; this.save(); }
     }
     // the light returns once there is ground to stand on: the last lantern may be half a world away
@@ -248,8 +249,9 @@ class Game {
     if (!b.gas && alt < 90000) { const L = b.lanterns.filter(l => !l.lit).sort((x, y) => dist(x.p, cam.pos) - dist(y.p, cam.pos)); L.filter((l, i) => !i || dist(l.p, cam.pos) < (mode !== 'ship' ? 2e4 : alt < 4000 ? 9e4 : 1e12)).slice(0, mode === 'ship' ? 5 : 2).forEach((l, i) => mk(l.id, mad(l.p, l.d, 12), 'lantern', l.name || 'Lantern', { lit: false, dim: i > 0 })); const Y = mode !== 'ship' && b.lanterns.filter(l => l.lit && dist(l.p, cam.pos) < 2500 && dist(l.p, cam.pos) > 60)[0]; if (Y) mk(Y.id, mad(Y.p, Y.d, 12), 'lantern', Y.name || 'Lantern', { lit: true, dim: true }); } if (mode !== 'ship') mk('ship', mad(S.pos, W.dir(b, S.pos), 3), 'ship', 'Ship', { dim: dist(S.pos, P.pos) < 25 }); if (mode === 'ship' && alt > 25000) for (const q of W.sys.bodies) if (q !== b || alt > q.R * 0.5) mk(q.key, q.pos, 'body', q.name, { label: q.label, dim: q.gas });
     if (this.marks > 0) { const p = mode === 'ship' ? S.pos : P.pos; for (const c of this.crys) mk('c' + c.t.key + c.id, c.p, 'crystal', 'Crystal'); (F.nearby(p, 95) || []).slice(0, 10).forEach((a, i) => mk('a' + (a.key ?? i), mad(a.pos, a.up, (a.sp.def.height || 1.5) * a.scale + 0.3), 'creature', a.sp.def.name, { friend: a.friend })); }
     const A = this.action; for (const q of A.marks()) mk(q.id, q.p, q.kind, q.name, { k: q.k, lit: false });
-    const T = [['walk', 'W A S D to walk, mouse to look around', () => P.speed > 1 && this.clock > 8], ['scan', 'Q sends out a scan. It names whatever lives nearby', () => 0], ['jet', 'Hold Space in the air to climb. Add W A S D to fly level', () => P.mode === 'jet'], ['lantern', 'Follow the pale beam to the dark lantern', () => 0], ['board', 'Your ship is close. Press F beside it to board', () => 0], ['fly', 'Mouse steers, W speeds up, Space lifts, Shift boosts', () => mode === 'ship' && S.alt > 300], ['pulse', 'Out in space, hold R for the pulse drive', () => S.pulse > 0.3]]; let hint = null; if (this.set.hints) for (const [id, text, done] of T) { if (s.taught[id]) continue; if (done()) { s.taught[id] = 1; continue; } if (['fly', 'pulse'].includes(id) !== (mode === 'ship')) continue; if (id === 'pulse' && alt < 60000) continue; hint = text; break; }
-    const e = W.dir(b, cam.pos), t = Math.atan2(dot(cross(W.axis, W.sun()), e), dot(W.sun(), e)); ui.hud({ mode, light: Math.floor(s.light), lightMax: MAX, speed: mode === 'ship' ? S.speed : P.speed, alt: b.gas ? alt : mode === 'ship' ? S.alt ?? alt : alt, throttle: S.throttle, boost: S.boost, pulse: S.pulse, canPulse: S.canPulse, fuel: P.fuel, body: { name: b.name, label: b.label }, time: sat(0.5 - t / TAU), night, lanterns: b.lanterns.map(l => ({ lit: l.lit })), prompt: this.prompt, markers: M, reticle: mode !== 'ship' ? 'dot' : 'ship', hint: A.hint || (A.fight ? null : hint), fight: A.fight, gather: A.gather, danger: A.danger > 0.3 ? A.danger : 0 });
+    // one short lesson at a time, when it is needed: see tips.js
+    let tip = null; if (this.set.hints && !A.down && !this.arrive && !A.hint) { const q = A.me; tip = this.tips.step(dt, A.fight ? fightTips(A, s.taught) : roamTips({ mode, clock: this.clock, light: s.light, speed: P.speed, jet: P.mode === 'jet', alt, shipAlt: S.alt, pulse: S.pulse, awake: this.awake(b), litHere: q.lit > 0, lamp: q.lampD, dark: q.darkD, last: A.level === 5 && !!q.dark, visited: Object.keys(s.visited).length, fallen: this.fell }, s.taught), s.taught); }
+    const e = W.dir(b, cam.pos), t = Math.atan2(dot(cross(W.axis, W.sun()), e), dot(W.sun(), e)); ui.hud({ mode, light: Math.floor(s.light), lightMax: MAX, speed: mode === 'ship' ? S.speed : P.speed, alt: b.gas ? alt : mode === 'ship' ? S.alt ?? alt : alt, throttle: S.throttle, boost: S.boost, pulse: S.pulse, canPulse: S.canPulse, fuel: P.fuel, body: { name: b.name, label: b.label }, time: sat(0.5 - t / TAU), night, lanterns: b.lanterns.map(l => ({ lit: l.lit })), prompt: this.prompt, markers: M, reticle: mode !== 'ship' ? 'dot' : 'ship', hint: A.hint || tip, fight: A.fight, gather: A.gather, danger: A.danger > 0.3 ? A.danger : 0 });
   }
 }
 const tick = () => new Promise(r => setTimeout(r, 0));
