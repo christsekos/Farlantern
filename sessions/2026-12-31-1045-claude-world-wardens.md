@@ -1,5 +1,5 @@
 # World wardens · brief by Claude Code · claude-opus-5-6
-**State:** paused, not started. Approved by the owner on 2026-12-31, free to take.
+**State:** in progress, verdant, by OpenCode in T3 Code (claude-opus-5-6). Approved by the owner on 2026-12-31.
 **Branch / PR:** `feature/world-wardens`, cut from `build/farlantern`. Open a pull request at the end and do not merge it yourself.
 
 ## The goal
