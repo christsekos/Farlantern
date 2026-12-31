@@ -9,11 +9,12 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
-| World wardens (proposal) | free, meant for Claude in T3 Code, branch `feature/world-wardens` | paused, ready to be taken | 2026-12-31 10:45 | 2026-12-31-1045-claude-world-wardens.md |
+| World wardens (approved) | free, meant for Claude in T3 Code, branch `feature/world-wardens` | paused, ready to be taken | 2026-12-31 10:38 | 2026-12-31-1045-claude-world-wardens.md |
 
-**Waiting for the owner:** a yes to World wardens, or another pick from section 4.
+**Waiting for the owner:** nothing. World wardens can start.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 10:38 · **Decided** · The T3 agent builds World wardens, a different guardian for every kind of world, starting with verdant. The budget there is fixed, so finish one at a time. · (owner, in Claude Code)
 - 2026-12-31 · **Decided** · Agents share this memory, following `AGENT_WORKFLOW.md`. Use the Claude tokens that expire on 3 January 2027 in T3 for a Farlantern task. · (owner, in Claude Code)
 - 2026-12-31 · **Decided** · Update the private page with level flight, named lanterns, ribbons and the travel companion. · (owner, in Claude Code)
 - 2026-12-30 · **Decided** · Build level flight, named lanterns with their own flames, and ribbons of light between lit lanterns. The travelling companion was the owner's idea too. · (owner, in Claude Code)
@@ -26,7 +27,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - Earlier technical decisions and their reasons: the table in `PROJECT_MEMORY.md`.
 
 ## 4. Open questions
-- 2026-12-31 · What should the T3 agent build? Recommended: **World wardens**, because it is the biggest visible gain that touches few shared files. Other choices: giants (such as the Kilnwalker) called down in a beam at a lit lantern; short in-game tips for winning light back and beating the warden. · asked by Claude Code
+- None right now. Ideas for later (proposals): giants such as the Kilnwalker called down in a beam at a lit lantern; short in-game tips for winning light back and beating the warden.
 
 ## 5. Project rules
 - **Original only.** No names, characters, creatures, art, levels, music or text from any existing game, film or book, and no close variations of them.

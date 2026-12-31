@@ -1,11 +1,18 @@
 # World wardens · brief by Claude Code · claude-opus-5-6
-**State:** paused, not started. Free to take once the owner says yes.
+**State:** paused, not started. Approved by the owner on 2026-12-31, free to take.
 **Branch / PR:** `feature/world-wardens`, cut from `build/farlantern`. Open a pull request at the end and do not merge it yourself.
 
 ## The goal
 Today every world has the same warden, and up close it looks like slabs. Give each kind of world **its own giant guardian**, with its own shape, its own way of moving and one attack nobody else has. Landing on a new world should make the player wonder what is guarding the last lantern.
 
 The tokens for this run out on **3 January 2027**. Build one warden at a time, finished, tested and pushed, so the work is worth having wherever it stops.
+
+## Working within a fixed budget
+- **One chat per warden.** A long chat costs more with every message. Sync out, then start the next warden in a new chat: this file and the code carry everything over.
+- **Commit and push after every working step**, not only at the end.
+- **After verdant, stop and report** what it cost, using the owner's usage page, and how many more the rest of the budget can carry. Give the amounts to the owner in the chat only, not in this public repo.
+- **Keep a reserve** for the last tests, the pull request and fixes from the review. Do not start a warden that cannot be finished.
+- Look at a few well-chosen pictures at a time, and do not start other agents without the owner's yes.
 
 ## Starting ideas (proposals, better ones are welcome)
 Every warden is still the Quell: black glass, smoke and one cold spark. The silhouette alone must tell them apart from 100 m.
@@ -54,7 +61,7 @@ Nothing yet.
 ## Half done
 Nothing yet.
 ## Next steps
-Get the owner's yes, claim the row in **Now**, then start with verdant.
+Claim the row in **Now**, then start with verdant.
 ## Watch out for
 - Read "Project rules" in `PROJECT_CONTEXT.md`, above all originality and the commit identity.
 - Nights on volcanic worlds are dark in front of the player: check that the ember warden can be seen.
