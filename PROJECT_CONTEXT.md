@@ -9,7 +9,6 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
-| World wardens: verdant is finished, now the plug-in point | OpenCode in T3 Code (claude-opus-5-6), branch `feature/world-wardens` | in progress | 2026-12-31 10:48 | 2026-12-31-1045-claude-world-wardens.md |
 | Warden: ember | free, for T3 Code, branch `feature/warden-ember` | paused, waits for the plug-in point (first group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: glacial | free, for T3 Code, branch `feature/warden-glacial` | paused, waits for the plug-in point (first group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: archipelago | free, for T3 Code, branch `feature/warden-archipelago` | paused, waits for the plug-in point (first group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
