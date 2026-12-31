@@ -17,6 +17,7 @@ This chat coordinates and writes no warden itself. One subagent per world, all i
 - All five first stages are built. Next to each other the outlines differ; two corrections are under way, the top of dune and the column of archipelago.
 - Lumen, all three stages and its attack (`61c9488`), beam in `lumen-beam.js`. For step 3: measure stage three (14 large petals behind each other) and two beams at once on the slow chip; the beam of stage three was never met in a real fight; in one fight picture the camera stood among the petals at stage three and saw little.
 - Worth knowing for every long attack: shades of the siege walk in while it lasts and their hits count against the warden in the shared test. Lumen lets them start no blow during its beam and for 2 s after.
+- Archipelago, all three stages and its attack (`c4cd07d`). The see-through effect copies the picture at half size, at most once a frame, only while the warden is in view, and not at all on the low setting. A turned-back blow or a shed shell takes the marks of the drag away and the arm falls apart (rule in `action.js`).
 ## Half done
 All five first stages are pushed. Stages two and three and the own attacks were only begun when the agents were cut off. Not committed at that moment: glacial (poses of the three stages, `glacial.js`, `glacial-crown.js`), lumen (`lumen-beam.js`, new), barren (`barren-carve.js`, new). Dune's new crest and archipelago's smoother column had no saved work yet.
 ## Next steps
