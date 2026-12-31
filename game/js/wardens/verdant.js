@@ -1,16 +1,17 @@
 // The warden of the verdant worlds: a walking arch of braided, thorned roots with the cold spark hung inside it.
 // It strides like a pair of compasses, and the ground knots itself into brambles wherever it stands. The first shell gone, the braid comes apart
 // into four legs that crouch under high knees. The second gone, it turns over: the crown is a knot on the ground, and the feet lash in the air.
-// QuellLook makes one of these per warden and calls draw() in place of its own; the rules are in action.js.
+// First its look, then its rules; index.js says how both are asked for.
 // Local places are in metres: x to its right, y up, z ahead. Points are kept along the world's axes, relative to the warden.
 import { limb } from './tubes.js';
-import { rng, hash, clamp, sat, mix, ss, TAU } from '../math.js';
+import { COMMON, tang, level } from './common.js';
+import { rng, hash, clamp, sat, mix, ss, TAU, sub, mad, mul, dot, cross, len, rotAxis } from '../math.js';
 const { sin, cos, abs, min, max, exp, pow, PI, hypot, random, sign } = Math;
 
 const BRAID = 7, VINE = 6, HORN = 7, CAGE = 6, BRAM = 15, M = 17, THORN = 100; // limbs of each sort, points of a long one, shards used as thorns
 const T3 = [0, 0, 0], N3 = [0, 0, 0], C3 = [0, 0, 0], one = () => 0;
 
-export class Verdant {
+class Verdant {
   constructor(st) {
     const r = (this.r = rng(hash(st.seed * 31 + 7, 77))), make = (n, m, thin, o) => Array.from({ length: n }, (_, i) => ({ i, m, thin, a: r(), b: r(), c: r(), seed: r() * 9 + 0.1, q: new Float64Array(m * 3), rad: new Float32Array(m), w: new Float32Array(m), on: false, ...o(i) }));
     this.braid = make(BRAID, M, false, i => ({ ph: i / BRAID * TAU + r.range(-0.25, 0.25), R: i < 2 ? 1.02 : i < 5 ? 0.62 : 0.42 })); this.vine = make(VINE, M, true, i => ({ ph: r() * TAU, R: 0.13 + 0.1 * r(), turn: (i % 2 ? -1 : 1) * r.range(1.6, 2.8) }));
@@ -110,3 +111,33 @@ export class Verdant {
     fx.patch(O[0], O[1], O[2], 14, rn[1] * 9, 0, rn[2] * 9, 0.6 * live, st.up, 0); if (st.burn > 0.3 && random() < 0.5) { const q = (random() * THORN | 0) * 3, e = () => (random() - 0.5) * 9; fx.ember(it.pos[0] + st.tips[q], it.pos[1] + st.tips[q + 1], it.pos[2] + st.tips[q + 2], e(), e(), e(), 0.05 + 0.06 * random(), 0.7 + random(), 0); }
   }
 }
+
+/* ---------- its rules ---------- */
+// Roots: how many lines at each stage and the angle between them, where they begin, their length, half width, how fast they break out, the damage, and the warning of the second volley.
+const ROOTS = { n: [3, 5, 3], gap: [0.5, 0.42, 0.46], from: 4.5, len: 27, w: 1.35, v: 42, dmg: 10, again: 0.95 };
+// One line of roots, as a zone. Its clock runs on in tick(), also after it has struck, because the roots still stand.
+const LINE = {
+  line: true, len: ROOTS.len, w: ROOTS.w, r: ROOTS.len / 3, v: ROOTS.v, n: ROOTS.dmg,
+  // The front has moved on: is the traveller where it breaks out?
+  step(A, z) {
+    if (z.t < z.T) return false; const m = A.me, s0 = z.s, v = sub(m.foot, z.p), y = dot(v, m.up), x = dot(v, z.dir), l = len(tang(mad(v, z.dir, -x), m.up)); z.s = min(z.len, (z.t - z.T) * z.v); if (z.mid && !z.told && (z.s >= min(x, z.len) || z.s >= z.len)) { z.told = true; A.say('slam', { pos: A.ground(mad(z.p, z.dir, clamp(x, 0, z.len))), r: 1.8, fall: true }); }
+    if (!z.did && x > s0 - 0.6 && x <= z.s + 0.6 && l < z.w && y < 2.6 && y > -3) { z.did = true; A.land(z.by, z.n); } return z.s >= z.len;
+  },
+  trace(A, z, up) { const s = cross(z.dir, up), n = 15, side = k => Array.from({ length: n }, (_, i) => mad(A.ground(mad(mad(z.p, z.dir, i / (n - 1) * z.len), s, k * z.w)), up, 0.04)); return [...side(1), ...side(-1).reverse()]; },
+  paint(look, z, k, on, fence) { fence(1, 0.07 + 0.09 * k, 0.8 + 1.3 * k, 0.85 * on, 0.2); const fx = look.fx, c = fx.c, d = z.dir, up = z.up; for (let i = 0; i < 5; i++) { const x = (i + 0.5) / 5 * z.len; fx.patch(z.p[0] - c[0] + d[0] * x + up[0] * 0.5, z.p[1] - c[1] + d[1] * x + up[1] * 0.5, z.p[2] - c[2] + d[2] * x + up[2] * 0.5, z.len * 0.17, 0.4, 0.5, 1, (0.35 + 1.5 * k * k) * on, up, 1); } },
+  escape(pos, up, slack) { const v = sub(pos, this.p), x = dot(v, this.dir), s = tang(mad(v, this.dir, -x), up), l = len(s); return x < -1 || x > this.len + 1 || l > this.w + slack ? null : { go: l > 0.1 ? mul(s, 1 / l) : cross(this.dir, up) }; }
+};
+// Lines that run through the ground from the warden, the middle one straight along d. They break out after T seconds, from the warden outward.
+export function volley(A, e, d, T) {
+  const n = A.setting === 'light' ? 3 : ROOTS.n[e.stage], g = ROOTS.gap[e.stage]; e.lines = (e.lines || []).filter(z => z.t < z.T + 3); for (let i = 0; i < n; i++) { const dir = rotAxis(d, e.up, (i - (n - 1) / 2) * g), z = { ...LINE, mid: i === n >> 1, p: A.ground(mad(e.pos, dir, ROOTS.from)), up: e.up, dir, t: 0, T, by: e, s: 0 }; A.zones.push(z); e.lines.push(z); }
+}
+const roots = {
+  wind: 1.3, over: 0.6, hint: 'Step sideways, out of the line of roots', start(A, e, to) { volley(A, e, to, e.windT); },
+  // at the last stage a second volley follows, where the traveller is going
+  land(A, e, to) { if (e.stage > 1) volley(A, e, level(mad(tang(sub(A.me.foot, e.pos), e.up), A.me.vel, 0.5), e.up, to), ROOTS.again * A.tune.wind); }
+};
+export const verdant = {
+  ...COMMON, Look: Verdant, moves: { ...COMMON.moves, roots },
+  pick(A, e, l) { const q = A.r(); return (l < 14 ? q < 0.42 : l < 31 && (e.stage < 2 || q < 0.6)) ? 'roots' : COMMON.pick(A, e, l); },
+  tick(A, e, h) { if (e.lines) for (const z of e.lines) z.t += h; }
+};

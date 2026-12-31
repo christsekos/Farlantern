@@ -11,11 +11,11 @@
 //   LightLook.sweep / wave / gather / turn / burst: call every frame while the move lasts, k running 0 to 1, then draw(cam, dt).
 //   LightLook.event(e, up): something from action.js happened (a cut, a slam, a tree pulled under, a lantern freed); the look runs on by itself.
 //   LightLook.storm({o, dir, side, up, s, at, k}): the front of a storm that crosses the land.
-//   LightLook.zone({p, up, r, k, ring, low, fall, line, dir, len}): ground that is about to be struck. ring: world points along its edge, closed or (low) an arc.
+//   LightLook.zone({p, up, r, k, ring, low, fall, paint}): ground that is about to be struck. ring: world points along its edge, closed or (low) an arc.
 import { HEAD, ATMO } from './shaders.js';
 import { rng, hash, clamp, sat, mix, ss, TAU } from './math.js';
 import { TUBE, TUBE_VS, TUBE_FS, sleeve, sort } from './wardens/tubes.js';
-import { Verdant } from './wardens/verdant.js';
+import { wardenOf } from './wardens/index.js';
 
 const { sin, cos, abs, sqrt, floor, min, max, exp, pow, PI, hypot, random } = Math;
 
@@ -180,7 +180,6 @@ out vec2 vUV; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-
 const B = new Float32Array(9), SEE = [0, 0, 1], O = [0, 0, 0], K = new Float32Array(12), K2 = new Float32Array(12); // body axes (r, u, f), camera-relative origin, poses
 const env = k => ss(0, 0.16, k) * (1 - ss(0.62, 1, k)); // a strike: fast in, slower out
 const SIZE = { shade: 3, wisp: 8, warden: 24 }, SHARDS = { shade: 40, wisp: 46, warden: 128 }, BIG = 24, MID = 44;
-export const OWN = { verdant: Verdant }; // worlds whose warden has a shape of its own; the others share the one below
 
 export class QuellLook {
   constructor(R) { this.R = R; this.fx = Fx.of(R); this.map = new Map(); this.n = 0; this.B = B; this.O = O; }
@@ -326,7 +325,7 @@ export class QuellLook {
     o[0] = x; o[1] = y; o[2] = z; o[3] = dx; o[4] = dy; o[5] = dz; o[6] = nx; o[7] = ny; o[8] = nz; o[9] = L; o[10] = W; o[11] = T;
   }
   warden(st, it, s, dt) {
-    if (OWN[it.look]) { (st.own ||= new OWN[it.look](st)).draw(this, st, it, s, dt); return; }
+    const Own = wardenOf(it.look).Look; if (Own) { (st.own ||= new Own(st)).draw(this, st, it, s, dt); return; } // a shape of its own; the others share the one below
     const fx = this.fx, { t, rn, sp, v } = st, w = ss(0, 1, it.wind || 0), k = env(it.strike || 0), D = (st.D = it.dissolve || 0), w1 = w * (1 - k), born = ss(0, 2.4, st.age), goal = clamp(it.stage || 0, 0, 2); st.sg += clamp(goal - st.sg, -dt * 0.5, dt * 0.5); const g0 = min(2, floor(st.sg + 1e-4)), fr = st.sg - g0 > 1e-3 ? ss(0, 1, st.sg - g0) : 0, burst = 4 * fr * (1 - fr); st.rot = (st.rot || 0) + dt * (0.16 + 1.1 * w1 + 2.6 * k + burst); st.foot ||= [];
     // what the last attack left standing: hold keeps an attack shape while it is let go, drive says that the slabs have come down
     st.hold = max(w1, k, st.hold - dt * 3.5); if (w > 0.02) st.drive = 0; const kd = sat(it.strike || 0), down = kd > 0 && kd < 0.62, slam = (it.move || (g0 ? 'low' : 'slam')) === 'slam'; if (down) st.drive = max(st.drive, k);
@@ -425,7 +424,7 @@ export class LightLook {
   zoneOn(z) {
     const fx = this.fx, c = fx.c, up = z.up, P = z.ring, n = P.length, k = sat(z.k), on = ss(0, 0.12, k), N = z.low ? n : n + 1, len = z.r * (z.low ? 2.5 : TAU), X = z.p[0] - c[0], Y = z.p[1] - c[1], Z = z.p[2] - c[2];
     const fence = (q, w, cold, a, lean) => { for (let i = 0; i < N; i++) { const p = P[i % n], ox = p[0] - z.p[0], oy = p[1] - z.p[1], oz = p[2] - z.p[2], l = 1 / (hypot(ox, oy, oz) || 1), g = i / (N - 1), W = w * (0.85 + 0.2 * sin(g * TAU * (z.low ? 3 : 5) + fx.t * 3)) * (z.low ? sin(PI * (i + 0.5) / N) * 0.6 + 0.4 : 1), sx = up[0] + ox * l * lean, sy = up[1] + oy * l * lean, sz = up[2] + oz * l * lean; fx.pt(X + ox * q + up[0] * W * 0.7, Y + oy * q + up[1] * W * 0.7, Z + oz * q + up[2] * W * 0.7, W, sx, sy, sz, 0.3 * (1 - abs(2 * g - 1)), cold, 0, 0, a, z.r + q, 2, len * 2.5, i < N - 1 ? 1 : 0); } };
-    if (z.line) { fence(1, 0.07 + 0.09 * k, 0.8 + 1.3 * k, 0.85 * on, 0.2); const d = z.dir; for (let i = 0; i < 5; i++) { const x = (i + 0.5) / 5 * z.len; fx.patch(X + d[0] * x + up[0] * 0.5, Y + d[1] * x + up[1] * 0.5, Z + d[2] * x + up[2] * 0.5, z.len * 0.17, 0.4, 0.5, 1, (0.35 + 1.5 * k * k) * on, up, 1); } return; }
+    if (z.paint) { z.paint(this, z, k, on, fence); return; }
     fence(1, 0.32 + 0.3 * k, 0.8 + 1.2 * k, on, 0.35); if (z.low) { fence(max(0.15, k), 0.3 + 0.3 * k, 1 + 1.4 * k, on, 0.8); fx.patch(X, Y, Z, z.r + 3, 0.42, 0.54, 1, (1 + 3 * k * k) * on, up, 2 + z.r * max(0.2, k)); return; }
     fx.patch(X, Y, Z, z.r + 3, 0.36, 0.48, 1, (0.9 + 2.6 * k) * on, up, 2 + z.r); fx.patch(X, Y, Z, z.r + 3, 0.42, 0.54, 1, (1 + 3 * k * k) * on, up, 2 + z.r * k);
     // what flew up comes down in the last third of a second

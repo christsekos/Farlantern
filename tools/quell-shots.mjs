@@ -1,6 +1,8 @@
 // Pictures and timings of the Quell and the traveller's light, in the real renderer.
 //   node tools/quell-shots.mjs shades night            sets of shots, at one time of day (day | low | dusk | night)
 //   node tools/quell-shots.mjs shades day --one=wind   only the named shots of a set
+//   node tools/quell-shots.mjs warden day --world=ember  the same on another kind of world, with the warden of that world (sets warden, close, acts)
+//   node tools/quell-shots.mjs acts day --world=ember    every move of that warden by the real rules, before and after the blow (--one=slam0-wind,...)
 //   node tools/quell-shots.mjs perf                    graphics and processor time of a full fight
 import { open } from './browser.mjs';
 const SUN = { day: [45, 70], low: [10, 115], back: [12, 12], dusk: [-1, 25], night: [-22, 200] };
@@ -44,7 +46,6 @@ const SETS = {
     morph: { s: 'wardenMorph', t: 2, eye: [0, 2.4, 0], look: [3.4, 10, 40], fov: 62 },
     end: { s: 'wardenEnd', t: 2.3, eye: [0, 2.4, 0], look: [3.4, 11, 40], fov: 62 }
   },
-  verdantActs: Object.fromEntries([['slam0', 0, 'slam', 5.88], ['slam0b', 0, 'slam', 6.1], ['roots0', 0, 'roots', 5.6], ['roots0b', 0, 'roots', 6.45], ['roots1', 1, 'roots', 6.45], ['roots2', 2, 'roots', 6.45], ['low1', 1, 'low', 5.94], ['slam2', 2, 'slam', 6.1], ['rain2', 2, 'rain', 6.0]].map(([n, stage, move, t]) => [n, { s: 'warden', t, set: { stage, act: true, move, wz: 36 }, eye: [-13, 6.5, 0], look: [2.5, 6.5, 26], fov: 66 }])),
   close: { near: { s: 'warden', t: 5, set: { stage: 0, act: false, wz: 27 }, eye: [-3, 1.9, 9], look: [2.5, 6.5, 24], fov: 66 }, side: { s: 'warden', t: 5, set: { stage: 0, act: false }, eye: [-24, 3, 22], look: [4, 9.5, 39], fov: 50 }, far: { s: 'warden', t: 5, set: { stage: 0, act: false, wz: 90 }, eye: [0, 2.4, 0], look: [4, 9, 85], fov: 40 } },
   light: {
     sweep1: { s: 'sweep', t: 0.13, eye: [1.1, 2.3, 1.6], look: [0, 1.3, 9], fov: 60 },
@@ -60,15 +61,16 @@ const SETS = {
 };
 const a = process.argv.slice(2), pos = a.filter(x => !x.startsWith('--')), o = Object.fromEntries(a.filter(x => x.startsWith('--')).map(x => x.slice(2).split('='))), set = pos[0] || 'shades', times = (pos[1] || 'day').split(','), b = await open({ size: [1600, 900], gpu: o.gpu || 'high' }), t0 = Date.now();
 try {
-  await b.goto(`game/quell-demo.html?ui=0&q=${o.q || 'high'}${o.body ? '&body=' + o.body : ''}${o.seed ? '&seed=' + o.seed : ''}`); await b.wait('window.QD&&(QD.ready||QD.error)', 45000); const err = await b.eval('QD.error||""'); if (err) throw new Error(err);
+  await b.goto(`game/quell-demo.html?ui=0&q=${o.q || 'high'}${o.body ? '&body=' + o.body : ''}${o.seed ? '&seed=' + o.seed : ''}${o.world ? '&world=' + o.world : ''}`); await b.wait('window.QD&&(QD.ready||QD.error)', 45000); const err = await b.eval('QD.error||""'); if (err) throw new Error(err);
+  if (set === 'acts') { SETS.acts = {}; for (const [n, own] of await b.eval('QD.moves')) for (const stage of own ? [0, 1, 2] : [{ slam: 0, low: 1, rain: 2 }[n] ?? 0]) for (const [k, till] of [['wind', { wind: 0.75 }], ['hit', { after: +(o.after || 0.4) }]]) SETS.acts[n + stage + '-' + k] = { s: 'acts', t: 14, set: { stage, move: n, till }, eye: [-13, 6.5, 0], look: [2.5, 6.5, 26], fov: 66 }; }
   if (set === 'perf') {
     await b.eval(`QD.sun(20,80);Object.assign(QD.V,{eye:[1.3,2.2,1],look:[1,3.5,14],fov:62,az:0,zoom:1});QD.play('none')`); await b.eval('QD.settled(60)');
     // --one=0,1,2: only the warden, attacking, in these stages; --look=none measures the common one instead
-    if (o.one) { await b.eval(`QD.look=${o.look ? JSON.stringify(o.look) : 'undefined'};QD.act=true;QD.move='${o.move || 'roots'}';QD.wz=32;Object.assign(QD.V,{eye:[1.3,2.2,1],look:[3,7,26],fov:66})`); for (const s of o.one.split(',')) { await b.eval(`QD.stage=${s};QD.play('warden',1)`); await b.sleep(900); const p = []; for (let i = 0; i < 3; i++) p.push(await b.eval('QD.R.g.profile(80)')); p.sort((x, y) => x.total - y.total); console.log('stage', s, 'cpu', (await b.eval('QD.cpu')).toFixed(2), 'ms; gpu', JSON.stringify(p[1])); } }
+    if (o.one) { await b.eval(`QD.look=${o.look ? JSON.stringify(o.look) : 'undefined'};QD.move='${o.move || 'slam'}';QD.wz=32;Object.assign(QD.V,{eye:[1.3,2.2,1],look:[3,7,26],fov:66})`); for (const s of o.one.split(',')) { await b.eval(`QD.stage=${s};QD.play('acts',1)`); await b.sleep(900); const p = []; for (let i = 0; i < 3; i++) p.push(await b.eval('QD.R.g.profile(80)')); p.sort((x, y) => x.total - y.total); console.log('stage', s, 'cpu', (await b.eval('QD.cpu')).toFixed(2), 'ms; gpu', JSON.stringify(p[1])); } }
     else for (const s of ['none', 'pack', 'full']) { await b.eval(`QD.play('${s}',1)`); await b.sleep(900); const p = await b.eval('QD.R.g.profile(60)'); await b.sleep(400); console.log(s.padEnd(6), 'cpu', (await b.eval('QD.cpu')).toFixed(2), 'ms; gpu', JSON.stringify(p), JSON.stringify(await b.eval('(()=>{const f=QD.quell.fx;return {glass:f.shards.n,smoke:f.smoke.n,ribbon:f.rib.n,spark:f.spark.n,pool:f.pool.n}})()'))); await b.shot(`shots/action/perf-${s}.jpg`); }
   } else for (const time of times) for (const [name, v] of Object.entries(SETS[set])) {
-    if (o.one && !o.one.split(',').includes(name)) continue; const [el, az] = SUN[time], live = o.live !== undefined || v.live; await b.eval(`(()=>{QD.stage=0;QD.act=false;QD.move=undefined;QD.wz=undefined;QD.lines=null;QD.look=${o.look ? JSON.stringify(o.look) : 'undefined'};QD.deep=${/warden|close|verdant/.test(set)};Object.assign(QD,${JSON.stringify(v.set || {})});QD.sun(${el},${az});Object.assign(QD.V,${JSON.stringify({ eye: v.eye, look: v.look, fov: v.fov, az: 0, zoom: 1 })});QD.play('${v.s}',${v.t},${!live})})()`);
-    await b.eval(`QD.settled(${live ? 14 : 24})`); const e = await b.eval('QD.error||""'); if (e) throw new Error(e); await b.shot(`shots/action/${o.tag || ''}${set}-${name}-${time}.jpg`); console.log(name, time, ((Date.now() - t0) / 1000).toFixed(1) + ' s');
+    if (o.one && !o.one.split(',').includes(name)) continue; const [el, az] = SUN[time], live = o.live !== undefined || v.live; await b.eval(`(()=>{QD.stage=0;QD.act=false;QD.move=undefined;QD.wz=undefined;QD.till=null;QD.look=${o.look ? JSON.stringify(o.look) : 'undefined'};QD.deep=${/warden|close|acts/.test(set)};Object.assign(QD,${JSON.stringify(v.set || {})});QD.sun(${el},${az});Object.assign(QD.V,${JSON.stringify({ eye: v.eye, look: v.look, fov: v.fov, az: 0, zoom: 1 })});QD.play('${v.s}',${v.t},${!live})})()`);
+    await b.eval(`QD.settled(${live ? 14 : 24})`); const e = await b.eval('QD.error||""'); if (e) throw new Error(e); await b.shot(`shots/action/${o.tag || ''}${o.world ? o.world + '-' : ''}${set}-${name}-${time}.jpg`); console.log(name, time, ((Date.now() - t0) / 1000).toFixed(1) + ' s');
   }
 } catch (e) { console.log('FAILED', String(e.stack || e).slice(0, 2500)); process.exitCode = 1; }
 const bad = [...new Set(b.logs())].filter(x => !/favicon/.test(x)); if (bad.length) console.log(bad.slice(0, 8).join('\n').slice(0, 3000)); await b.close(); process.exit();

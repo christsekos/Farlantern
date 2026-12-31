@@ -60,9 +60,10 @@ Farlantern is an original space-exploration game that runs in a browser. You fly
 | `game/js/player.js`, `ship.js`, `input.js`, `save.js` | Walking, jetpack and riding; flying and landing; controls; saving |
 | `game/js/fauna.js`, `creatures/species/*.js` | Herds, moods, friendship and riding; one file for each of the 18 species |
 | `game/js/action.js`, `quell.js` | Fight rules (sieges, packs, warden, storms, flame runs); how the Quell and the light look |
+| `game/js/wardens/index.js`, `common.js`, `<world>.js`, `tubes.js` | One file per kind of world for its warden, look and rules together. `index.js` explains what a warden can say about itself; `action.js` and `quell.js` only ask. `tubes.js` draws bending limbs |
 | `game/js/audio.js`, `ui.js`, `ui.css`, `props.js` | Music and sound; menus and display; detailed ship, suit and lantern models |
 | `tools/play.mjs`, `tour.mjs`, `fight.mjs` | Start the real game, play through ground and flight actions, fight with real buttons |
-| `tools/test-*.mjs` | Tests of the separate parts |
+| `tools/test-*.mjs` | Tests of the separate parts. `action-kit.mjs` holds the stand-in player, `warden-kit.mjs` the checks every warden must pass |
 | `docs/GAME.md`, `CREATURES.md`, `JOINING.md` | Game design, species guide, saved list of joining fixes |
 | `tools/browser.mjs` | Drives headless Chrome for real GPU screenshots, no dependencies |
 | `tools/views.mjs` | Named views, for example `node tools/views.mjs shots/a start night --q=high`; add `--jobs=1 --prof` for timings |
@@ -155,6 +156,11 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 **On the private page since 2026-12-31:** everything up to point 40. Ask the owner before each update of the page.
 
 41. Several agents may now work on this repo. What is happening now, the owner's decisions and the open questions live in `PROJECT_CONTEXT.md` on the branch `memory` (see `AGENT_WORKFLOW.md`). This file stays the technical record.
+
+42. The verdant warden (`wardens/verdant.js`): an arch of braided roots that walks, then a crouch on four legs, then an upturned crown. Its own attack, `roots`, runs lines through the ground that break out from the warden outward. Limbs are instanced tubes (`tubes.js`), a new kind of batch in `Fx`. Wear must run smoothly from piece to piece of a limb, or it ends in a clean cut in front of the camera.
+43. On the built-in chip roots first cost 2.5 to 3 ms more than the old slabs. The cost was painting hidden pieces, not vertices: skipping back sides, drawing the nearest pieces first (`sort()`) and reading the noise once on low brought it level (24.9 against 25.2 ms a frame, 9.3 against 9.3 on the fast chip).
+44. Plug-in point for wardens: `action.js` and `quell.js` name no world any more. Proved by comparing whole fights slice by slice before and after, near and far, on both danger settings: identical. The six worlds without a warden of their own have a small file that shows the common one. `node tools/quell-shots.mjs acts day --world=ember` shows every move by the real rules, `node tools/fight.mjs 4 .6 110 --world=ember` plays the fight in the real game.
+45. `game.js` keeps the traveller out of the warden with `SKIRT`, a fixed width per stage. A warden that is hollow or goes under the ground needs its own width there.
 
 ## Where it stands (2026-12-29)
 
