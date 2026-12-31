@@ -6,10 +6,10 @@
 // First its look, then its rules; index.js says how both are asked for. glacial-crown.js holds the mesh.
 // Places here are x to its right, y up, z BEHIND it, in metres from the point on the ground above which it hangs.
 import { limb } from './tubes.js';
-import { COMMON, tang } from './common.js';
+import { COMMON, tang, level } from './common.js';
 import { CROWN, PARTS, N, RING, LONG, JOINT, Crowns, qmul, qaxis, qrot, qaxes, qmix } from './glacial-crown.js';
-import { rng, hash, clamp, sat, mix, ss, TAU, mad, mul, dot, cross, sub, len, rotAxis, anyPerp } from '../math.js';
-const { sin, cos, abs, min, max, exp, pow, PI, hypot, random, sqrt, atan, atan2 } = Math;
+import { rng, hash, clamp, sat, mix, ss, TAU, mad, mul, dot, cross, sub, len, rotAxis } from '../math.js';
+const { sin, cos, abs, min, max, exp, pow, PI, hypot, random, sqrt, floor, atan, atan2 } = Math;
 
 // For the ring, the screw and the wall: height from afar and over somebody close by, and how far under it the spark hangs.
 const HIGH = [17.6, 16.6, 14.6], NEAR = [14.4, 14.4, 12.8], HEART = [-7.7, -9.3, -7], REACH = 2.7; // REACH: how high the spark hangs while it lies open
@@ -81,7 +81,7 @@ class Glacial {
 
     // ---- the spark on its threads, splinters, air
     const K = (this.K = this.on([0.25 * sin(t * 0.7), heart - S[SINK] + 0.22 * sin(t * 0.9), 0.25 * cos(t * 0.6) - 2.4 * cur])), kw = this.out(K[0], K[1], K[2]); G.uHeart[0] = O[0] + kw[0]; G.uHeart[1] = O[1] + kw[1]; G.uHeart[2] = O[2] + kw[2]; G.uSeeH = 1 - ss(0.05, 0.3, D); G.uHeart[3] = (0.75 + 0.5 * w + 0.4 * burst) * (1 - ss(0.1, 0.34, D)); Crowns.of(fx).add(G);
-    this.strings(Q, st, dt, D, born, w); this.shards(Q, st, dt, D, born, w, burst); Q.spark(st, it, 1, K[0], K[1], -K[2], mix(4.8, 5.8, st.sg / 2) * (1 + 0.3 * burst + 0.2 * rest), sat(w * 0.8 + 0.4 * burst), D, 28);
+    this.strings(Q, st, dt, D, born, w); this.shards(Q, st, dt, D, born, w, burst); Q.spark(st, it, 1, K[0], K[1], -K[2], mix(4.8, 5.8, st.sg / 2) * (1 + 0.3 * burst + 0.2 * rest), sat(w * 0.55 + 0.4 * burst), D, 28);
     if (slam > 0 && d > 0.85 && !this.hit) { this.hit = 1; this.thud(Q, it, [0, 0.3, -6.5], 18, 8, 3.4); }
     this.air(Q, st, it, dt, live, D, w);
   }
@@ -93,14 +93,16 @@ class Glacial {
   launch(it, O) {
     if (!it.falls) return; for (const z of it.falls) { if (z.look) continue; z.look = 1; if (z.cut) continue; const s = it.stage, j = z.j, first = s > 1 ? (j > 11 ? MID : j & 1 ? N - 1 - (j >> 1) : j >> 1) : s > 0 ? j : (j + (this.first ??= 0)) % N; if (!s && j === 0) this.first = random() * N | 0; let b = null; for (let i = 0; i < N && !b; i++) { const q = this.blades[(first + i) % N]; if (!q.fly) b = q; } if (!b) continue; const f = tang([-O[0], -O[1], -O[2]], z.up), l = len(f) || 1; b.fly = { z, face: rotAxis(mul(f, 1 / l), z.up, (random() - 0.5) * 0.9), lean: (random() - 0.5) * 0.22, back: -1, at: null }; }
   }
+  // From one turn to another. It keeps to the way round on which it began: half a turn apart, the shorter one may change on the way, and the blade would snap over.
+  swivel(f, a, b, k) { const W = this.toW(), near = q => { const w = qmul(W, q), l = f.was; return abs(w[0] * l[0] + w[1] * l[1] + w[2] * l[2] + w[3] * l[3]); }; let q = qmix(a, b, k); if (f.was && k > 0.02 && k < 0.98 && abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]) < 0.6) { const o = qmix(a, b, k, true); if (near(o) > near(q) + 1e-5) q = o; } f.was = qmul(W, q); return q; }
   // Carries a blade: out of its joint to a place high above the mark, straight down when the mark strikes, and home again.
   flight(b, o, it, dt, fx) {
     const f = b.fly, z = f.z, a = z.age, L = b.L, world = p => { const g = this.out(p[0], p[1], p[2]); return [it.pos[0] + g[0], it.pos[1] + g[1], it.pos[2] + g[2]]; }, face = this.inn(f.face), yaw = qaxis(0, 1, 0, atan2(face[0], face[2])), up = (k, q) => qmul(yaw, qmul(qaxis(1, 0, 0, q), qaxis(0, 0, 1, f.lean * k)));
     if (!z.cut && a > z.T - DROP) f.fell = true; // once it falls it comes down, even when the blow has been called off: then it hurts nobody
     if (f.back < 0 && (z.cut && !f.fell || a > z.T + STAND + 0.03 * z.j)) { f.back = 0; f.from = f.at || { p: world(o.H), q: qmul(this.toW(), o.swing), g: o.grow, s: o.size }; }
-    if (f.back >= 0) { f.back += dt; const u = ss(0, 1, f.back / HOME); if (f.back >= HOME) { b.fly = null; b.gap = 0.8; return; } const c = f.from, p = this.inn(sub(c.p, it.pos)); o.H = v3(p, o.H, u); o.H[1] += 5 * sin(PI * u); o.swing = qmix(qmul(this.toB(), c.q), o.swing, u); o.grow = mix(c.g, o.grow, u); o.size = mix(c.s, o.size, u); o.out = 1 - u; return; }
+    if (f.back >= 0) { f.back += dt; const u = ss(0, 1, f.back / HOME); if (f.back >= HOME) { b.fly = null; b.gap = 0.8; return; } const c = f.from, p = this.inn(sub(c.p, it.pos)); o.H = v3(p, o.H, u); o.H[1] += 5 * sin(PI * u); o.swing = this.swivel(f, qmul(this.toB(), c.q), o.swing, u); o.grow = mix(c.g, o.grow, u); o.size = mix(c.s, o.size, u); o.out = 1 - u; return; }
     const spot = this.inn(sub(z.p, it.pos)), u = ss(0, 1, a / min(0.95, max(0.3, z.T - DROP - 0.1))), g = clamp((a - z.T + DROP) / DROP, 0, 1), s = max(0, a - z.T), tip = qrot(up(1, 0), [0, -L * (1 - 0.5 * SUNK), 0]), H = v3(o.H, [spot[0] - tip[0], spot[1] + OVER + L, spot[2] - tip[2]], u); H[1] += 2.5 * sin(PI * u); H[1] = mix(H[1], spot[1] + L * (1 - SUNK), g * g); const shiver = g >= 1 ? 0.07 * exp(-7 * s) * sin(s * 55) : 0.02 * sin(a * 40) * u;
-    o.H = H; o.swing = qmix(o.swing, up(g, shiver), u); o.grow = mix(o.grow, 1, u); o.size = mix(o.size, 1, u); o.out = u; f.at = { p: world(H), q: qmul(this.toW(), o.swing), g: o.grow, s: o.size };
+    o.H = H; o.swing = this.swivel(f, o.swing, up(g, shiver), u); o.grow = mix(o.grow, 1, u); o.size = mix(o.size, 1, u); o.out = u; f.at = { p: world(H), q: qmul(this.toW(), o.swing), g: o.grow, s: o.size };
     if (g > 0 && g < 1 || a < 0.12) { const p = f.at.p, e = () => (random() - 0.5) * 2; fx.ember(p[0], p[1], p[2], e(), e(), e(), 0.04 + 0.05 * random(), 0.6 + 0.5 * random(), random() < 0.6 ? 1 : 3); }
     if (g >= 1 && !f.hit) { f.hit = true; if (z.cut) for (let i = 0; i < 5; i++) { const c = i / 5 * TAU, w = this.out(cos(c) * 2.5, 1, sin(c) * 2.5); fx.puff(z.p[0], z.p[1], z.p[2], w[0], w[1], w[2], 0.5, 1.6, 1.1, 0.6); } }
   }
@@ -139,7 +141,7 @@ class Glacial {
 }
 
 /* ---------- its rules ---------- */
-// The falling spiral: blades at each stage and seconds between them, radius of a mark, damage, where a spiral begins, metres between its marks and between its turns, and how long it takes to be drawn.
+// The falling spiral: blades at each stage and seconds between them, radius of a mark, damage, how far from its middle a spiral begins, metres between its marks and between its turns, and how long it takes to be drawn.
 export const GYRE = { n: [9, 12, 13], few: [6, 7, 7], gap: [0.17, 0.125, 0.2], r: 2, dmg: 9, near: 4.1, step: 4.2, turn: 7.2, draw: 0.5 };
 // Its places as [angle, radius, the one before it on its arm], in the order in which they are struck. 0: it unrolls from the middle. 1: it winds inward. 2: two arms wind inward at once.
 export function coil(n, stage) {
@@ -161,7 +163,11 @@ function mark(look, z, k, on, fence) {
 }
 const gyre = {
   wind: 1.5, strike: 1.45, over: 0.75, hint: 'Blades fall along a spiral: cross it where they have fallen already',
-  start(A, e, to) { const m = A.me, few = A.setting === 'light', at = coil((few ? GYRE.few : GYRE.n)[e.stage], e.stage), v = tang(m.vel, m.up), l = len(v), x = rotAxis(tang(to, m.up), m.up, A.r() * TAU), n = len(x); e.gyre = { at, made: 0, gap: GYRE.gap[e.stage] * (few ? 1.4 : 1), c: mad(m.foot, v, l > 0 ? min(0.55, 4 / l) : 0), up: [...m.up], x: n > 1e-6 ? mul(x, 1 / n) : anyPerp(m.up) }; e.gyre.y = mul(cross(m.up, e.gyre.x), A.r.sign()); lay(A, e); },
+  // One of the inner places lies where the traveller is about to be, the middle of the spiral between them and the warden: there the eye behind them sees it
+  start(A, e, to) {
+    const m = A.me, few = A.setting === 'light', at = coil((few ? GYRE.few : GYRE.n)[e.stage], e.stage), v = tang(m.vel, m.up), l = len(v), here = mad(m.foot, v, l > 0 ? min(0.55, 4 / l) : 0), [a, r] = [...at].sort((p, q) => p[1] - q[1])[2 + floor(A.r() * 3)], turn = A.r.sign(), out = level(rotAxis(to, m.up, A.r.range(-0.5, 0.5)), m.up), x = rotAxis(out, m.up, -turn * a);
+    e.gyre = { at, made: 0, gap: GYRE.gap[e.stage] * (few ? 1.4 : 1), c: mad(here, out, -r), up: [...m.up], x, y: mul(cross(m.up, x), turn) }; lay(A, e);
+  },
   during(A, e) { lay(A, e); }
 };
 export const glacial = {
