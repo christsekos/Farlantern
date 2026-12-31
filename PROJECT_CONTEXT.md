@@ -13,7 +13,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | waiting for review, PR #1 | 2026-12-31 12:25 | 2026-12-31-1151-opencode-warden-ember.md |
 | Warden: glacial | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-glacial` | in progress: stages two and three, own attack | 2026-12-31 12:53 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: archipelago | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-archipelago` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
-| Warden: dune | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-dune` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
+| Warden: dune | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-dune` | in progress: new crest, then stages two and three, own attack | 2026-12-31 13:14 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: lumen | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | in progress: stages two and three, own attack | 2026-12-31 13:08 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | in progress: stages two and three, own attack | 2026-12-31 13:10 | 2026-12-31-1214-opencode-five-wardens.md |
 
@@ -54,6 +54,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 13:14 · OpenCode in T3 Code (claude-opus-5-6) · Dune warden: first stage built and shown to the owner in pictures by day and night, one leaning fin of layered black glass out of the sand; its 24 checks and 117 action checks pass, other test files not run yet. The coordinator had the crest changed: a single clean curl came too close to a known film image, against the rule on originality · `02ac605`
 - 2026-12-31 13:10 · OpenCode in T3 Code (claude-opus-5-6) · Barren warden: first stage built and shown to the owner in pictures by day and night, nine broken stones with black glass inside circling an empty middle; its 25 checks and 117 action checks pass, other test files not run yet · `6474d5e`
 - 2026-12-31 13:08 · OpenCode in T3 Code (claude-opus-5-6) · Lumen warden: first stage built and shown to the owner in pictures by day and night, a wide cup of dark petals on the ground that breathes and parts like a gate when the traveller comes near; its 26 checks and 117 action checks pass, other test files not run yet · `a0341c5`
 - 2026-12-31 12:53 · OpenCode in T3 Code (claude-opus-5-6) · Glacial warden: first stage built and shown to the owner in pictures by day and night, a hanging crown with its blades pointing down, own mesh; its 22 checks and 117 action checks pass, other test files not run yet · `e1230e6`

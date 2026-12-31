@@ -12,6 +12,7 @@ This chat coordinates and writes no warden itself. One subagent per world, all i
 - Wish for the plug-in point, not essential: the height at which the light strikes is fixed at about 1.7 m in `action.js`, and under glacial there is only air there.
 - Lumen, first stage (`a0341c5`): `lumen.js` and its own mesh in `lumen-petals.js`. Up to 22 large solid petals overlap, drawn nearest first: measure this one carefully on the slow chip in step 3.
 - Barren, first stage (`6474d5e`): `barren.js` and its own stones in `barren-stones.js`. `skirt` is 0. Asked for in the next stage: a clearer empty middle, a better outline at night, and no carving of stones (0.15 to 0.3 s) when the game loads on other worlds.
+- Dune, first stage (`02ac605`): `dune.js`, its glass in `dune-fin.js` and the sand in `dune-sand.js`. The round curl at the top is being replaced by layers that end at different heights, because of the rule "no close variations". Reviewers: check that it is really gone in all three stages.
 ## Half done
 All five first stages.
 ## Next steps
