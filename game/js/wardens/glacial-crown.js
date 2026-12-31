@@ -17,8 +17,8 @@ export const qaxis = (x, y, z, a) => { const l = 1 / (hypot(x, y, z) || 1), s = 
 export const qrot = (q, v) => { const [a, b, c, w] = q, x = 2 * (b * v[2] - c * v[1]), y = 2 * (c * v[0] - a * v[2]), z = 2 * (a * v[1] - b * v[0]); return [v[0] + w * x + b * z - c * y, v[1] + w * y + c * x - a * z, v[2] + w * z + a * y - b * x]; };
 // The turn of three upright axes given as columns.
 export const qaxes = (X, Y, Z) => { const t = X[0] + Y[1] + Z[2]; let q; if (t > 0) { const s = sqrt(t + 1) * 2; q = [(Y[2] - Z[1]) / s, (Z[0] - X[2]) / s, (X[1] - Y[0]) / s, s / 4]; } else if (X[0] > Y[1] && X[0] > Z[2]) { const s = sqrt(1 + X[0] - Y[1] - Z[2]) * 2; q = [s / 4, (Y[0] + X[1]) / s, (Z[0] + X[2]) / s, (Y[2] - Z[1]) / s]; } else if (Y[1] > Z[2]) { const s = sqrt(1 + Y[1] - X[0] - Z[2]) * 2; q = [(Y[0] + X[1]) / s, s / 4, (Z[1] + Y[2]) / s, (Z[0] - X[2]) / s]; } else { const s = sqrt(1 + Z[2] - X[0] - Y[1]) * 2; q = [(Z[0] + X[2]) / s, (Z[1] + Y[2]) / s, s / 4, (X[1] - Y[0]) / s]; } const l = 1 / hypot(...q); return q.map(v => v * l); };
-// The turn that lets something hang from a: its "down" points along d (of any length).
-export const qdown = d => { const l = hypot(d[0], d[1], d[2]) || 1, x = d[0] / l, y = d[1] / l, z = d[2] / l; if (y > 0.9999) return [1, 0, 0, 0]; const w = 1 - y, n = 1 / hypot(z, x, w); return [-z * n, 0, x * n, w * n]; };
+// From one turn to another by the shorter way.
+export const qmix = (a, b, k) => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -k : k, q = a.map((v, i) => v * (1 - k) + b[i] * s), l = 1 / (hypot(...q) || 1); return q.map(v => v * l); };
 
 /* ---------- the shape ---------- */
 const add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], unit = v => { const l = hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dt3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -75,7 +75,7 @@ const TURN = 'vec3 rot(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.
 const VS = shadow => HEAD + `
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aT; layout(location=3) in vec4 aQ; uniform vec4 uBQ[${PARTS}],uBP[${PARTS}],uBX[${PARTS}];
 ${shadow ? 'uniform mat4 uSMat;' : 'out vec3 vRel,vN,vO; out vec4 vT; out vec2 vE; flat out vec4 vX,vQ; flat out vec2 vK;'}
-${TURN}void main(){ int i=int(aQ.x+.5); vec4 q=uBQ[i],x=uBX[i]; vec3 rel=uBP[i].xyz+rot(q,aP*vec3(1.,x.z,1.));
+${TURN}void main(){ int i=int(aQ.x+.5); vec4 q=uBQ[i],x=uBX[i]; vec3 rel=uBP[i].xyz+rot(q,aP*vec3(1.,x.z,1.)*uBP[i].w);
  ${shadow ? 'if(abs(x.x)>.55) rel=vec3(0); gl_Position=uSMat*vec4(rel,1);' : 'vRel=rel; vN=rot(q,aN); vT=vec4(rot(q,aT.xyz),aT.w); vO=aP; vE=aQ.zw; vX=x; vQ=q; vK=vec2(aQ.y,aQ.x); gl_Position=uVP*vec4(rel,1);'} }`;
 const FS = HEAD + TURN + `const vec3 COLD=vec3(.40,.47,1.); vec3 fire(float x){ return mix(mix(vec3(.86,.13,.012),vec3(1.,.44,.07),smoothstep(0.,.5,x)),vec3(1.,.86,.56),smoothstep(.55,1.5,x)); }
 in vec3 vRel,vN,vO; in vec4 vT; in vec2 vE; flat in vec4 vX,vQ; flat in vec2 vK; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; uniform float uId,uCool,uDark,uFine; uniform vec4 uSeeE,uHeart; uniform vec3 uUpW; uniform sampler3D uN3;
@@ -110,10 +110,10 @@ export class Crowns {
   constructor(fx) {
     this.fx = fx; this.list = []; this.at = -1; const g = (this.g = fx.g); if (!g) return; const z = fx.R.zoo, d0 = z.draw, me = this; this.P = g.program('crown', VS(false), FS); this.S = g.program('crownS', VS(true), HEAD + 'void main(){}');
     const gl = g.gl; this.v = gl.createVertexArray(); gl.bindVertexArray(this.v); g.buf(CROWN.v); [[0, 3, 0], [1, 3, 12], [2, 4, 24], [3, 4, 40]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 56, o); }); g.buf(CROWN.ix, true); gl.bindVertexArray(null);
-    z.draw = function (P, U, shadow, ...more) { d0.call(this, P, U, shadow, ...more); me.draw(U, shadow); };
+    z.draw = function (...a) { const r = d0.apply(this, a); me.draw(a[1], a[2]); return r; }; // other wardens may hang on the same hook: everything is passed on as it came
   }
   ready() { if (this.ok) return true; for (const p of [this.P, this.S]) if (!p.ready && !this.g.done(p)) return false; for (const p of [this.P, this.S]) if (!p.ready) this.g.finish(p); return (this.ok = true); }
-  // b: {uBQ, uBP, uBX, uSeeE, uHeart, uUpW, uCool, uDark, uFine}
+  // b: {uBQ turns, uBP places from the eye and sizes, uBX wear, cold light, length, burn, uSeeE, uHeart, uUpW, uCool, uDark, uFine}
   add(b) { if (this.at !== this.fx.seen) { this.at = this.fx.seen; this.list.length = 0; } this.list.push(b); }
   draw(U, shadow) { if (!this.list.length || this.at !== this.fx.R.frame - 1 || !this.ready()) return; const { g } = this, gl = g.gl; if (!shadow) gl.enable(gl.CULL_FACE); for (const b of this.list) { g.use(shadow ? this.S : this.P, { ...U, ...b }); gl.bindVertexArray(this.v); gl.drawElements(gl.TRIANGLES, CROWN.ix.length, gl.UNSIGNED_SHORT, 0); } gl.bindVertexArray(null); if (!shadow) gl.disable(gl.CULL_FACE); }
 }
