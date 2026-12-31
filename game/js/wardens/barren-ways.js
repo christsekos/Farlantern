@@ -90,10 +90,10 @@ export function piecePose(b, c, t) {
 /* ---------- keeping apart ---------- */
 // How far a body reaches up and down from its middle when its long axis lies along l.
 export const tall = (b, l) => abs(l[1]) * (b.half - b.r * 0.6) + b.r * (1 - 0.4 * abs(l[1]));
-// Bodies that would touch give way to each other. L: {P, l: long axis, h: half the length of its core, r, g}. g: {push, ease}: what moves as one, and how easily; ease 0 stands firm.
+// Bodies that would touch give way to each other. L: {P, l: long axis, h: half the length of its core, r, g}. g: {push, ease}: what moves as one, and how easily; below 0.06 it stands firm, and two of those do not mind each other.
 export function spread(L, gap, rounds = 3) {
   for (let n = 0; n < rounds; n++) for (let i = 1; i < L.length; i++) for (let j = 0; j < i; j++) {
-    const a = L[i], b = L[j], g = a.g, k = b.g; if (g === k || !(g.ease + k.ease > 0)) continue; const A = a.P, B = b.P, x = A[0] + g.push[0] - B[0] - k.push[0], y = A[1] + g.push[1] - B[1] - k.push[1], z = A[2] + g.push[2] - B[2] - k.push[2], R = a.r + b.r + gap, far = R + a.h + b.h; if (x * x + y * y + z * z > far * far) continue;
+    const a = L[i], b = L[j], g = a.g, k = b.g; if (g === k || g.ease + k.ease < 0.12) continue; const A = a.P, B = b.P, x = A[0] + g.push[0] - B[0] - k.push[0], y = A[1] + g.push[1] - B[1] - k.push[1], z = A[2] + g.push[2] - B[2] - k.push[2], R = a.r + b.r + gap, far = R + a.h + b.h; if (x * x + y * y + z * z > far * far) continue;
     const u = a.l, v = b.l, uv = u[0] * v[0] + u[1] * v[1] + u[2] * v[2], du = x * u[0] + y * u[1] + z * u[2], dv = x * v[0] + y * v[1] + z * v[2], q = 1 - uv * uv; let s = q > 1e-3 ? clamp((uv * dv - du) / q, -a.h, a.h) : 0; const t = clamp(dv + s * uv, -b.h, b.h); s = clamp(t * uv - du, -a.h, a.h);
     let X = x + u[0] * s - v[0] * t, Y = y + u[1] * s - v[1] * t, Z = z + u[2] * s - v[2] * t; const d = hypot(X, Y, Z); if (d >= R) continue; if (d < 0.05) { X = 0; Y = 1; Z = 0; } else { X /= d; Y /= d; Z /= d; } const m = (R - d) / (g.ease + k.ease), p = m * g.ease, o = -m * k.ease; g.push[0] += X * p; g.push[1] += Y * p; g.push[2] += Z * p; k.push[0] += X * o; k.push[1] += Y * o; k.push[2] += Z * o;
   }

@@ -4,7 +4,7 @@
 // The clock of a closing runs in tick(), so it goes on to its own end whatever the warden does next, also after it has struck, because the stones still have to open.
 import { tang, level } from './common.js';
 import { clamp, sat, mix, ss, TAU, sub, mad, dot, len, dist, rotAxis } from '../math.js';
-const { sin, max, min, abs, PI } = Math;
+const { sin, max, min, abs } = Math;
 
 // gap: half the width of the hollow at each stage. far: where the stones wait, so how much ground is struck. near, step: how far from the traveller the hollow lies.
 // shut: seconds in which they close. hold: seconds they stay closed. again: warning of the second one. dmg: damage.
@@ -22,12 +22,13 @@ const ZONE = {
     if (z.t < z.T + CLOSE.shut) return false; z.done = true; A.say('slam', { pos: [...z.p], r: z.r + 2.2 }); return true;
   },
   trace(A, z, up) { const x = level(z.dir, up); return Array.from({ length: 40 }, (_, i) => mad(A.ground(mad(z.p, rotAxis(x, up, i / 40 * TAU), z.r)), up, 0.05)); },
-  // the hollow in warm light, a low curtain round it, and all round it dark tongues with cold edges that creep inward with the stones
+  // the hollow in warm light, threads of it round the edge, and all round it dark tongues with cold edges that creep inward with the stones
   paint(look, z, k, on, fence) {
     const fx = look.fx, c = fx.c, up = z.up, P = z.ring, n = P.length, X = z.p[0] - c[0], Y = z.p[1] - c[1], Z = z.p[2] - c[2], beat = 0.85 + 0.15 * sin(fx.t * 9), reach = mix(z.far, z.r + 0.8, k ** 1.4), a = (0.55 + 0.45 * k) * on;
     fx.patch(X, Y, Z, z.far + 2, z.a, 0.3, z.a * 2, 0.62 * on, up, 0); fx.patch(X + up[0] * 1.3, Y + up[1] * 1.3, Z + up[2] * 1.3, z.r * 1.15 + 1.1, 1, 0.72, 0.38, (2.1 + 1.6 * k) * beat * on, up, 1); fx.patch(X, Y, Z, z.far + 3, 0.36, 0.45, 1, (0.8 + 2.4 * k * k) * on, up, 2 + reach);
-    for (const [q, w, kind, g] of [[0, 0.09 + 0.05 * k, 1, 1.5 * beat], [0.02, 0.62 + 0.5 * k, 0, 0.8 * a]]) for (let i = 0; i <= n; i++) { const p = P[i % n], ox = p[0] - z.p[0], oy = p[1] - z.p[1], oz = p[2] - z.p[2], l = 1 / (Math.hypot(ox, oy, oz) || 1), h = kind ? 0.1 : w * 0.9; fx.pt(X + ox * (1 + q) + up[0] * h, Y + oy * (1 + q) + up[1] * h, Z + oz * (1 + q) + up[2] * h, w, kind ? (up[1] * oz - up[2] * oy) * l : up[0], kind ? (up[2] * ox - up[0] * oz) * l : up[1], kind ? (up[0] * oy - up[1] * ox) * l : up[2], i / n, 1, 0.86, 0.62, g * on, z.r + kind, kind, z.r * TAU, i < n ? 1 : 0); }
-    const T = z.tongues; if (T) for (let i = 0; i < T.length; i++) { const q = T[i], s = sat(k * 1.5 - q.s * 0.35), R0 = z.far + 0.6, R1 = mix(R0 - 1.5, reach, s); for (let j = 0; j < 7; j++) { const u = j / 6, r = mix(R0, R1, u), f = clamp((R0 - r) / (R0 - z.r) * 5, 0, 5), e = min(4, f | 0), b = f - e, p = o => mix(q.p[e][o], q.p[e + 1][o], b), d = o => q.p[e + 1][o] - q.p[e][o]; fx.pt(p(0) - c[0], p(1) - c[1], p(2) - c[2], (0.5 + 0.35 * k) * (1 - 0.8 * u) * sin(PI * min(1, u * 3 + 0.12)) ** 0.5, d(0), d(1), d(2), u * 0.35, 0.7 + 1.5 * k, 0, 0, on, q.s * 9, 3, 6, j < 6 ? 1 : 0); } }
+    for (const [q, w, h, g] of [[0, 0.1 + 0.05 * k, 0.1, 2.6 * beat], [-0.09, 0.05, 0.06, 1.3], [0.01, 0.07, 0.35 + 0.5 * k, 0.9 * k]]) for (let i = 0; i <= n; i++) { const p = P[i % n], ox = p[0] - z.p[0], oy = p[1] - z.p[1], oz = p[2] - z.p[2], l = 1 / (Math.hypot(ox, oy, oz) || 1); fx.pt(X + ox * (1 + q) + up[0] * h, Y + oy * (1 + q) + up[1] * h, Z + oz * (1 + q) + up[2] * h, w, (up[1] * oz - up[2] * oy) * l, (up[2] * ox - up[0] * oz) * l, (up[0] * oy - up[1] * ox) * l, i / n, 1, 0.95, 0.85, g * on, z.r + q, 1, z.r * TAU, i < n ? 1 : 0); }
+    if (Math.random() < 0.35 * on) { const p = P[Math.random() * n | 0], f = 0.15 + 0.85 * Math.random(), e = i => z.p[i] + (p[i] - z.p[i]) * f; fx.ember(e(0), e(1), e(2), up[0] * 1.2, up[1] * 1.2, up[2] * 1.2, 0.018 + 0.02 * Math.random(), 1.2, 0); }
+    const T = z.tongues; if (T) for (let i = 0; i < T.length; i++) { const q = T[i], s = sat(k * 1.5 - q.s * 0.35), R0 = z.far + 0.6, R1 = mix(R0 - 1.5, reach, s); for (let j = 0; j < 7; j++) { const u = j / 6, r = mix(R0, R1, u), f = clamp((R0 - r) / (R0 - z.r) * 5, 0, 5), e = min(4, f | 0), b = f - e, p = o => mix(q.p[e][o], q.p[e + 1][o], b), d = o => q.p[e + 1][o] - q.p[e][o]; fx.pt(p(0) - c[0], p(1) - c[1], p(2) - c[2], (0.5 + 0.35 * k) * (1 - 0.8 * u) * min(1, u * 3 + 0.2), d(0), d(1), d(2), u * 0.35, 0.7 + 1.5 * k, 0, 0, on, q.s * 9, 3, 6, j < 6 ? 1 : 0); } }
   },
   escape(pos, up, slack) { const v = tang(sub(this.p, pos), up), l = len(v), R = this.r - 0.7 * slack; return l < R || l > this.far + 1 + slack ? null : { go: v.map(x => x / l) }; }
 };
