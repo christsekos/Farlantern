@@ -32,7 +32,7 @@ class Dune {
     const carve = sin(st.dist * 0.42) * sat(st.sp), to = [0.16 * sin(t * 0.21) + 0.2 * carve, 0.05 * sin(t * 0.37) - vx * 0.05 + 0.07 * carve, 0.04 * sin(t * 0.31 + 2) - vz * 0.05, 0.35 + 0.3 * sin(t * 0.5) + 0.3 * abs(carve), 0.12 * sin(t * 0.4), 0, 0], om = [1.7, 2.6, 2.6, 2.2, 2.5, 4, 4], set = (i, x, k) => { to[i] = mix(to[i], x, k); };
     to[SINK] += 32 * (1 - born); to[SPIN] += 2.6 * (1 - born);
     if (slam > 0) { set(SPIN, 0, slam); set(LX, 0, slam); set(LZ, 0.42 * (1 - d), slam); set(OPEN, mix(0.5, 0, d), slam); set(FALL, d, slam); set(SINK, 0, slam); om[SPIN] = 4; if (d > 0) om[LZ] = om[FALL] = om[SINK] = om[OPEN] = 14; }
-    if (low > 0) { const y = this.way; set(SPIN, -1.5 * (1 - min(1, y)) + 1.7 * max(0, y - 1), low); set(LX, 0, low); set(LZ, 0, low); om[LX] = om[LZ] = 6; set(FLAT, 1, low); set(SINK, 0, low); om[SPIN] = y > 0.02 && y < 1.98 ? 18 : 4; om[FLAT] = 5; }
+    if (low > 0) { const y = this.way; set(SPIN, -1.5 * (1 - min(1, y)) + 1.7 * max(0, y - 1), low); set(LX, 0, low); set(LZ, 0, low); om[LX] = om[LZ] = 6; set(FLAT, 1, low); set(SINK, 0, low); om[SPIN] = y > 0.02 && y < 1.98 ? 18 : 4; om[FLAT] = y > 0.02 ? 16 : 7; }
     if (rain > 0) { to[SINK] += (d > 0 ? -1.5 : 2.6) * rain; to[LX] += 0.02 * sin(t * 41) * rain * (1 - d); to[OPEN] += (d > 0 ? 1.3 : -0.7) * rain; om[OPEN] = d > 0 ? 12 : 4; om[SINK] = d > 0 ? 9 : 3; }
     this.flow(to, om, dt); const p = this.p, m = this.m, S = this.shape; m.spin = p[SPIN]; m.leanX = p[LX]; m.leanZ = p[LZ]; m.sink = p[SINK]; m.open = p[OPEN] + 1.5 * D; m.t = t; const fall = sat(p[FALL]), flat = sat(p[FLAT]); m.swell = (0.4 + 0.5 * w) * (1 - 0.85 * max(fall, flat));
     // lying down it follows the slope of the land; before a sweep the blade is held up
