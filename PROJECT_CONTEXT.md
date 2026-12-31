@@ -11,11 +11,11 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | --- | --- | --- | --- | --- |
 | README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | in progress | 2026-12-31 12:01 | none yet |
 | Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | in progress: real fight, all tests, pull request | 2026-12-31 12:16 | 2026-12-31-1151-opencode-warden-ember.md |
-| Warden: glacial | free, for T3 Code, branch `feature/warden-glacial` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: archipelago | free, for T3 Code, branch `feature/warden-archipelago` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: dune | free, for T3 Code, branch `feature/warden-dune` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: lumen | free, for T3 Code, branch `feature/warden-lumen` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: barren | free, for T3 Code, branch `feature/warden-barren` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: glacial | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-glacial` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
+| Warden: archipelago | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-archipelago` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
+| Warden: dune | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-dune` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
+| Warden: lumen | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
+| Warden: barren | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
 
 **Waiting for the owner:** nothing. All six wardens can start, the second group after the first.
 
