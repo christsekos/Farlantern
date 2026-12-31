@@ -32,7 +32,7 @@ export const reach = z => z.len * (1 - FALL.back * ease(sat((z.t - z.T - FALL.wa
 
 class Archipelago {
   constructor(st) {
-    const r = (this.r = rng(hash(st.seed * 23 + 11, 59))), k = st.seed % 97, tongue = (a, n, p, q) => pow(0.5 + 0.5 * sin(a * n + p), q); this.hold = this.kick = this.spin = this.sag = 0; this.mv = ''; this.side = 1; this.hit = 0; this.next = 0; this.lag = [0, 0, 0]; this.lap = 0; this.whip = -1; this.on = false;
+    const r = (this.r = rng(hash(st.seed * 23 + 11, 59))), k = st.seed % 97, tongue = (a, n, p, q) => pow(0.5 + 0.5 * sin(a * n + p), q); this.hold = this.kick = this.spin = this.sag = this.surge = this.dt = 0; this.mv = ''; this.side = 1; this.hit = 0; this.next = 0; this.lag = [0, 0, 0]; this.lap = 0; this.whip = -1; this.on = false;
     this.q = Array.from({ length: LIMBS }, () => new Float64Array(POINTS * 3)); this.new = new Uint8Array(LIMBS).fill(1); this.ph = Array.from({ length: LIMBS }, () => r()); this.arms = new Map(); this.turn = r.range(-0.12, 0.12);
     this.edge = Array.from({ length: SPOKES }, (_, i) => { const a = i / SPOKES * TAU; return 7.7 + 0.35 * sin(a * 2 + k) + 0.25 * sin(a * 5 + k * 0.6) + 1.1 * tongue(a, 3, k * 1.7, 5) + 0.6 * tongue(a, 4, k * 2.3, 7); }); // an uneven spill with a few tongues
     this.drops = Array.from({ length: DROPS }, (_, i) => i && i < RISING ? { up: true, k: r(), a: r() * TAU, s: r.range(0.1, 0.17) + 0.24 * pow(r(), 3), far: r(), v: r.range(0.045, 0.075), seed: r() } : { up: false, r: 0, p: [0, 0, 0], v: [0, 0, 0], pull: [0, 0, 0], seed: r() });
@@ -96,7 +96,7 @@ class Archipelago {
     const y = this.heart + 0.25 * sin(t * 0.9), m = this.mid(y), h = [m[0] + 0.2 * sin(t * 0.7), y, m[1] + 0.2 * cos(t * 0.6)], hw = this.out(...h), eye = this.inn([-O[0] - hw[0], -O[1] - hw[1], -O[2] - hw[2]]), far = hypot(...eye) || 1, R = min(this.girth(y) * 1.06 + 0.3, far * 0.5);
     G.uSpark = [O[0] + hw[0], O[1] + hw[1], O[2] + hw[2], (1.25 - 0.75 * fx.night + 1.1 * w + burst + 3 * st.flash) * live * (0.88 + 0.12 * sin(t * 23) * sin(t * 13 + 2))]; this.see(Q, it); Waters.of(fx).add(G);
     // the point of light is drawn where its light leaves the water, on the side of whoever looks
-    Q.spark(st, it, s, h[0] + eye[0] / far * R, h[1] + eye[1] / far * R, h[2] + eye[2] / far * R, mix(3.6, 4.6, sg / 2) * s, w * 0.8 + 0.4 * burst, D, 26 * s); this.air(Q, st, it, dt, live, D);
+    Q.spark(st, it, s, h[0] + eye[0] / far * R, h[1] + eye[1] / far * R, h[2] + eye[2] / far * R, mix(3.6, 4.6, sg / 2) * s * clamp(0.32 + far / 46, 0.45, 1), w * 0.6 + 0.4 * burst, D, 26 * s); this.air(Q, st, it, dt, live, D);
     if (burst > 0.3 && random() < dt * 26) this.toss(this.skin(mix(4, this.top, random())), 7, 0.4);
   }
   // A place in the world on the skin of the column at height y, in a direction taken by chance.
@@ -167,8 +167,8 @@ class Archipelago {
   toss(p, v, s) { const D = this.drops.find((d, i) => i >= RISING && d.r <= 0); if (!D) return; const a = random() * TAU, k = v * (0.35 + 0.65 * random()); D.r = s * (0.4 + 0.6 * random()); D.p = [...p]; D.v = this.out(cos(a) * k * 0.7, k * (0.6 + 0.6 * random()), sin(a) * k * 0.7); }
   // The pool creeps about, and its ground is measured a few directions at a time.
   pool(Q, st, it, born) {
-    const G = this.gpu, B = this.B, all = !this.seenGround, wide = 0.7 * ss(0.2, 1, st.sg); this.seenGround = true; for (let n = 0; n < (all ? SPOKES : 6); n++) { const i = (this.next = (this.next + 1) % SPOKES), a = i / SPOKES * TAU, k = i * 4; for (let c = 0; c < 3; c++) G.uPool[k + 1 + c] = clamp(this.fx.ground(...this.out(-cos(a) * REACH[c], 0, sin(a) * REACH[c]).map((x, j) => it.pos[j] + x)), -3, 3); }
-    for (let i = 0; i < SPOKES; i++) { const a = i / SPOKES * TAU, l = this.lag; G.uPool[i * 4] = min(FALL.from - 0.1, (this.edge[i] + wide + 0.25 * sin(a * 4 + st.t * 0.5) + 0.2 * sin(a * 3 - st.t * 0.37)) * mix(0.55, 1, ss(0, 0.7, born)) - (l[0] * -cos(a) + l[2] * sin(a)) * 0.35); }
+    const G = this.gpu, B = this.B, all = !this.seenGround, wide = 0.7 * ss(0.2, 1, st.sg), swell = this.mv === 'drag' && it.wind > 0; if (swell && this.surge < 0.02) G.uHit = [0, 0, 0, 0]; /* a wave runs out over it */ this.surge += ((swell ? 1 : 0) - this.surge) * (1 - exp(-(swell ? 2.2 : 3) * this.dt)); this.seenGround = true; for (let n = 0; n < (all ? SPOKES : 6); n++) { const i = (this.next = (this.next + 1) % SPOKES), a = i / SPOKES * TAU, k = i * 4; for (let c = 0; c < 3; c++) G.uPool[k + 1 + c] = clamp(this.fx.ground(...this.out(-cos(a) * REACH[c], 0, sin(a) * REACH[c]).map((x, j) => it.pos[j] + x)), -3, 3); }
+    for (let i = 0; i < SPOKES; i++) { const a = i / SPOKES * TAU, l = this.lag; G.uPool[i * 4] = min(FALL.from - 0.1, (this.edge[i] + wide + 0.25 * sin(a * 4 + st.t * 0.5) + 0.2 * sin(a * 3 - st.t * 0.37) + 1.6 * this.surge) * mix(0.55, 1, ss(0, 0.7, born)) - (l[0] * -cos(a) + l[2] * sin(a)) * 0.35); }
     for (let c = 0; c < 3; c++) { G.uO[c] = Q.O[c]; G.uBX[c] = B[c]; G.uBY[c] = B[3 + c]; G.uBZ[c] = B[6 + c]; } G.uCool = st.cool || G.uWear <= 0 ? 1 : 0; G.uBurn = st.burn; const f = it.you && it.you.foot, Y = G.uYou; Y[3] = f ? 1 : 0; if (f) for (let c = 0; c < 3; c++) Y[c] = f[c] - it.pos[c];
   }
   // Water that stands between the eye and the traveller opens. The rules tell who the traveller is (it.you).
@@ -208,7 +208,7 @@ const ARM = {
   },
   // For the stand-in players: off the line, to the side it is not dragged to; or up, when the arm is about to come by.
   escape(pos, up, slack) {
-    const [x, a] = this.polar(pos, up); if (x < FALL.from - 1 || x > this.len + 1.5 || abs(a) > this.ang + 0.5) return null; const y = x * sin(a), left = this.T - this.t; if (left > 0) return y > -this.w - slack && y < this.w + left * 7 ? { go: mul(this.across, -1) } : null;
+    const [x, a] = this.polar(pos, up); const y = x * sin(a), left = this.T - this.t; if (x < (left > 0 ? 3 : FALL.from - 1) || x > this.len + 1.5 || abs(a) > this.ang + 0.5) return null; if (left > 0) return y > -this.w - slack && y < this.w + left * 7 ? { go: mul(this.across, -1) } : null;
     for (let h = 0; h < 0.3; h += 0.06) if (a > 0 && bearing(this, x, this.t + h) > a - this.w / x && bearing(this, x) < a + 0.05) return { jump: true }; return null;
   }
 };
@@ -222,9 +222,10 @@ const drag = {
 };
 export const archipelago = {
   ...COMMON, Look: Archipelago, moves: { ...COMMON.moves, drag },
-  skirt: e => [4.6, 5.2, 4.6][e.stage], // the traveller may wade into the pool, but not into the foot of the column
+  // the traveller may wade into the pool, but not into the foot of the column. While an arm is raised the pool swells and carries them out to where the marks begin
+  skirt: e => (e.state === 'wind' && e.move === 'drag' ? FALL.from + 0.6 : [4.6, 5.2, 4.6][e.stage]),
   eye: () => ({ r: 4.4, h: 21, aim: 6, top: 15, mark: 24 }),
-  pick(A, e, l) { return l > 10 && l < 29 && A.r() < 0.6 ? 'drag' : COMMON.pick(A, e, l); },
+  pick(A, e, l) { return l < 29 && A.r() < (l > 10 ? 0.6 : 0.4) ? 'drag' : COMMON.pick(A, e, l); },
   // its arms are long: it does not come nearer than it must
   move(A, e, h, want, to, l) { const k = dot(want, to); return l < FALL.still && k > 0 ? mad(want, to, -k) : want; },
   // the arms keep their own time, whatever the warden does. One that the rules called off falls to pieces

@@ -92,7 +92,7 @@ float inner(vec3 N,vec3 V){ vec3 d=refract(-V,N,.8),s=uSpark.xyz-vRel; float a=m
 float seen(vec3 R,out vec2 u){ vec4 q=uVP*vec4(R,0.); u=vec2(0); if(q.w<=.02) return 0.; u=q.xy/q.w*.5+.5; vec2 e=smoothstep(vec2(0.),vec2(.12),u)*smoothstep(vec2(1.),vec2(.88),u); return e.x*e.y; }
 `;
 const FS = WATER + `layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; uniform float uId,uFarK,uBurn,uGlass;
-void main(){ vec2 w=worn(); vec3 N=normalize(vN),N0=N,V=-normalize(vRel),fine; float D=length(vRel); if(thin(V)&&(uGlass>.5||ign(gl_FragCoord.xy)<.62)) discard; bool pool=KIND>1.5&&KIND<2.5; float h=ripples(N,fine); if(dot(N,V)<0.) N=normalize(N-V*dot(N,V)*1.02);
+void main(){ vec2 w=worn(); vec3 N=normalize(vN),N0=N,V=-normalize(vRel),fine; float D=length(vRel); if(thin(V)&&(uGlass>.5||ign(gl_FragCoord.xy)<.68*smoothstep(.5,.85,vM.z))) discard; bool pool=KIND>1.5&&KIND<2.5; float h=ripples(N,fine); if(dot(N,V)<0.) N=normalize(N-V*dot(N,V)*1.02);
  float nv=sat(dot(N,V)),r=vC.w;
  // a thin lace of foam at the edge of the pool and where the column leaves it
  float fo=0.; if(KIND<.5&&vH.x<2.8||pool){ float g=.3+.42*r; vec3 q=vec3(vC.x*g,vC.z*.16-uTime*.105,vC.y*g)*1.6; float cover=pool?mix(.2,.36,smoothstep(5.5,8.,r)):.2*smoothstep(2.8,1.2,vH.x),n=textureLod(uN3,q+.21*h,0.).g,m=textureLod(uN3,q*3.7,0.).g; fo=smoothstep(1.-cover,1.18-cover,1.02-n*.66-m*.36+.12*(h-.4))*smoothstep(90.,20.,D); }
@@ -101,7 +101,7 @@ void main(){ vec2 w=worn(); vec3 N=normalize(vN),N0=N,V=-normalize(vRel),fine; f
  if(pool||vH.x<1.6){ vec3 R=reflect(-V,N),s=uSpark.xyz-vRel; float a=max(dot(s,R),0.),m=dot(s,s)-a*a; glow+=uSpark.w*(.1/(m+.3)+.03*exp(-m*.25))*smoothstep(1.6,1.,vH.x)*(1.-fo); } // the pool mirrors the spark
  // light that got in through one side gathers on the other, as in a glass rod; cold light runs along the edges
  float into=pow(sat(dot(refract(-V,N,.75),uSun)*1.02),14.)*exp(-r*.7)*uFarK*.5,rim=vM.y*pow(1.-nv,2.5);
- float lit=sat(sqrt(sat(glow+into*.35))+rim+w.x*(1.-w.y)),hot=sat(max(w.x*w.y,uBurn*(smoothstep(.06,0.,abs(h-.5))*1.2+.15)));
+ float lit=sat(sqrt(sat(glow+into*.35))+rim+w.x*(1.-w.y)),hot=sat(max(w.x*w.y,uBurn*(smoothstep(.02,.002,abs(h-.5))*.8+.05)*(pool?.55:1.)));
  vec2 u; float mir=uGlass*seen(reflect(-V,N),u); float me=1.-max(lit,hot); al=mix(al,vec3(.2,.23,.3),fo); al=mix(al,mix(COLD,vec3(.86,.92,1.),sat(glow*.5-.3)),lit); al=mix(al,fire(hot*.62),hot);
  o0=vec4(sqrt(al),ro+.5*fo); o1=vec4(N*.5+.5,0.); o2=vec4(max(lit*.62,hot*.66),me*(1.-fo),mix(1.,.12,mir*(1.-fo)),uId); }`;
 // What shines through, and what the picture itself can mirror: sky and clouds behind the warden on every edge that turns away from the eye.
@@ -112,7 +112,7 @@ void main(){ ivec2 px=ivec2(gl_FragCoord.xy); if(gl_FragCoord.z<texelFetch(uZ,px
  bool film=thin(V); if(film) c+=min(textureLod(uSrc,k>0.?u:vec2(clamp(.5+.5*dot(R,normalize(uCX)),.03,.97),.93),0.).rgb,vec3(12.))*(1.-k)*F+uSunCol*uFarK*pow(sat(dot(R,uSun)),500.)*3.+COLD*vM.y*pow(1.-nv,2.)*uShow;
  if(!pool){ // a look through the rod comes out on the other side, turned upside down; what comes through black water is smoky, never blue
   vec3 S=mix(N0,N,.8); vec2 s=vec2(dot(S,normalize(uCX)),dot(S,normalize(uCY))); float th=2.*r*sat(dot(N0,V))+.05,foc=.5/length(uCY); vec3 T=exp(-th*mix(vec3(1.5,1.55,1.8),vec3(.3,.33,.42),vM.z)); vec2 uv=gl_FragCoord.xy/uRes,off=s*vec2(uRes.y/uRes.x,1.)*foc*(r*mix(3.4,4.6,vM.z)+.2)/D; 
-  vec3 b=vec3(0); for(int i=0;i<3;i++){ vec2 q=uv-off*(1.+.035*float(i-1)); q=clamp(q,vec2(.002),vec2(.998)); float z=textureLod(uZ,q,0.).r; vec3 a=min(textureLod(uSrc,q,0.).rgb,vec3(12.)); float ok=film||z<=0.||uNear/z>D+r*.5?1.:.06; b+=a*ok*vec3(i==0,i==1,i==2); }
+  vec3 b=vec3(0); for(int i=0;i<3;i++){ vec2 q=uv-off*(1.+.016*float(i-1)); q=clamp(q,vec2(.002),vec2(.998)); float z=textureLod(uZ,q,0.).r; vec3 a=min(textureLod(uSrc,q,0.).rgb,vec3(12.)); float ok=film||z<=0.||uNear/z>D+r*.5?1.:.06; b+=a*ok*vec3(i==0,i==1,i==2); }
   c+=b*T*(1.-F)*uClear*.85; }
  o=vec4(c,film?1.:0.)*(1.-w.x); }`;
 
