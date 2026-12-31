@@ -9,7 +9,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
-| README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | paused: committed as `7773f08`, the owner pushes it. Continues when the wardens are finished | 2026-12-31 13:59 | 2026-12-31-1216-claude-readme.md |
+| README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | paused: on GitHub as `7773f08`. The second update, with the wardens, comes when they are finished and merged | 2026-12-31 14:01 | 2026-12-31-1216-claude-readme.md |
 | Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | waiting for review, PR #1 | 2026-12-31 12:25 | 2026-12-31-1151-opencode-warden-ember.md |
 | Warden: glacial | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-glacial` | in progress: stages two and three, own attack (taken over after the usage limit) | 2026-12-31 13:35 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: archipelago | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-archipelago` | in progress: smoother column, then stages two and three, own attack (taken over after the usage limit) | 2026-12-31 13:35 | 2026-12-31-1214-opencode-five-wardens.md |
@@ -55,6 +55,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 14:01 · Claude Code (claude-opus-5-6) · Pushed the README, its pictures and the trailer scripts to `build/farlantern`, for the owner. The front page shows it and all ten picture files load from GitHub · `7773f08`
 - 2026-12-31 13:35 · Claude Code in T3 Code (claude-opus-5-6) · Took over the five wardens in the same chat, as the owner asked, after a usage limit stopped all five OpenCode subagents in the middle of stages two and three. Checked first: every pushed first stage passes its own checks (barren 25, glacial 24 with its unsaved work, lumen 26, dune 24, archipelago 19) and the 117 action checks; nothing pushed was lost · `sessions/2026-12-31-1214-opencode-five-wardens.md`
 - 2026-12-31 13:23 · OpenCode in T3 Code (claude-opus-5-6) · Archipelago warden: first stage built and shown to the owner in pictures by day and night, a column of black water in its own pool with glass jets bending out of it; its 19 checks and 117 action checks pass, no real fight played yet. The coordinator asked for a smoother column, because from far away it looked like a twisted tree and so too close to verdant · `ed95791`
 - 2026-12-31 13:14 · OpenCode in T3 Code (claude-opus-5-6) · Dune warden: first stage built and shown to the owner in pictures by day and night, one leaning fin of layered black glass out of the sand; its 24 checks and 117 action checks pass, other test files not run yet. The coordinator had the crest changed: a single clean curl came too close to a known film image, against the rule on originality · `02ac605`
