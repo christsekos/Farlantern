@@ -196,4 +196,5 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 
 1. The owner plays the private page and says what to change.
 2. The known faults above and the rest of `docs/JOINING.md`.
-3. Later: a bigger goal or ending for the whole game, and a trial of a Blender-made warden.
+3. The seven flames and the dark star: a power from each warden, a last fight and an ending. The plan is `docs/FLAMES.md`; its details wait for the owner's yes.
+4. Later: a trial of a Blender-made warden.
