@@ -1,0 +1,63 @@
+<!DOCTYPE html><meta charset="utf-8"><title>edit</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&display=block"><body style="margin:0;background:#000;font-family:Marcellus">.<script>
+// The finishing pass: reads the captured frames, cuts them to the beat, and adds lens effects, bars and titles.
+const W = 1920, H = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }, pr = gl.createProgram();
+gl.attachShader(pr, sh(gl.VERTEX_SHADER, `#version 300 es
+out vec2 u; void main(){ vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0; u = vec2(p.x, 1.0 - p.y); gl_Position = vec4(p * 2.0 - 1.0, 0, 1); }`));
+gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D A, X; uniform vec4 z; uniform vec4 e; uniform vec4 f; uniform vec4 g; uniform float n, dim;
+// z: zoom, shift x, shift y, roll   e: radial blur, colour split, bars, glow   f: flash colour + white   g: exposure, vignette, contrast, colour
+float h(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+vec3 lin(vec3 c){ return c * c; }
+void main(){ vec2 a = vec2(16.0 / 9.0, 1), q = (u - 0.5) * a; float c = cos(z.w), s = sin(z.w); q = mat2(c, -s, s, c) * q / z.x; vec2 p = q / a + 0.5 + z.yz, d = p - 0.5; vec3 C = vec3(0);
+  float r2 = dot(d, d); int N = e.x > 0.001 ? 14 : 1; float j = N > 1 ? h(u * 917.0 + n) : 0.0;
+  for (int i = 0; i < N; i++) { float k = N > 1 ? (float(i) + j) / 14.0 : 0.0; vec2 b = 0.5 + d * (1.0 - e.x * k), w = d * r2 * e.y; C += vec3(lin(texture(A, b + w).rgb).r, lin(texture(A, b).rgb).g, lin(texture(A, b - w).rgb).b); } C /= float(N);
+  vec3 B = lin(textureLod(A, p, 4.0).rgb) * 0.5 + lin(textureLod(A, p, 5.5).rgb) * 0.5; C += max(B - 0.32, 0.0) * e.w;
+  C *= g.x; float L = dot(C, vec3(0.25, 0.65, 0.1)); C = mix(vec3(L), C, g.w); vec3 S = sqrt(clamp(C, 0.0, 1.0)); S = mix(S, S * S * (3.0 - 2.0 * S), g.z); C = mix(S * S, C, step(1.0, C)); C *= mix(1.0, smoothstep(1.15, 0.25, length((u - 0.5) * vec2(1.25, 1.0)) * 1.25), g.y);
+  float fa = f.a; C = C * (1.0 + 3.5 * fa) + f.rgb * fa * min(fa, 1.2) * (0.6 + 0.7 * exp(-dot(q, q) * 2.0));
+  float m = e.z; if (u.y < m || u.y > 1.0 - m) C = vec3(0);
+  float sh = max(textureLod(X, u, 4.5).a, textureLod(X, u, 6.0).a * 1.6); C *= 1.0 - dim * smoothstep(0.0, 0.3, sh); vec4 t = texture(X, u); vec3 gw = textureLod(X, u, 3.0).rgb * 0.35 + textureLod(X, u, 5.0).rgb * 0.55; vec3 v = sqrt(clamp(C, 0.0, 1.0)); v = v * (1.0 - t.a) + t.rgb; v = 1.0 - (1.0 - clamp(v, 0.0, 1.0)) * (1.0 - clamp(gw * 0.6, 0.0, 1.0));
+  o = vec4(v + (h(u * 713.0 + n * 0.37) - 0.5) * (2.6 / 255.0), 1); }`)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
+const U = Object.fromEntries('A X z e f g n dim'.split(' ').map(k => [k, gl.getUniformLocation(pr, k)])), tex = i => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 8, gl.RGBA8, W, H); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT); return t; }; tex(0); tex(1); gl.uniform1i(U.A, 0); gl.uniform1i(U.X, 1); gl.bindVertexArray(gl.createVertexArray()); gl.viewport(0, 0, W, H);
+const tc = document.createElement('canvas'); tc.width = W; tc.height = H; const x = tc.getContext('2d'), cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ss = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }, out3 = v => 1 - (1 - cl(v)) ** 3, mix = (a, b, t) => a + (b - a) * t;
+// words, frame in, frame out, height on screen, size
+const LINES = [['Every lantern has gone dark', 45, 168, 0.5, 60], ['You carry the light', 352, 424, 0.79, 60], ['From orbit', 660, 762, 0.5, 74], ['To the ground', 775, 893, 0.5, 74], ['Every star', 905, 996, 0.5, 74], ['Holds new worlds', 1002, 1196, 0.5, 74], ['Alive with creatures', 1504, 1596, 0.82, 66], ['Befriend them', 1878, 1948, 0.8, 66], ['Ride them', 1953, 2046, 0.8, 66], ['The dark fights back', 2108, 2196, 0.24, 66]];
+function letters(t, y, size, track, a, k, fill) { x.font = `${size}px Marcellus`; x.textBaseline = 'middle'; const w = [...t].map(c => x.measureText(c).width + track * size); let X = W / 2 - (w.reduce((p, q) => p + q, 0) - track * size) / 2; const N = w.length; [...t].forEach((c, i) => { const o = a(i, N); if (o > 0.003) { x.globalAlpha = o; x.fillStyle = fill || '#fff8ea'; x.fillText(c, X, y + k(i, N)); } X += w[i]; }); x.globalAlpha = 1; return X; }
+function words(f) {
+  x.clearRect(0, 0, W, H); let any = false;
+  for (const [t, a, b, y, s] of LINES) if (f >= a && f < b) { any = true; const p = (f - a) / (b - a), o = 1 - ss(b - 9, b, f); letters(t.toUpperCase(), y * H, s, mix(0.2, 0.27, 1 - (1 - p) ** 2), (i, n) => ss(0, 9, f - a - Math.abs(i - (n - 1) / 2) * 0.55) * o, () => 0); }
+  if (f < 175) { any = true; x.font = '19px Marcellus'; x.globalAlpha = ss(20, 45, f) * (1 - ss(150, 172, f)) * 0.62; x.fillStyle = '#e8e4da'; x.textBaseline = 'middle'; x.letterSpacing = '4px'; x.fillText('ALL FOOTAGE RENDERED IN THE GAME ENGINE', 96, H - 69); x.letterSpacing = '0px'; x.globalAlpha = 1; }
+  if (f >= 3500) { any = true; const q = f - 3500, o = 1 - ss(255, 300, q), g = x.createLinearGradient(0, H * 0.41, 0, H * 0.55), sw = mix(-0.25, 1.35, ss(0, 95, q)); g.addColorStop(0, '#fffaf0'); g.addColorStop(0.55, '#ffe9c0'); g.addColorStop(1, '#e8b76a');
+    letters('FARLANTERN', H * 0.475, 172, mix(0.13, 0.2, out3(q / 260)), (i, n) => ss(0, 7, q - Math.abs(i - (n - 1) / 2) * 1.1) * o, () => 0, g);
+    x.globalCompositeOperation = 'source-atop'; const l = x.createLinearGradient((sw - 0.13) * W, 0, (sw + 0.13) * W, H * 0.12); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.5, 'rgba(255,255,255,0.95)'); l.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = l; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
+    const w = 520 * out3((q - 40) / 50); if (w > 0) { const r = x.createLinearGradient(W / 2 - w, 0, W / 2 + w, 0); r.addColorStop(0, 'rgba(255,214,140,0)'); r.addColorStop(0.5, 'rgba(255,224,165,0.95)'); r.addColorStop(1, 'rgba(255,214,140,0)'); x.globalAlpha = o; x.fillStyle = r; x.fillRect(W / 2 - w, H * 0.585, w * 2, 2); }
+    letters('RELIGHT THE WAY TO THE NEXT STAR', H * 0.635, 33, mix(0.3, 0.36, cl((q - 60) / 200)), (i, n) => ss(0, 16, q - 66 - i * 0.9) * o, () => 0); }
+  return any;
+}
+const CUTS = [], base = k => `/raw/${k}`; let plan, rng = i => { const v = Math.sin(i * 127.1 + 11.3) * 43758.5; return v - Math.floor(v); };
+function look(f) {                                    // everything the lens does at frame f
+  const i = plan.cuts.findLastIndex(c => f >= c[1] && f < c[1] + c[2]), c = plan.cuts[i], L = { i, c, zoom: 1, x: 0, y: 0, roll: 0, blur: 0, split: 0.02, bars: 0, glow: 0.35, flash: [1, 0.85, 0.6, 0], ex: 1, vig: 0.35, con: 0.18, col: 1.06, dim: 0.6 };
+  const B = 0.1282; L.bars = f < 500 ? B : f < 512 ? B * (1 - out3((f - 500) / 12)) : f >= 2100 && f < 2400 ? B * out3((f - 2100) / 25) : f >= 2400 && f < 2410 ? B * (1 - out3((f - 2400) / 10)) : f >= 3500 ? B : 0;
+  if (!c) { L.ex = 0; return L; } const t = f - c[1], end = c[1] + c[2] - f, hard = f >= 500 && f < 3300, quick = c[2] < 30;
+  if (hard && !(f >= 2100 && f < 2200)) { const p = Math.exp(-t / (quick ? 2.6 : 4)); L.zoom += (quick ? 0.1 : 0.075) * p; L.blur = 0.16 * Math.exp(-t / 1.7); L.split += 0.09 * p; L.roll = (rng(i) - 0.5) * 0.05 * p; }
+  if (hard && !quick && end <= 3 && c[0] !== 'd3') L.blur += 0.05 * (4 - end);
+  L.zoom += 0.012 + 0.02 * (t / c[2]); const near = { l5: [0.3, 0.03, 0.02], f7: [0.3, 0, 0.04], q1: [0.22, 0, 0.02], l11: [0.2, 0.02, 0.05], l4: [0.15, 0, 0] }[c[0]]; if (near) { L.zoom += near[0]; L.x = near[1]; L.y = near[2]; } L.ex = { f11: 1.75, f2: 1.35, f4: 1.3, f5: 1.5, f6: 1.3, f8: 1.4, f9: 1.25, q1: 1.35, q2: 1.25, q3: 1.35, c2: 1.2, c3: 1.25, c5b: 1.3, v_emb: 1.2, l3: 1.15 }[c[0]] || 1;
+  const beat = (at, w, d = 8) => { if (f >= at) L.flash[3] += w * Math.exp(-(f - at) / d); }, bump = (at, w, d = 9) => { if (f >= at && f < at + 50) { const k = w * Math.exp(-(f - at) / d); L.x += k * 0.012 * Math.sin((f - at) * 2.1); L.y += k * 0.014 * Math.cos((f - at) * 2.7); L.zoom += k * 0.03; L.split += k * 0.05; } };
+  beat(500, 1.5, 12); beat(2400, 0.45, 5); beat(3200, 0.8, 9); beat(3500, 0.9, 10); beat(1300, 0.35, 6); bump(500, 1.2); bump(2250, 0.6); bump(3100, 1.6, 14); beat(3114, 0.4, 7);
+  for (const [s, k] of [[2425, 0.5], [2475, 0.5], [2525, 0.8], [2575, 0.4], [2625, 0.7], [2675, 0.7], [2725, 0.4], [2775, 0.4], [2844, 1.3], [2887, 0.4]]) bump(s, k);
+  if (f >= 1700 && f < 1875 || f >= 2900 && f < 3055) L.flash[3] += 0.12 * Math.exp(-t / 2);
+  if (f < 175) { L.ex = 1.15 * ss(0, 14, f); } if (f < 425) { L.col = 0.82; L.con = 0.3; L.vig = 0.7; } else if (f < 500) { L.ex *= 1 + 0.4 * ss(470, 500, f); L.glow = 0.8; L.vig = 0.6; }
+  if (f >= 165 && f < 184) L.ex *= f < 175 ? 1 - ss(163, 175, f) : ss(174, 184, f); if (f >= 478 && f < 500) L.flash[3] += ((f - 477) / 23) ** 2 * 1.5;
+  if (f >= 2100 && f < 2400) { L.col = 0.86; L.con = 0.3; L.vig = 0.65; } if (f >= 3300 && f < 3444) { const p = ss(3380, 3444, f); L.blur += 0.12 * p; L.split += 0.35 * p; L.flash = [0.75, 0.88, 1, 1.9 * ss(3428, 3444, f)]; L.zoom += 0.12 * p; }
+  if (f >= 3500) { const q = f - 3500; L.ex = mix(0.85, 0.42, ss(0, 50, q)) * (1 - ss(262, 312, q)); L.vig = 0.8; L.zoom = 1.02 + 0.05 * q / 340; L.dim = 0.55; L.glow = 0.5; L.con = 0.25; }
+  return L;
+}
+const px = new Uint8Array(W * H * 4); let had = true;
+async function frame(f) {
+  const L = look(f), c = L.c; gl.activeTexture(gl.TEXTURE0); if (c) { const b = new Uint8Array(await (await fetch(`/raw?name=${c[0]}&k=${c[3] + f - c[1]}`)).arrayBuffer()); if (b.length !== px.length) throw new Error(`frame ${f}: ${c[0]} has no frame ${c[3] + f - c[1]}`); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.generateMipmap(gl.TEXTURE_2D); }
+  const any = words(f); if (any || had) { gl.activeTexture(gl.TEXTURE1); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, tc); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); } had = any;
+  gl.uniform4f(U.z, L.zoom, L.x, L.y, L.roll); gl.uniform4f(U.e, L.blur, L.split, L.bars, L.glow); gl.uniform4f(U.f, ...L.flash); gl.uniform4f(U.g, L.ex, L.vig, L.con, L.col); gl.uniform1f(U.n, f % 97); gl.uniform1f(U.dim, L.dim); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px;
+}
+async function run(list) { let wait = null; for (const f of list) { const p = await frame(f); if (wait) await wait; const q = p.slice(); wait = fetch('/out?f=' + f, { method: 'POST', body: q }); } await wait; return list.length; }
+window.ready = (async () => { plan = await (await fetch('/cut')).json(); await document.fonts.load('172px Marcellus'); if (!document.fonts.check('172px Marcellus')) throw new Error('no title font'); return 1; })();
+</script>
