@@ -22,6 +22,7 @@ This chat coordinates and writes no warden itself. One subagent per world, all i
 - Dune, all three stages and its attack (`b74dd89`). The curl is gone in all three stages, checked in the pictures. For step 3: the cracks are worked out for every pixel of very large panes, measure it on the slow chip. In a real fight the marked ring can sit at the lower edge of the picture.
 - Found in dune, may touch every glass warden: the shared renderer dims reflections in the shade with a hard cut within 72 degrees of the sun, which shows as dark square patches. Dune softens it in its own shader.
 - Barren, all three stages and its attack (`c0ee7f5`), in five files `barren*.js`. For step 3: look for a stutter when it first appears, on a quiet computer (single frames of 0.2 to 1.2 s were seen while other browsers ran, verdant showed the same; 76 ms in the quietest run). Stage three is the loosest shape.
+- Wish for the plug-in point, from glacial: an option for the height at which light strikes, now fixed at about 1.7 m in `action.js`.
 ## Half done
 All five first stages are pushed. Stages two and three and the own attacks were only begun when the agents were cut off. Not committed at that moment: glacial (poses of the three stages, `glacial.js`, `glacial-crown.js`), lumen (`lumen-beam.js`, new), barren (`barren-carve.js`, new). Dune's new crest and archipelago's smoother column had no saved work yet.
 ## Next steps
