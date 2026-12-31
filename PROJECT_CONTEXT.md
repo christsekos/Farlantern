@@ -9,6 +9,13 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
+| The base for the seven flames, and Driftlight (lumen) | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-base` | done: on `build/farlantern` at `6b3b657`, not on the owner's page yet | 2026-12-31 22:53 | |
+| Flame: verdant, Rootlight | free. Own worktree, branch `feature/flame-verdant` from `build/farlantern`, files `game/js/flames/verdant.js` and `tools/test-flame-verdant.mjs` only | not started. All six may run at the same time | 2026-12-31 22:53 | |
+| Flame: glacial, Stillness | free. Own worktree, branch `feature/flame-glacial` from `build/farlantern`, files `game/js/flames/glacial.js` and `tools/test-flame-glacial.mjs` only | not started. All six may run at the same time | 2026-12-31 22:53 | |
+| Flame: archipelago, Clearwater | free. Own worktree, branch `feature/flame-archipelago` from `build/farlantern`, files `game/js/flames/archipelago.js` and `tools/test-flame-archipelago.mjs` only | not started. All six may run at the same time | 2026-12-31 22:53 | |
+| Flame: dune, Undersand | free. Own worktree, branch `feature/flame-dune` from `build/farlantern`, files `game/js/flames/dune.js` and `tools/test-flame-dune.mjs` only | not started. All six may run at the same time | 2026-12-31 22:53 | |
+| Flame: barren, Hollow step | free. Own worktree, branch `feature/flame-barren` from `build/farlantern`, files `game/js/flames/barren.js` and `tools/test-flame-barren.mjs` only | not started. All six may run at the same time | 2026-12-31 22:53 | |
+| Flame: ember, Toll | free. Own worktree, branch `feature/flame-ember` from `build/farlantern`, files `game/js/flames/ember.js` and `tools/test-flame-ember.mjs` only | not started. All six may run at the same time | 2026-12-31 22:53 | |
 | Review of the plan `docs/FLAMES.md` | Gemini Neon High in Antigravity, a separate copy, local branch `review/flames`, writes only `docs/FLAMES_REVIEW.md` | done: the plan is in its second version, `49c26d9` | 2026-12-31 21:58 | |
 | Tips for new players | Claude Code (claude-opus-5-6), a separate copy, branch `feature/tips`, files `game/js/tips.js`, `game.js`, `action.js` | done: on `build/farlantern` at `91d8ace`, and on the owner's page | 2026-12-31 21:30 | |
 | Creatures with character: temperaments, thief, drama queen, copycat, pebbles | Claude Code (claude-opus-5-6), a separate copy, branch `feature/creature-character`, mainly `fauna.js` and `game.js` | done: merged into `build/farlantern` at `9b10fa5`, and on the owner's page | 2026-12-31 22:28 | `85ea485` |
@@ -22,9 +29,10 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | reviewed, ready to join, PR #2 | 2026-12-31 14:12 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | waiting for review, PR #5 | 2026-12-31 14:56 | 2026-12-31-1214-opencode-five-wardens.md |
 
-**Waiting for the owner:** nothing. All six wardens can start, the second group after the first.
+**Waiting for the owner:** starting the six remaining flames in T3, and a yes before the page is updated.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 22:53 · **Decided** · The creature behaviours join the main game, and building the seven flames starts with the shared base. · (owner, in Claude Code)
 - 2026-12-31 21:58 · **Decided** · The star chart gets a way back, and `docs/FLAMES.md` is changed as recommended after the review: every flame has a use outside fights, three flames are weaker, one last warden that shrinks, the lanterns help in act two, a dark hole in the sky from the start, the companion comes along at the end. Left out: powers that combine. · (owner, in Claude Code)
 - 2026-12-31 21:43 · **Decided** · Before anything is built from it, `docs/FLAMES.md` is reviewed by Gemini Neon High in Antigravity, which may suggest changes and new ideas. · (owner, in Claude Code)
 - 2026-12-31 21:21 · **Decided** · Rule for all odd, personal moments: they stay rare and the game never explains them. No tips, labels or messages that give them away. · (owner, in Claude Code)
@@ -70,6 +78,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 22:53 · Claude Code (claude-opus-5-6) · The base for the seven flames (step 1 of `docs/FLAMES.md`) with Driftlight on it: hooks in `action.js`, `player.js`, `game.js`, `save.js`, `tips.js`, one file per flame in `game/js/flames/`, `flame-kit.mjs` for the tests. Every test file passes; a whole guardian fight was won in the real game and left its flame. The other six flames are free to be built side by side · `6b3b657`
 - 2026-12-31 22:28 · Claude Code (claude-opus-5-6) · With the owner's yes, merged `feature/creature-character` into `build/farlantern` and updated the page they share to `9b10fa5` (creatures with character, and the star chart fix), nine files. All 19 test files pass · `9b10fa5`
 - 2026-12-31 21:58 · Claude Code (claude-opus-5-6) · Star chart: always a way back to the star one came from and to the first star, `7c4b1ff`, new `test-chart.mjs`, every test file passes, tried in the real game. Second version of `docs/FLAMES.md`, with the review beside it. Not on the owner's page yet; building the flames has not started · `49c26d9`
 - 2026-12-31 21:51 · Claude Code (claude-opus-5-6) · Read the review of the plan and checked its main claims in the code. Confirmed: the star chart never leads back to the first star (`neighbours()` gives seeds from 2 up), 8 of its 9 neighbours lack at least one kind of world, a warden rests only 1.7 s, the renderer keeps 8 lights, small things are streamed to 190 m, a second Space in the air arms the jetpack. Not measured: the loading stall it expects from seven warden models · no commit yet
