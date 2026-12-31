@@ -25,13 +25,18 @@ const HAND = {
   trace(A, z, up) {
     const n = max(8, round(z.turn / STEP)), lie = (d, r) => { const p = mad(z.p, d, r); return dot(sub(A.ground(p), p), up); }; z.tick = Array.from({ length: n + 1 }, (_, i) => { const a = i / n * z.turn, d = rotAxis(z.x, up, z.s * a); return { a, d, big: i % 4 === 0 || i === n, g: [lie(d, NEAR), lie(d, DUSK.to)] }; }); return z.tick.map(q => mad(mad(z.p, q.d, DUSK.to), up, q.g[1]));
   },
-  // First a thin line runs along the whole path, the way the hand will turn, and lights the marks one by one. The hand puts them out again as it comes by.
+  // First a thin line runs along the whole path, the way the hand will turn, and lights the marks one by one: two torn rims, arrows between them, and a cold
+  // shine over the ground. The hand puts them out again as it comes by.
   paint(look, z, k, on) {
-    if (!z.tick) return; const fx = look.fx, c = fx.c, up = z.up, X = z.p[0] - c[0], Y = z.p[1] - c[1], Z = z.p[2] - c[2], past = z.t - z.T, wait = past < 0, run = min(z.turn, max(0, past) * z.v), seen = wait ? z.turn * ss(0.08, 0.66, k) : z.turn, a = wait ? on : 1 - ss(z.dur - 0.1, z.dur + DUSK.fade, past), cold = 1.5 + 1.1 * fx.night, T = z.tick; if (a < 0.02) return;
-    const dash = (q, r, g, l, size, b) => { const h = g + 0.4; mote(fx, X + q.d[0] * r + up[0] * h, Y + q.d[1] * r + up[1] * h, Z + q.d[2] * r + up[2] * h, q.d[0] * l * 45, q.d[1] * l * 45, q.d[2] * l * 45, size, 0.5, 0.58, 1, b); }, line = (d, g, w, b, sd) => { for (let j = 0; j < 9; j++) { const u = j / 8, r = mix(NEAR - 1.5, DUSK.to, u), h = mix(g[0], g[1], u) + 0.3; fx.pt(X + d[0] * r + up[0] * h, Y + d[1] * r + up[1] * h, Z + d[2] * r + up[2] * h, w, up[0], up[1], up[2], 0.1 + 0.2 * u, cold, 0, 0, b * a, sd, 2, 16, j < 8 ? 1 : 0); } };
-    for (const q of T) { if (q.a > seen) break; const flash = wait ? exp(-(((seen - q.a) / 0.2) ** 2)) * ss(0.72, 0.6, k) : 0, b = (wait ? 0.6 + 0.9 * flash : 0.8 * ss(run - 0.02, run + 0.12, q.a)) * a; if (b < 0.02) continue; dash(q, DUSK.to - (q.big ? 1.1 : 0.5), q.g[1], q.big ? 1.3 : 0.55, 0.09, b); if (q.big) dash(q, NEAR, q.g[0], 0.7, 0.07, b); else if (q.g) dash(q, mix(NEAR, DUSK.to, 0.52), mix(q.g[0], q.g[1], 0.52), 0.16, 0.06, b * 0.8); }
-    const arc = T.filter(q => q.a >= run - 0.01 && q.a <= seen + 0.01), n = arc.length; if (n > 1) arc.forEach((q, i) => { const h = q.g[1] + 0.22; fx.pt(X + q.d[0] * DUSK.to + up[0] * h, Y + q.d[1] * DUSK.to + up[1] * h, Z + q.d[2] * DUSK.to + up[2] * h, 0.24, up[0], up[1], up[2], 0.1 + 0.2 * i / n, cold, 0, 0, a, 3, 2, n * 3, i < n - 1 ? 1 : 0); });
-    if (wait && k > 0.08 && k < 0.74) { const i = min(T.length - 1, round(seen / z.turn * (T.length - 1))), d = rotAxis(z.x, up, z.s * seen); line(d, T[i].g, 0.2, 0.9 * ss(0.74, 0.64, k), 5); fx.patch(X + d[0] * 13, Y + d[1] * 13, Z + d[2] * 13, 9, 0.42, 0.54, 1, 1.6 * on * ss(0.74, 0.64, k), up, 1); } if (seen > z.turn * 0.97) line(T[T.length - 1].d, T[T.length - 1].g, 0.14, 0.8, 7);
+    if (!z.tick) return; const fx = look.fx, c = fx.c, up = z.up, X = z.p[0] - c[0], Y = z.p[1] - c[1], Z = z.p[2] - c[2], past = z.t - z.T, wait = past < 0, run = min(z.turn, max(0, past) * z.v), seen = wait ? z.turn * ss(0.05, 0.6, k) : z.turn, a = wait ? on : 1 - ss(z.dur - 0.1, z.dur + DUSK.fade, past), cold = 1.9 + 1.5 * fx.night, T = z.tick; if (a < 0.02) return;
+    const lie = (q, r) => mix(q.g[0], q.g[1], (r - NEAR) / (DUSK.to - NEAR)), dash = (q, r, vd, vt, l, size, b) => { const h = lie(q, r) + 0.55, t = cross(up, q.d), v = l * 45; mote(fx, X + q.d[0] * r + up[0] * h, Y + q.d[1] * r + up[1] * h, Z + q.d[2] * r + up[2] * h, (q.d[0] * vd + t[0] * vt * z.s) * v, (q.d[1] * vd + t[1] * vt * z.s) * v, (q.d[2] * vd + t[2] * vt * z.s) * v, size, 0.5, 0.58, 1, b); };
+    const line = (d, g, w, b, sd) => { for (let j = 0; j < 9; j++) { const u = j / 8, r = mix(NEAR - 1.5, DUSK.to, u), h = mix(g[0], g[1], u) + 0.45; fx.pt(X + d[0] * r + up[0] * h, Y + d[1] * r + up[1] * h, Z + d[2] * r + up[2] * h, w, up[0], up[1], up[2], 0.1 + 0.2 * u, cold, 0, 0, b * a, sd, 2, 16, j < 8 ? 1 : 0); } };
+    for (const q of T) {
+      if (q.a > seen) break; const flash = wait ? exp(-(((seen - q.a) / 0.25) ** 2)) * ss(0.72, 0.55, k) : 0, b = (wait ? 0.8 + 0.9 * flash : ss(run - 0.02, run + 0.12, q.a)) * a; if (b < 0.02) continue; dash(q, DUSK.to - (q.big ? 1.2 : 0.5), 1, 0, q.big ? 1.4 : 0.55, 0.1, b); if (!q.big) { dash(q, NEAR + 0.4, 1, 0, 0.35, 0.08, b); continue; } dash(q, NEAR + 0.7, 1, 0, 0.8, 0.09, b);
+      for (const r of [NEAR + 3.4, NEAR + 8.4]) for (const e of [-1, 1]) dash(q, r + e * 0.42, e * 0.77, -0.64, 0.5, 0.1, b); // an arrow
+      fx.patch(X + q.d[0] * 14.5, Y + q.d[1] * 14.5, Z + q.d[2] * 14.5, 8, 0.42, 0.54, 1, (0.8 + 1.1 * fx.night + 1.6 * flash) * min(1, b), up, 1); }
+    const arc = T.filter(q => q.a >= run - 0.01 && q.a <= seen + 0.01), n = arc.length; if (n > 1) for (const [r, i0] of [[DUSK.to, 1], [NEAR, 0]]) arc.forEach((q, i) => { const w = i0 ? 0.34 : 0.22, h = q.g[i0] + w + 0.12; fx.pt(X + q.d[0] * r + up[0] * h, Y + q.d[1] * r + up[1] * h, Z + q.d[2] * r + up[2] * h, w, up[0], up[1], up[2], 0.1 + 0.2 * i / n, cold, 0, 0, a, 3 + i0, 2, n * (i0 ? 3 : 1.2), i < n - 1 ? 1 : 0); });
+    if (wait && k > 0.05 && k < 0.74) { const i = min(T.length - 1, round(seen / z.turn * (T.length - 1))), d = rotAxis(z.x, up, z.s * seen); line(d, T[i].g, 0.26, ss(0.74, 0.64, k), 5); } if (seen > z.turn * 0.97) line(T[T.length - 1].d, T[T.length - 1].g, 0.2, 0.9, 7);
   },
   // For the stand-in players: leave the ground just before it is here, and do not wait on its line.
   escape(pos, up) {
@@ -53,8 +58,8 @@ export const dusk = {
 };
 
 /* ---------- its look ---------- */
-// A small light. When it is fast it leaves a streak; v: metres a second.
-export function mote(fx, x, y, z, vx, vy, vz, size, r, g, b, a) { const B = fx.spark; if (B.n >= B.cap - 40 || a < 0.01) return; const D = B.d, o = B.n++ * 12; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = size; D[o + 4] = vx; D[o + 5] = vy; D[o + 6] = vz; D[o + 7] = 0; D[o + 8] = r; D[o + 9] = g; D[o + 10] = b; D[o + 11] = a; }
+// A small light. When it is fast it leaves a streak; v: metres a second. Right before the eye it goes out.
+export function mote(fx, x, y, z, vx, vy, vz, size, r, g, b, a) { const B = fx.spark; a *= ss(1.5, 5, hypot(x, y, z)); if (B.n >= B.cap - 40 || a < 0.01) return; const D = B.d, o = B.n++ * 12; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = size; D[o + 4] = vx; D[o + 5] = vy; D[o + 6] = vz; D[o + 7] = 0; D[o + 8] = r; D[o + 9] = g; D[o + 10] = b; D[o + 11] = a; }
 
 // The beams a look knows about: those of e.hands, and those that have just gone.
 export class Beams {
