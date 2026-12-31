@@ -3,7 +3,7 @@
 //   the column is a round body about an upright axis. Its rings are placed anew every frame (radius and height of each), so swellings can climb it
 //   and it can part into heavy drops that hang over one another;
 //   a stream follows a smooth curve given by a few points; its end is a hanging drop, or dips into the pool;
-//   the pool lies on the real ground, is highest at the foot of the column, and draws back from the traveller's light.
+//   the pool lies on the real ground, is highest at the foot of the column, and draws back from the traveller's light and from whoever looks at them.
 // The water is black and mirrors the sky, with the cold spark seen through its moving skin. A second pass, just before the smoke is painted,
 // lets the picture behind shine through wherever the water is thin, bent and upside down as in a glass rod. The low setting goes without it.
 // Places are along the world's axes, in metres from the point on the ground where the warden stands.
@@ -53,7 +53,7 @@ Pt skin(vec2 ua){ int l=int(aV.z+.5); float a=ua.y; Pt o; o.e=vec4(0);
  if(aV.w>1.5){ // the pool: rings run outward over it, a lip stands at its edge, and it is shallow round the traveller
   vec4 d,m=ring(0.,d),P=spoke(a); vec3 dir=way(a),A=axis(m.y); float x=ua.x,E=max(P.x,m.x+.5),r=mix(m.x,E,min(x,1.)),lip=max(0.,x-.4)/.6,T=.5,h=T+(m.y-T)*pow(1.-min(x,1.),1.25)+.1*exp(-(x-.86)*(x-.86)*90.);
   h+=(.11*sin(r*2.2-uTime*1.9+.6*sin(a*3.+uTime*.3))+.035*sin(r*4.3-uTime*3.3+a*2.))*smoothstep(0.,.25,x); { float R=length(A+dir*r-uHit.xyz),w=R-uHit.w*4.5; h+=.3*exp(-w*w*2.)*exp(-uHit.w*1.6)*sin(w*4.+1.6); }
-  h*=mix(1.,.16+.84*smoothstep(.5,2.6,length(A+dir*r-uYou.xyz-uBY*dot(A+dir*r-uYou.xyz,uBY))),uYou.w*smoothstep(0.,.2,x)); h*=pow(max(1.-lip*lip*lip*lip,0.),.62); if(x>1.) h=-.8; o.c=A+dir*r*.9-uBY; o.p=A+dir*r+uBY*(h+land(P,r)); o.v=m.y-(r-m.x); o.r=r; return o; }
+  { /* low round the traveller, and all the way from there to the eye */ vec3 g=A+dir*r-uYou.xyz,s=-uO-uYou.xyz; g-=uBY*dot(g,uBY); s-=uBY*dot(s,uBY); float n=length(g-s*sat(dot(g,s)/max(dot(s,s),1e-3))); h*=mix(1.,.16+.84*smoothstep(.6,3.,n),uYou.w*smoothstep(0.,.25,x)); } h*=pow(max(1.-lip*lip*lip*lip,0.),.62); if(x>1.) h=-.8; o.c=A+dir*r*.9-uBY; o.p=A+dir*r+uBY*(h+land(P,r)); o.v=m.y-(r-m.x); o.r=r; return o; }
  vec4 q,e; vec3 d; at(l,ua.x,q,d,e); vec3 X=normalize(cross(d,uRef[l].xyz)+1e-6),Z=cross(X,d); float R=q.w,v=e.z;
  { // swellings run along a stream into the drop that hangs from its end
   vec4 T=uTip[l]; float m=(1.-ua.x)*T.y,nk=(m-T.x*2.3)/(T.x*1.1+.01),neck=exp(-nk*nk),beads=smoothstep(.55,1.,ua.x); R*=1.+.05*cos(2.*a+v*.5-uTime*.6)+.28*pow(.5+.5*sin(v*1.05-uTime*2.4+T.z*9.),4.)*(1.-.5*beads)+beads*(.7*pow(.5+.5*sin(v*2.6-uTime*4.2+T.z*5.),2.)-.3); R*=1.-T.w*neck; /* it breaks up into beads towards its end */
