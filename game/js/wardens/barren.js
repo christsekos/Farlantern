@@ -4,7 +4,7 @@
 // First its look, then its rules; index.js says how both are asked for. barren-stones.js holds the mesh and the ways the stones go.
 // Places here are x to its right, y up, z BEHIND it, in metres from the point on the ground where it stands.
 import { COMMON } from './common.js';
-import { MESH, STONES, HOLLOW, PARTS, Stones, orbit, qmul, qaxis, qrot, qmix, qaxes } from './barren-stones.js';
+import { PIECES, STONES, HOLLOW, PARTS, Stones, orbit, qmul, qaxis, qrot, qmix, qaxes } from './barren-stones.js';
 import { rng, hash, clamp, sat, mix, ss, TAU } from '../math.js';
 const { sin, cos, min, max, exp, pow, PI, hypot, random, sqrt } = Math;
 
@@ -49,7 +49,7 @@ class Barren {
   }
   pieces(Q, st, it, fx, dt, D, w, burst, part) {
     const G = this.gpu, O = Q.O, qB = qaxes(this.out(1, 0, 0), this.out(0, 1, 0), this.out(0, 0, 1)), t = st.t, glow = 0.2 + 0.16 * fx.night + 0.05 * sin(t * 1.3) + 0.08 * part + 0.5 * w + 0.5 * burst; G.uCool = st.cool || D <= 0 ? 1 : 0; G.uDark = fx.night; this.see(Q, it, fx);
-    MESH.parts.forEach((b, i) => {
+    PIECES.forEach((b, i) => {
       const q = this.stones[b.stone], C = q.o.mid, [r0, r1, r2] = b.rnd, j = i * 4, v = [b.pivot[0] - C[0], b.pivot[1] - C[1], b.pivot[2] - C[2]], gap = 0.03 + 0.05 * part + 0.35 * burst + 0.5 * D, full = q.q, a = qrot(full, v), c = qrot(full, C), P = this.out(q.P[0] - c[0] + a[0] * gap, q.P[1] - c[1] + a[1] * gap, q.P[2] - c[2] + a[2] * gap), u = qmul(qB, full);
       G.uBQ[j] = u[0]; G.uBQ[j + 1] = u[1]; G.uBQ[j + 2] = u[2]; G.uBQ[j + 3] = u[3]; G.uBP[j] = O[0] + P[0]; G.uBP[j + 1] = O[1] + P[1]; G.uBP[j + 2] = O[2] + P[2]; G.uBX[j] = sat((D - 0.3) * 2.2 - r0 * 0.55); G.uBX[j + 1] = glow * (0.7 + 0.6 * r1); G.uBX[j + 2] = r2; G.uBX[j + 3] = st.burn * (0.45 + 0.55 * r1);
     }); Stones.of(fx).add(G);
