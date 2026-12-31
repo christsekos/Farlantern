@@ -9,7 +9,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
-| README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | waiting for review: finished, not committed | 2026-12-31 12:16 | 2026-12-31-1216-claude-readme.md |
+| README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | paused: committed as `7773f08`, not pushed. Continues when the wardens are finished | 2026-12-31 12:28 | 2026-12-31-1216-claude-readme.md |
 | Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | waiting for review, PR #1 | 2026-12-31 12:25 | 2026-12-31-1151-opencode-warden-ember.md |
 | Warden: glacial | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-glacial` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: archipelago | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-archipelago` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
@@ -20,6 +20,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 **Waiting for the owner:** nothing. All six wardens can start, the second group after the first.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 12:28 · **Decided** · The new wardens may be added to the README, after they are finished. · (owner, in Claude Code)
 - 2026-12-31 12:09 · **Decided** · The five wardens that are left (glacial, archipelago, dune, lumen, barren) are built all at once, started from one chat in T3. This replaces the two groups. · (owner, in Claude Code)
 - 2026-12-31 11:59 · **Decided** · `game.js` asks each warden how close the traveller can get, because barren and dune need it. Verdant and the common warden keep their distances exactly. · (owner, in T3 Code)
 - 2026-12-31 11:30 · **Decided** · After verdant the same agent builds the plug-in point (step 1 of the parallel plan). Verdant must play exactly as before and all tests must pass. · (owner, in T3 Code)
@@ -53,6 +54,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 12:28 · Claude Code (claude-opus-5-6) · Committed the README, its pictures and the trailer scripts on `build/farlantern`, asked for by the owner. The two trailer videos (100 MB) were left out. Not pushed · `7773f08`
 - 2026-12-31 12:25 · OpenCode in T3 Code (claude-opus-5-6) · Ember warden finished: three stages by day and night, the toll, two real fights won (63 s and 70 s), every test file passes (ember has 31 checks). Speed not measured, as the parallel plan says; not reviewed yet · PR #1, `578dfa8`
 - 2026-12-31 12:16 · OpenCode in T3 Code (claude-opus-5-6) · Started five subagents at once, one per warden (glacial, archipelago, dune, lumen, barren), each in its own worktree on its own pushed branch; each has a reserved outline so that no two look alike · `sessions/2026-12-31-1214-opencode-five-wardens.md`
 - 2026-12-31 12:16 · Claude Code (claude-opus-5-6) · New README with a banner, three moving clips, pictures of the seven worlds and twelve creatures, controls and how to run it. Rendered through GitHub's own Markdown service, every link and picture found, run command tried · not committed yet
