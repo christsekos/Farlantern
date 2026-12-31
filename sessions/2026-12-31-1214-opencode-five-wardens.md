@@ -1,5 +1,5 @@
 # Five wardens at once (glacial, archipelago, dune, lumen, barren) · OpenCode in T3 Code · claude-opus-5-6
-**State:** in progress. From 2026-12-31 13:35 the same chat goes on in Claude Code in T3 Code (claude-opus-5-6), because OpenCode was stopped by a usage limit.
+**State:** waiting for review. All five wardens are finished; from 13:35 the chat ran in Claude Code in T3 Code (claude-opus-5-6), because OpenCode was stopped by a usage limit.
 **Branch / PR:** one branch per world, `feature/warden-<world>`, all cut from `feature/world-wardens` at `7e90b8a`. One pull request each, back into `feature/world-wardens`. Nothing is merged from this chat.
 
 This chat coordinates and writes no warden itself. One subagent per world, all in parallel, each in its own worktree. Only the coordinator writes to this memory. The brief: `2026-12-31-1045-claude-world-wardens.md`. The rules: `2026-12-31-1108-claude-wardens-parallel.md`, Step 2.
@@ -23,12 +23,11 @@ This chat coordinates and writes no warden itself. One subagent per world, all i
 - Found in dune, may touch every glass warden: the shared renderer dims reflections in the shade with a hard cut within 72 degrees of the sun, which shows as dark square patches. Dune softens it in its own shader.
 - Barren, all three stages and its attack (`c0ee7f5`), in five files `barren*.js`. For step 3: look for a stutter when it first appears, on a quiet computer (single frames of 0.2 to 1.2 s were seen while other browsers ran, verdant showed the same; 76 ms in the quietest run). Stage three is the loosest shape.
 - Wish for the plug-in point, from glacial: an option for the height at which light strikes, now fixed at about 1.7 m in `action.js`.
+- Archipelago, last corrections (`b03c59d`): nothing in it looks like a person or a tree any more, and the field of the drag is clear by day.
 ## Half done
-All five first stages are pushed. Stages two and three and the own attacks were only begun when the agents were cut off. Not committed at that moment: glacial (poses of the three stages, `glacial.js`, `glacial-crown.js`), lumen (`lumen-beam.js`, new), barren (`barren-carve.js`, new). Dune's new crest and archipelago's smoother column had no saved work yet.
+Nothing.
 ## Next steps
-1. First stage of each: compare the outlines, show the owner pictures.
-2. Stages two and three and its own attack of each.
-3. Every test, a real fight, and one pull request each.
+Step 3 of the parallel plan, by an agent that did not write them: review PR #2 (lumen), #3 (glacial), #4 (dune), #5 (barren) and #6 (archipelago), merge them one after the other, play each fight, also at night, and measure the speed on both graphics chips. The lines under Done marked `step 3` say what to measure first. The five join in any case: tried in a temporary copy on top of `6a9508d`, no conflict, every test file passes with all seven wardens in.
 ## Watch out for
 - Speed is not measured here, that is step 3 of the parallel plan.
 - Ember belongs to another chat.
