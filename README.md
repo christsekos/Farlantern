@@ -13,6 +13,7 @@
   <a href="#seven-kinds-of-world">Worlds</a> ·
   <a href="#eighteen-creatures">Creatures</a> ·
   <a href="#the-dark-fights-back">Fights</a> ·
+  <a href="#seven-wardens">Wardens</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#how-its-made">How it's made</a>
 </p>
@@ -51,14 +52,30 @@ They graze, hunt, sing, rest and keep an eye on you. Share some of your light wi
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/fight.jpg">
-  <img src="docs/media/fight.webp" width="100%" alt="The explorer burns away shades with a ring of light, sweeps through two more, and faces a towering warden.">
+  <img src="docs/media/fight.webp" width="100%" alt="The explorer burns away shades with a ring of light, then fights three wardens: a bell whose rings must be jumped, a crown that drops its blades, and an arch whose roots burst out of the meadow.">
 </picture>
 
 The lanterns didn't go out by themselves. The **Quell**, a living darkness, put them out and wants them to stay that way. There are no guns here. You fight with light that moves with your body: sweep it, gather it into a wave, or turn a blow back on whoever threw it.
 
-Light is also your life, and your fuel. Relighting a lantern earns it, getting hit costs it, and a jump to another star takes 100. The fifth lantern on every world is held by a **warden** the size of a building.
+Light is also your life, and your fuel. Relighting a lantern earns it, getting hit costs it, and a jump to another star takes 100.
 
 Just here for the view? Set danger to Light, or turn it off.
+
+## Seven wardens
+
+<img src="docs/media/wardens.jpg" width="100%" alt="The seven wardens, one for each kind of world: an arch of roots, standing water, a hanging crown, a dark flower, a cracked bell, a split pane of glass and a ring of broken stones.">
+
+The fifth lantern on every world is held by a **warden** the size of a building, and every kind of world has its own. Break one down and it changes shape, twice. Each also has an attack of its own:
+
+| World | Its warden | Watch out |
+|---|---|---|
+| **Verdant** | A walking arch of thorned roots | Roots race at you through the ground |
+| **Tidal** | Black water that has stood up | An arm of water falls, then drags sideways |
+| **Glacial** | A crown of black glass, hanging in the air | Its blades drop one by one along a spiral |
+| **Luminous** | A dark flower that drinks the light | A beam of dusk sweeps round it |
+| **Volcanic** | A cracked bell with a cold spark for a clapper | It tolls, and you jump the rings that roll out |
+| **Arid** | A huge split pane of black glass | It dives and hunts you under the sand |
+| **Barren** | Broken stones circling an empty middle | They close in around you, and only the ring of warm light is safe |
 
 ## Lanterns and ribbons
 
@@ -114,6 +131,6 @@ The whole game is plain JavaScript and WebGL2. No ready-made engine, no librarie
 
 ## Where it stands
 
-Playable now, and still being worked on. Next up: a different warden for every kind of world.
+Playable now, and still being worked on. The seven wardens are the newest addition.
 
 <sub>Everything pictured here comes from the game itself. The scenes are staged, most of them with a free camera at top quality. The picture with the display on screen is the view you play in.</sub>
