@@ -31,7 +31,7 @@ const VS = shadow => HEAD + `
 #define K ${POINTS}
 #define L ${LIMBS}
 #define N_ ${RINGS}
-layout(location=0) in vec4 aV; uniform vec4 uS[N_],uAx[${AXIS}],uQ[K*L],uW[K*L],uRef[L],uTip[L],uRoot[L],uPool[${SPOKES}],uDrop[${DROPS}],uPull[${DROPS}],uHit,uYou; uniform vec3 uO,uBX,uBY,uBZ; uniform float uWear; uniform sampler3D uN3;
+layout(location=0) in vec4 aV; uniform vec4 uS[N_],uAx[${AXIS}],uQ[K*L],uW[K*L],uRef[L],uTip[L],uRoot[L],uPool[${SPOKES}],uDrop[${DROPS}],uPull[${DROPS}],uHit,uYou; uniform vec3 uO,uBX,uBY,uBZ; uniform float uWear,uDew; uniform sampler3D uN3;
 ${shadow ? 'uniform mat4 uSMat;' : 'out vec3 vRel,vN,vT,vB; out vec4 vC,vM; out vec3 vH;'}
 // uS: rings of the column: radius, height, cold light, how clear. uAx: its axis, evenly spaced in height. uQ: place and radius of a stream. uW: how broad and flat it is, cold light, metres along, how clear.
 // uRef: a vector the stream never runs along, and how far it is worn away. uTip: size of the drop at its end, its length, a seed, how thin the neck above the drop is. uRoot: where a stream leaves the column, and the radius there.
@@ -49,7 +49,7 @@ float land(vec4 p,float r){ float x=min(r,11.5)/4.; return x*(p.y*(x-2.)*(x-3.)*
 struct Pt{ vec3 p,c; float v,r; vec4 e; };
 Pt skin(vec2 ua){ int l=int(aV.z+.5); float a=ua.y; Pt o; o.e=vec4(0);
  if(aV.w>2.5){ // a loose drop: round when it is slow, drawn out behind when it falls
-  vec4 q=uDrop[l],s=uPull[l]; float k=length(s.xyz),b=ua.x*PI; vec3 y=k>.01?s.xyz/k:uBY,x=normalize(cross(y,uBZ)+1e-4),z=cross(x,y); float c=cos(b),w=sin(b)*(1.-.45*min(k,1.)*c)/sqrt(1.+k)*(1.+.05*sin(3.*a+uTime*3.+s.w*9.)); o.c=q.xyz; o.p=q.xyz+q.w*((x*cos(a)+z*sin(a))*w+y*c*(1.+k*(c>0.?1.:.25)+.05*sin(uTime*4.+s.w*7.))); o.v=c*q.w; o.r=q.w; return o; }
+  vec4 q=uDrop[l],s=uPull[l]; float k=length(s.xyz),b=ua.x*PI; vec3 y=k>.01?s.xyz/k:uBY,x=normalize(cross(y,uBZ)+1e-4),z=cross(x,y); float c=cos(b),w=sin(b)*(1.-.45*min(k,1.)*c)/sqrt(1.+k)*(1.+.05*sin(3.*a+uTime*3.+s.w*9.)); o.c=q.xyz; o.p=q.xyz+q.w*((x*cos(a)+z*sin(a))*w+y*c*(1.+k*(c>0.?1.:.25)+.05*sin(uTime*4.+s.w*7.))); o.v=c*q.w; o.r=q.w; o.e.y=uDew; return o; }
  if(aV.w>1.5){ // the pool: rings run outward over it, a lip stands at its edge, and it is shallow round the traveller
   vec4 d,m=ring(0.,d),P=spoke(a); vec3 dir=way(a),A=axis(m.y); float x=ua.x,E=max(P.x,m.x+.5),r=mix(m.x,E,min(x,1.)),lip=max(0.,x-.4)/.6,T=.5,h=T+(m.y-T)*pow(1.-min(x,1.),1.25)+.1*exp(-(x-.86)*(x-.86)*90.);
   h+=(.11*sin(r*2.2-uTime*1.9+.6*sin(a*3.+uTime*.3))+.035*sin(r*4.3-uTime*3.3+a*2.))*smoothstep(0.,.25,x); { float R=length(A+dir*r-uHit.xyz),w=R-uHit.w*4.5; h+=.3*exp(-w*w*2.)*exp(-uHit.w*1.6)*sin(w*4.+1.6); }

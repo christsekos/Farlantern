@@ -1,5 +1,5 @@
 // The warden of the archipelago worlds: node tools/test-warden-archipelago.mjs
-import { warden } from './warden-kit.mjs'; import { QuellLook } from '../game/js/quell.js'; import { buildWater, Waters, LIMBS, POINTS, RINGS, SPOKES, DROPS } from '../game/js/wardens/archipelago-water.js'; import { FALL, drop, bearing, reach, over } from '../game/js/wardens/archipelago.js';
+import { warden } from './warden-kit.mjs'; import { QuellLook } from '../game/js/quell.js'; import { buildWater, Waters, LIMBS, POINTS, RINGS, SPOKES, DROPS } from '../game/js/wardens/archipelago-water.js'; import { SHEETS, FALL, drop, bearing, reach, over } from '../game/js/wardens/archipelago.js';
 const { ok, head, duel, done, home, M, K } = await warden('archipelago'), { sub, mad, mul, dot, len, cross, rotAxis } = M, fix = (x, n = 1) => x.toFixed(n), span = a => a.map(x => fix(x)).join(' to '), wide = ([a, b], x) => [Math.min(a, x), Math.max(b, x)];
 head('Its water');
 {
@@ -18,17 +18,19 @@ const watch = (secs, stage, see, move) => {
   ok(!bad && frames > 1000, 'every ring, curve, drop and edge is a sound number in every move', bad || `${frames} frames`); ok(limp < 3, 'the column stays upright through every move: it never bends over', `${fix(limp)} m out of the middle at most`);
 }
 for (const stage of [0, 1, 2]) {
-  let lean = 0, fat = 0, high = [99, 0], out = [99, 0], under = 9, edge = [99, 0], thrown = 0, was = 0, lost = 0, t = 0, climb = [], last = null, parts = [9, 0]; const at = (G, l, j) => { const k = (l * POINTS + j) * 4; return [G.uQ[k], G.uQ[k + 1], G.uQ[k + 2]]; };
+  let lean = 0, fat = 0, knob = 0, torn = 0, frames = 0, light = 0, high = [99, 0], out = [99, 0], under = 9, edge = [99, 0], thrown = 0, was = 0, lost = 0, t = 0, climb = [], last = null, parts = [9, 0]; const at = (G, l, j) => { const k = (l * POINTS + j) * 4; return [G.uQ[k], G.uQ[k + 1], G.uQ[k + 2]]; };
   watch(34, stage, (G, own, D) => {
     if ((t += 1 / 60) < 6) return; const up = D.e.up, side = p => len(mad(p, up, -dot(p, up))); high = wide(high, own.top); for (let y = 2; y < 21; y += 2) lean = Math.max(lean, Math.hypot(...own.mid(y))); for (let y = 5; y < own.top; y += 1) fat = Math.max(fat, own.girth(y));
-    { let n = 0, on = false; for (let y = 1.5; y < (stage < 2 ? own.H - 1 : 27); y += 0.1) { const w = own.S(y) > 0; if (w && !on) n++; on = w; } parts = wide(parts, n); }
+    { let n = 0, on = false; for (let y = 1.5; y < (stage < 2 ? own.H * [0.75, 0.93][stage] : 27); y += 0.1) { const w = own.S(y) > 0; if (w && !on) n++; on = w; } parts = wide(parts, n); }
+    if (!stage) { frames++; for (let y = own.H * 0.6; y < own.top; y += 0.1) knob = Math.max(knob, own.girth(y) / own.girth(own.H * 0.4)); for (let y = own.H * 0.8; y < own.H; y += 0.1) if (own.S(y) <= 0) { torn++; break; } light = Math.max(light, own.heart / own.top); }
     // where the column is thickest between 5 and 8 m: that place must move upward
     if (stage < 2) { let best = 0, y0 = 0; for (let y = 5; y < 8.4; y += 0.05) { const r = own.girth(y); if (r > best) { best = r; y0 = y; } } if (last && Math.abs(y0 - last) < 0.3 && y0 > 5.1 && y0 < 8.3) climb.push((y0 - last) * 60); last = y0; }
     for (let l = 0; l < 4; l++) { let far = 0; for (let j = 1; j < POINTS - 1; j++) { const p = at(G, l, j); far = Math.max(far, side(p)); under = Math.min(under, dot(p, up)); } out = wide(out, far); } for (let i = 0; i < SPOKES; i++) edge = wide(edge, G.uPool[i * 4]);
     const now = own.drops.filter((d, i) => i && !d.up && d.r > 0).length; if (now < was) thrown += was - now; was = now; for (let i = 0; i < DROPS; i++) if (G.uDrop[i * 4 + 3] > 0.02 && dot([G.uDrop[i * 4], G.uDrop[i * 4 + 1], G.uDrop[i * 4 + 2]], up) < -4) lost++;
   });
   head('Stage ' + (stage + 1)); ok(lean < 2 && fat < [2.9, 2.3, 3.6][stage], 'one narrow column, upright over its own foot', `at most ${fix(fat * 2)} m thick, ${fix(lean)} m out of the middle`); ok(high[0] > 18 && high[1] < 27.5, 'as tall as a warden should be', span(high) + ' m');
-  if (stage < 2) { const v = climb.reduce((s, x) => s + x, 0) / climb.length; ok(v > 1.2 && v < 2.8, 'its thickness travels upward', `${fix(v)} m a second`); } ok(stage < 2 ? parts[1] === 1 : parts[0] >= 3 && parts[1] >= 5, stage < 2 ? 'it is one body from its foot to its head' : 'it has parted into drops that hang over one another', `${parts.join(' to ')} pieces`);
+  if (stage < 2) { const v = climb.reduce((s, x) => s + x, 0) / climb.length; ok(v > 1.2 && v < 2.8, 'its thickness travels upward', `${fix(v)} m a second`); } ok(stage < 2 ? parts[1] === 1 : parts[0] >= 3 && parts[1] >= 5, stage < 2 ? stage ? 'it is one body from its foot to its head' : 'it is one body from its foot to where its top tears apart' : 'it has parted into drops that hang over one another', `${parts.join(' to ')} pieces`);
+  if (!stage) { const S = SHEETS.map(q => q.y).sort((a, b) => b - a); ok(fat > 1.5 && knob < 0.85 && torn > frames * 0.5 && light < 0.4, 'nothing about it suggests a person: it grows thinner all the way up, no knob, its top torn into drops, the light in its lower part', `its upper half at most ${fix(knob, 2)} times as thick as its lower, torn ${Math.round(torn / frames * 100)}% of the time`); ok(S[1] < 10 && S.every((y, i) => !i || S[i - 1] - y > 1.5), 'and its sheets are no pair of arms: each leaves at another height, only one of them high up', S.join(', ') + ' m'); }
   ok(out[0] > 3 && out[1] < 9 && under > -1.2, 'its sheets stay over the pool', `${span(out)} m`); ok(edge[0] > K.skirt({ stage }) + 0.4 && edge[1] < 10.4, 'the pool is wider than the place it keeps the traveller out of, and ends before the marks on the ground begin', `${span(edge)} m`); ok(thrown >= 20 && !lost, 'drops are thrown, fall, and are gone when they reach the ground', `${thrown} in 28 s`);
 }
 head('The arm that falls and drags');
