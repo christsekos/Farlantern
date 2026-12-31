@@ -11,15 +11,16 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | --- | --- | --- | --- | --- |
 | README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | in progress | 2026-12-31 12:01 | none yet |
 | Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | in progress: stages two and three, then the toll | 2026-12-31 12:07 | 2026-12-31-1151-opencode-warden-ember.md |
-| Warden: glacial | free, for T3 Code, branch `feature/warden-glacial` | ready to start (first group) | 2026-12-31 11:48 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: archipelago | free, for T3 Code, branch `feature/warden-archipelago` | ready to start (first group) | 2026-12-31 11:48 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: dune | free, for T3 Code, branch `feature/warden-dune` | ready to start (second group) | 2026-12-31 11:59 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: lumen | free, for T3 Code, branch `feature/warden-lumen` | ready to start (second group) | 2026-12-31 11:59 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: barren | free, for T3 Code, branch `feature/warden-barren` | ready to start (second group) | 2026-12-31 11:59 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: glacial | free, for T3 Code, branch `feature/warden-glacial` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: archipelago | free, for T3 Code, branch `feature/warden-archipelago` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: dune | free, for T3 Code, branch `feature/warden-dune` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: lumen | free, for T3 Code, branch `feature/warden-lumen` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: barren | free, for T3 Code, branch `feature/warden-barren` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
 
 **Waiting for the owner:** nothing. All six wardens can start, the second group after the first.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 12:09 · **Decided** · The five wardens that are left (glacial, archipelago, dune, lumen, barren) are built all at once, started from one chat in T3. This replaces the two groups. · (owner, in Claude Code)
 - 2026-12-31 11:59 · **Decided** · `game.js` asks each warden how close the traveller can get, because barren and dune need it. Verdant and the common warden keep their distances exactly. · (owner, in T3 Code)
 - 2026-12-31 11:30 · **Decided** · After verdant the same agent builds the plug-in point (step 1 of the parallel plan). Verdant must play exactly as before and all tests must pass. · (owner, in T3 Code)
 - 2026-12-31 11:08 · **Decided** · The other wardens are built by several agents at the same time in T3, not one by one. · (owner, in Claude Code)

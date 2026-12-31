@@ -14,7 +14,13 @@ Verdant's look has its own file, but its attack sits inside shared lines of `act
 6. All tests pass, then commit and push `feature/world-wardens`, and record it in **Actions** as "plug-in point ready".
 
 ## Step 2: six wardens at the same time
-First group: **ember, glacial, archipelago**. Second group: **dune, lumen, barren**. More at once only if the computer has memory to spare.
+All that are left run at once: **glacial, archipelago, dune, lumen, barren** (ember is already being built in its own chat).
+
+One chat coordinates and starts one agent per world, all in parallel:
+- The coordinator makes a worktree for each world from the newest `origin/feature/world-wardens`, for example `git worktree add -b feature/warden-glacial ../farlantern-wardens/glacial origin/feature/world-wardens`, clones `.memory/` into it and sets its identity.
+- The coordinator claims the five rows and is the only one of them that writes to the shared memory. The agents report to it.
+- The coordinator writes no warden itself. It checks that the five outlines differ from each other, from verdant and from ember, and shows the owner the pictures.
+- Every agent commits and pushes its branch after each stage, so nothing is lost if the credits run out.
 
 Rules for each agent:
 - **Before you start:** check that "plug-in point ready" is in **Actions**. If it is not, stop and say so.
