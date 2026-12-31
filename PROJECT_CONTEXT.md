@@ -9,7 +9,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
-| Tips for new players | Claude Code (claude-opus-5-6), a separate copy, branch `feature/tips`, files `game/js/tips.js`, `game.js`, `action.js` | in progress | 2026-12-31 21:20 | |
+| Tips for new players | Claude Code (claude-opus-5-6), a separate copy, branch `feature/tips`, files `game/js/tips.js`, `game.js`, `action.js` | done: on `build/farlantern` at `91d8ace`, not on the owner's page yet | 2026-12-31 21:27 | |
 | Creatures with character: temperaments, thief, drama queen, copycat, pebbles | Claude Code (claude-opus-5-6), a separate copy, branch `feature/creature-character`, mainly `fauna.js` and `game.js` | in progress | 2026-12-31 21:21 | none yet |
 | Joining the seven wardens | Claude Code (claude-opus-5-6), a separate copy, later branch `feature/world-wardens` | done: merged into `build/farlantern` at `db5b930`, and on the owner's page | 2026-12-31 19:06 | 2026-12-31-1108-claude-wardens-parallel.md |
 | README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | done: the seven wardens are merged into `build/farlantern` and pushed with the new README, `db5b930` | 2026-12-31 19:06 | 2026-12-31-1216-claude-readme.md |
@@ -67,6 +67,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 21:27 · Claude Code (claude-opus-5-6) · Tips for new players are built: `game/js/tips.js`, new test `test-tips.mjs`, every test file passes, watched in the real game. The page needs the owner's yes · `91d8ace`
 - 2026-12-31 21:20 · Claude Code (claude-opus-5-6) · The owner chose the next step: first short tips at the moment a player needs them. Proposed after that, not decided yet: a power from each warden and an ending that needs all seven · no commit yet
 - 2026-12-31 21:19 · Claude Code (claude-opus-5-6) · Recorded the owner's approval of the four next steps and the wish for more personality. Nothing is built yet.
 - 2026-12-31 19:36 · `28a06ee` (trailer scripts) pushed to `build/farlantern`.
