@@ -145,7 +145,7 @@ void main(){ vec3 N=normalize(vN),V=-normalize(vRel),T=normalize(vT),S=normalize
  vec3 dust=mix(vec3(lum(uSandC)),uSandC,.6)*.8; float st=textureLod(uN3,vec3(a*.09,c*.21,sd),1.).b,rub=smoothstep(7.,.2,hi+(m.r-.5)*2.5+(st-.5)*7.),up=dot(N0,uUpW),ds=max(rub*(.1+.55*rub*rub*rub),smoothstep(.55,1.,up)*smoothstep(.35,.75,textureLod(uN3,vec3(a*.05,c*.05,sd),2.).b+.1)*.35); al=mix(al,dust*(.55+.6*m.g),ds); ro=mix(ro+rub*.16,.88,ds); met=1.-ds;
  // cold light: it leaks from the breaks and the cracks round the spark, and a ring of it runs out after a blow
  float g=vI.y,live=smoothstep(.34,.62,n.g+.3*(m.b-.5)),far=core*(.35+.65*g),seam=exp(-ed*ed*mix(900.,60.,far))*mix(.12,1.2,live)*far,line=exp(-q.x*q.x*mix(2600.,260.,far))*open*far*far*2.*(.6+.4*sin(uTime*1.3+a*.4)); float sheen=uDark*(.17*pow(1.-sat(dot(N,V)),3.)+.1*smoothstep(.3,1.,q.w)*calm*exp(-rr*.05)+.06*cut*m.b);
- float lit=sat((seam*1.7+line*1.5+uRing*(cut*.4+.35*exp(-pow((rr-30.*(1.-uRing))*.5,2.)))+sheen)*(1.-ds*.8)+rm-rim),h=sat(max(rim,vI.z*(cut*.8+ck*1.4+exp(-q.x*q.x*120.)*.6+.12*smoothstep(.55,.8,m.b))));
+ float lit=sat((seam*1.7+line*1.5+uRing*(cut*.3+.35*exp(-pow((rr-30.*(1.-uRing))*.5,2.)))+sheen)*(1.-ds*.8)+rm-rim),h=sat(max(rim,vI.z*(cut*.8+ck*1.4+exp(-q.x*q.x*120.)*.6+.12*smoothstep(.55,.8,m.b))));
  float thin=smoothstep(.2,.0,ed)*(1.-ds)*pow(sat(-dot(V,uSun)),6.)*sat(1.-uDark*4.); al=mix(al,vec3(.3,.23,.19),thin*.5); al=mix(al,COLD,lit); al=mix(al,fire(h*.62),h); o0=vec4(sqrt(al),clamp(ro,.06,1.)); o1=vec4(N*.5+.5,0.); o2=vec4(max(max(max(lit*.62,h*.66),thin*.22),low*.13*(1.-ds)),met*(1.-max(max(lit,h),thin*.6)),1.,uId); }`;
 
 // The fins of a frame. A look calls add(); they are drawn wherever the renderer draws the animals, so they get light, shadows and reflections.

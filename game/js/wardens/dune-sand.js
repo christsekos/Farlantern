@@ -23,6 +23,8 @@ export class Sand {
   }
   // Begins a frame round the point p of the world. The map stays where it is until somebody is far away from its middle.
   begin(p, up) { if (!this.o || hypot(p[0] - this.o[0], p[1] - this.o[1], p[2] - this.o[2]) > 200) { this.o = [...p]; this.up = [...up]; this.ex = anyPerp(up); this.ez = cross(this.ex, up); this.h.clear(); } if (this.h.size > 4000) this.h.clear(); this.n = this.m = 0; this.at = this.fx.seen; this.p = p; const d = [p[0] - this.o[0], p[1] - this.o[1], p[2] - this.o[2]]; this.X = d[0] * this.ex[0] + d[1] * this.ex[1] + d[2] * this.ex[2]; this.Z = d[0] * this.ez[0] + d[1] * this.ez[1] + d[2] * this.ez[2]; this.Y = d[0] * this.up[0] + d[1] * this.up[1] + d[2] * this.up[2]; }
+  // A place of the world on the map.
+  spot(p) { const { o, ex, ez } = this, d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]]; return [d[0] * ex[0] + d[1] * ex[1] + d[2] * ex[2], d[0] * ez[0] + d[1] * ez[1] + d[2] * ez[2]]; }
   cell(i, j) { const k = i * 4096 + j; let h = this.h.get(k); if (h === undefined) { const { o, ex, ez } = this, x = i * CELL, z = j * CELL; h = this.fx.ground(o[0] + ex[0] * x + ez[0] * z, o[1] + ex[1] * x + ez[1] * z, o[2] + ex[2] * x + ez[2] * z); this.h.set(k, h); } return h; }
   // Height of the land at a place of the map, against the plane.
   land(x, z) { x /= CELL; z /= CELL; const i = floor(x), j = floor(z), f = x - i, g = z - j; return mix(mix(this.cell(i, j), this.cell(i + 1, j), f), mix(this.cell(i, j + 1), this.cell(i + 1, j + 1), f), g); }
