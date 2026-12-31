@@ -57,7 +57,11 @@ export class Stones {
   build(levels) {
     const g = this.g, gl = g.gl; this.m = levels.map(({ v, ix }) => { const a = gl.createVertexArray(); gl.bindVertexArray(a); g.buf(v); [[0, 3, 0], [1, 3, 12], [2, 4, 24], [3, 3, 40]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 52, o); }); g.buf(ix, true); gl.bindVertexArray(null); return { v: a, n: ix.length, t: ix.BYTES_PER_ELEMENT > 2 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT }; });
   }
-  ready() { if (this.ok) return true; if (!this.m) { const q = this.cut(); if (!q) return false; this.build(q); } for (const p of [this.P, this.S]) if (!p.ready && !this.g.done(p)) return false; for (const p of [this.P, this.S]) if (!p.ready) this.g.finish(p); return (this.ok = true); }
+  // One thing per frame: first the mesh, then the two programs, and then a moment for the graphics driver, which goes on working at them in the background. Drawn at once they would hold up the picture.
+  ready() {
+    if (this.ok) return true; if (this.fx.seen === this.asked) return false; this.asked = this.fx.seen; if (!this.m) { const q = this.cut(); if (q) this.build(q); return false; } for (const p of [this.S, this.P]) if (!p.ready) { if (this.g.done(p)) { this.g.finish(p); this.since = performance.now(); } return false; }
+    return (this.ok = performance.now() - this.since > 400);
+  }
   // Is there still work to do before anything can be seen?
   get busy() { return !!this.g && !this.ready(); }
   // b: {uBQ, uBP, uBX, uSeeE, uCool, uDark, open: whether some of it is worn through, so that its inside can be seen}
