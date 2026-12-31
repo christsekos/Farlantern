@@ -11,7 +11,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | --- | --- | --- | --- | --- |
 | Joining the seven wardens | Claude Code (claude-opus-5-6), a separate copy, later branch `feature/world-wardens` | done: merged into `build/farlantern` at `db5b930`, and on the owner's page | 2026-12-31 19:06 | 2026-12-31-1108-claude-wardens-parallel.md |
 | README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | done: the seven wardens are merged into `build/farlantern` and pushed with the new README, `db5b930` | 2026-12-31 19:06 | 2026-12-31-1216-claude-readme.md |
-| Trailer: the new wardens in it | Claude Code (claude-opus-5-6), owner's working copy, files in `trailer/` only | done, not committed: scripts changed in the working copy, the films stay out of git because of their size | 2026-12-31 19:27 | 2026-12-31-1216-claude-readme.md |
+| Trailer: the new wardens in it | Claude Code (claude-opus-5-6), owner's working copy, files in `trailer/` only | done: scripts committed as `28a06ee` on `build/farlantern`, not pushed; the films stay out of git because of their size | 2026-12-31 19:29 | 2026-12-31-1216-claude-readme.md |
 | Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | merged into `feature/world-wardens` with the ring fix, PR #1 | 2026-12-31 12:25 | 2026-12-31-1151-opencode-warden-ember.md |
 | Warden: glacial | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-glacial` | waiting for review, PR #3 | 2026-12-31 14:51 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: archipelago | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-archipelago` | waiting for review, PR #6 | 2026-12-31 15:08 | 2026-12-31-1214-opencode-five-wardens.md |
@@ -22,6 +22,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 **Waiting for the owner:** nothing. All six wardens can start, the second group after the first.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 19:29 · **Decided** · The updated trailer scripts are committed, without the videos. · (owner, in Claude Code)
 - 2026-12-31 19:16: The owner wants the existing trailer enhanced, not remade. Cut, music and length stay; the shots of the old common warden are replaced by the new wardens.
 - 2026-12-31 18:35 · **Decided** · Once the joining session has finished its work, the seven wardens are merged into `build/farlantern` and pushed together with the new README, by the README session. · (owner, in Claude Code)
 - 2026-12-31 13:59 · **Decided** · The README goes to GitHub now, pushed by the owner. The wardens follow as a second update once they are finished. · (owner, in Claude Code)
@@ -59,6 +60,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 19:29 · Trailer scripts committed as `28a06ee`, not pushed yet.
 - 2026-12-31 19:27 · Trailer enhanced: all seven new wardens replace the old common warden between 0:37 and 0:53, one new caption ("Every world has its warden"). Same length (3840 frames, 64 s), same sound; every frame outside 2203-3203 is bit-identical to the first version. The fast montage goes over the usual flashing guideline, as it did before.
 - 2026-12-31 19:06 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to the game at `af5d84b`: the seven wardens, the standstill fixes and the fight camera. 27 files sent, each one's fingerprint checked on the page afterwards. The page was not opened in a browser. `flesh.js` and `planet.js` there have Windows line endings, the code is the same · `af5d84b`
 - 2026-12-31 19:06 · Claude Code (claude-opus-5-6) · Merged `feature/world-wardens` (`af5d84b`) into `build/farlantern` and pushed it with the new README: a section on the seven wardens, a picture of all of them, a new fight clip. Every test file passes on the merged code, `test-fauna.mjs --real` too, and the game starts. The private page was not touched · `208db04`, `db5b930`
