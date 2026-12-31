@@ -14,7 +14,7 @@
 //   LightLook.zone({p, up, r, k, ring, low, fall, line, dir, len}): ground that is about to be struck. ring: world points along its edge, closed or (low) an arc.
 import { HEAD, ATMO } from './shaders.js';
 import { rng, hash, clamp, sat, mix, ss, TAU } from './math.js';
-import { TUBE, TUBE_VS, TUBE_FS, sleeve } from './wardens/tubes.js';
+import { TUBE, TUBE_VS, TUBE_FS, sleeve, sort } from './wardens/tubes.js';
 import { Verdant } from './wardens/verdant.js';
 
 const { sin, cos, abs, sqrt, floor, min, max, exp, pow, PI, hypot, random } = Math;
@@ -149,18 +149,18 @@ class Fx {
   }
   ready() { if (this.ok) return true; const q = Object.values(this.Q); if (!q.every(p => p.ready || this.g.done(p))) return false; for (const p of q) if (!p.ready) this.g.finish(p); this.build(); return (this.ok = true); }
   build() {
-    const { g } = this, gl = g.gl, inst = (b, locs, geo, step = 1) => { b.v = gl.createVertexArray(); gl.bindVertexArray(b.v); if (geo) geo(); b.b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.bufferData(gl.ARRAY_BUFFER, b.d.byteLength, gl.DYNAMIC_DRAW); locs.forEach((l, i) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, b.k * 4, i * 16); gl.vertexAttribDivisor(l, step); }); gl.bindVertexArray(null); };
+    const { g } = this, gl = g.gl, inst = (b, locs, geo, step = 1, old = null) => { b.v = gl.createVertexArray(); gl.bindVertexArray(b.v); if (geo) geo(); b.b = old || gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b.b); if (!old) gl.bufferData(gl.ARRAY_BUFFER, b.d.byteLength, gl.DYNAMIC_DRAW); locs.forEach((l, i) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, b.k * 4, i * 16); gl.vertexAttribDivisor(l, step); }); gl.bindVertexArray(null); };
     // One splinter: a cut base, three uneven rings and a point. The vertex shader breaks each copy differently.
     const v = [], ix = [], rings = [[0, 0.62], [0.2, 1], [0.52, 0.9], [0.8, 0.52]]; for (const [t, w] of rings) for (const [s, f] of [[-1, 0], [0, 1], [1, 0], [0, -1]]) v.push(t, w, s, f); v.push(1, 0, 0, 0); for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const a = r * 4 + i, b = r * 4 + (i + 1) % 4; ix.push(a, b, b + 4, a, b + 4, a + 4); } for (let i = 0; i < 4; i++) ix.push(12 + i, 12 + (i + 1) % 4, 16); ix.push(0, 2, 1, 0, 3, 2); this.shN = ix.length;
     inst(this.shards, [1, 2, 3, 4], () => { g.buf(new Float32Array(v)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0); g.buf(new Uint8Array(ix), true); });
-    // thick limbs, thin ones, and for both a plain sleeve that is enough for a shadow
-    for (const [b, n, m] of [[this.tubes, 5, 10], [this.vines, 3, 6]]) { const [p, x] = sleeve(n, m); inst(b, [1, 2, 3, 4, 5, 6], () => { g.buf(p); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); g.buf(x, true); }); b.m = x.length; }
+    // thick limbs and thin ones, each as a fine sleeve and as a plain one, which is enough for shadows and for low quality
+    for (const [b, ...S] of [[this.tubes, [5, 10], [3, 6]], [this.vines, [3, 6], [2, 4]]]) b.sl = S.map(([n, m], i) => { const [p, x] = sleeve(n, m); inst(b, [1, 2, 3, 4, 5, 6], () => { g.buf(p); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); g.buf(x, true); }, 1, i ? b.b : null); return { v: b.v, n: x.length }; });
     inst(this.smoke, [0, 1, 2, 3]); inst(this.rib, [0, 1, 2, 3, 4, 5, 6, 7]); inst(this.spark, [0, 1, 2]); inst(this.pool, [0, 1, 2]);
   }
   fresh() { return this.seen === this.R.frame - 1 && this.ready(); }
   send(b) { const gl = this.g.gl; gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.d, 0, b.n * b.k); }
-  solid(U, shadow) { if (!(this.shards.n || this.tubes.n || this.vines.n) || !this.fresh()) return; const { g, shards: b, Q, tubes, vines } = this, gl = g.gl; if (this.sentAt !== this.seen) { this.sentAt = this.seen; for (const q of [b, tubes, vines]) if (q.n) this.send(q); }
-    if (tubes.n || vines.n) { g.use(shadow ? Q.tubeS : Q.tube, U); for (const q of [tubes, vines]) if (q.n) { gl.bindVertexArray(q.v); gl.drawElementsInstanced(gl.TRIANGLES, q.m, gl.UNSIGNED_BYTE, 0, q.n); } gl.bindVertexArray(null); } if (!b.n) return; g.use(shadow ? Q.shardS : Q.shard, U); gl.bindVertexArray(b.v); gl.drawElementsInstanced(gl.TRIANGLES, this.shN, gl.UNSIGNED_BYTE, 0, b.n); gl.bindVertexArray(null); }
+  solid(U, shadow) { if (!(this.shards.n || this.tubes.n || this.vines.n) || !this.fresh()) return; const { g, shards: b, Q, tubes, vines } = this, gl = g.gl; if (this.sentAt !== this.seen) { this.sentAt = this.seen; sort(tubes); sort(vines); for (const q of [b, tubes, vines]) if (q.n) this.send(q); }
+    if (tubes.n || vines.n) { const plain = shadow || this.R.q && this.R.q.fauna < 1 ? 1 : 0; g.use(shadow ? Q.tubeS : Q.tube, shadow ? U : { ...U, uFine: plain ? 0 : 1 }); if (!shadow) gl.enable(gl.CULL_FACE); for (const q of [tubes, vines]) if (q.n) { const s = q.sl[plain]; gl.bindVertexArray(s.v); gl.drawElementsInstanced(gl.TRIANGLES, s.n, gl.UNSIGNED_BYTE, 0, q.n); } gl.bindVertexArray(null); if (!shadow) gl.disable(gl.CULL_FACE); } if (!b.n) return; g.use(shadow ? Q.shardS : Q.shard, U); gl.bindVertexArray(b.v); gl.drawElementsInstanced(gl.TRIANGLES, this.shN, gl.UNSIGNED_BYTE, 0, b.n); gl.bindVertexArray(null); }
   paint(mark) {
     const { smoke, rib, spark, pool } = this; if (!(smoke.n || rib.n || spark.n || pool.n) || !this.fresh()) return; const { g, R, Q } = this, gl = g.gl, U = { uZ: R.zT, uE: R.expT[R.exp], uG0: R.g0, uG1: R.g1 }; const strip = (b, n = b.n) => { gl.bindVertexArray(b.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); };
     mark('quell'); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
