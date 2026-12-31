@@ -9,7 +9,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
-| Joining the seven wardens | Claude Code (claude-opus-5-6), a separate copy, later branch `feature/world-wardens` | finished: `feature/world-wardens` is final at `af5d84b`, ready for the merge by the README session | 2026-12-31 19:02 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Joining the seven wardens | Claude Code (claude-opus-5-6), a separate copy, later branch `feature/world-wardens` | done: merged into `build/farlantern` at `db5b930`, and on the owner's page | 2026-12-31 19:06 | 2026-12-31-1108-claude-wardens-parallel.md |
 | README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | done: the seven wardens are merged into `build/farlantern` and pushed with the new README, `db5b930` | 2026-12-31 19:06 | 2026-12-31-1216-claude-readme.md |
 | Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | merged into `feature/world-wardens` with the ring fix, PR #1 | 2026-12-31 12:25 | 2026-12-31-1151-opencode-warden-ember.md |
 | Warden: glacial | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-glacial` | waiting for review, PR #3 | 2026-12-31 14:51 | 2026-12-31-1214-opencode-five-wardens.md |
