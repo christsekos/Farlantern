@@ -169,6 +169,7 @@
 .fl .prompt.nokey .pt-t { -webkit-mask: none; mask: none; margin: 0; padding-left: calc(24 * var(--u)); border: 1px solid var(--hair); border-radius: calc(30 * var(--u)); }
 .fl .hint, .fl .toast { width: max-content; max-width: min(92vw, calc(760 * var(--u))); padding: calc(6 * var(--u)) calc(18 * var(--u)); border-radius: calc(24 * var(--u)); background: rgba(10, 15, 28, .68); text-align: center; text-shadow: none; }
 .fl .hint { position: absolute; left: 0; right: 0; bottom: calc(40 * var(--u)); margin: 0 auto; color: var(--ivory); font-size: var(--m); }
+.fl.fighting .hint { bottom: calc(52 * var(--u)); padding: calc(9 * var(--u)) calc(24 * var(--u)); font-size: max(16px, calc(21 * var(--u))); } /* read from the corner of the eye */
 .fl .hint.go { animation: rise .7s var(--ease); }
 
 .fl .markers { position: absolute; inset: 0; }

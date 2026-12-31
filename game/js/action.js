@@ -113,7 +113,7 @@ export class Action {
       case 'gather': if (this.pulling || this.cd.wave > 0) return null; this.pulling = true; this.pull = 0; this.srcT = 0; return this.act('gather', { dir: d });
       case 'wave': return this.release(d);
       case 'turn': if (this.cd.turn > 0) return null; this.turnT = TOOL.turn.window; this.cd.turn = TOOL.turn.cool; this.shows.push({ kind: 'turn', t: 0, T: 0.4, dir: d }); return this.act('turn', { dir: d });
-      case 'dodge': if (this.cd.dodge > 0 || m.mode !== 'foot') return null; this.cd.dodge = TOOL.dodge.cool; this.dodgeT = TOOL.dodge.safe; this.pulling = false; this.pull = 0; return this.act('dodge', { dir: d, impulse: mad(mul(d, TOOL.dodge.speed), m.up, TOOL.dodge.hop) });
+      case 'dodge': if (this.cd.dodge > 0 || m.mode !== 'foot') return null; this.cd.dodge = TOOL.dodge.cool; this.taught.slip = 1; this.dodgeT = TOOL.dodge.safe; this.pulling = false; this.pull = 0; return this.act('dodge', { dir: d, impulse: mad(mul(d, TOOL.dodge.speed), m.up, TOOL.dodge.hop) });
       case 'burst': return this.burst(d);
       default: return null;
     }
@@ -135,7 +135,7 @@ export class Action {
   }
   release(d) {
     if (!this.pulling) return null; this.pulling = false; const k = this.pull; this.pull = 0; if (k < 0.12) return this.act('drop', {}); const m = this.me, W = TOOL.wave; this.cd.wave = W.cool; this.waves.push({ pos: [...m.foot], up: m.up, r: 0.5, R: W.r + W.more * k, power: k, hit: new Set() });
-    if (this.sources.some(s => s.kind !== 'plant')) this.gain(Math.floor(4 * k)); this.taught.gather = 1; if (this.hold) this.hold.did.wave = 1; return this.act('wave', { power: k, dir: d, r: W.r + W.more * k });
+    if (this.sources.some(s => s.kind !== 'plant')) { this.gain(Math.floor(4 * k)); if (k >= 0.25) this.taught.draw = 1; } this.taught.gather = 1; if (this.hold) this.hold.did.wave = 1; return this.act('wave', { power: k, dir: d, r: W.r + W.more * k });
   }
   burst(d) {
     const T = TOOL.burst, m = this.me; if (this.cd.burst > 0 || m.light <= T.cost) return null; this.cd.burst = T.cool; this.gain(-T.cost); this.boost = 1; this.shows.push({ kind: 'burst', t: 0, T: 0.6 }); const R = m.mode === 'ship' ? 40 : T.r;
@@ -191,7 +191,7 @@ export class Action {
   hurt(e, n, from, push = 3) {
     if (!live(e) || !(n > 0) || e.kind === 'warden' && wardenOf(e.look).away?.(e)) return; { const c = mad(e.pos, e.up, e.kind === 'wisp' ? 0 : e.kind === 'warden' ? 1.7 : 0.9 * e.scale), v = fin(from) ? tang(sub(from, e.pos), e.up) : e.f, l = len(v) || 1; this.say('cut', { pos: mad(c, v, Math.min(size(e).r * 0.85, l) / l), dir: mul(v, -1 / l), n, kind: e.kind }); }
     if (e.state === 'lurk') { e.state = 'circle'; e.roam = true; } e.idle = 0; const open = e.state === 'rest' || e.state === 'stun';
-    if (e.kind === 'warden') { e.hp -= n * (open ? 1 : WARDEN.guard); e.hurt = sat(1 - e.hp / e.max); if (e.hp <= 0) this.shed(e); return; }
+    if (e.kind === 'warden') { if (open && !e.paid) { e.paid = true; this.taught.open = num(this.taught.open) + 1; } /* one lesson for each opening used */ e.hp -= n * (open ? 1 : WARDEN.guard); e.hurt = sat(1 - e.hp / e.max); if (e.hp <= 0) this.shed(e); return; }
     e.hp -= n; e.hurt = sat(1 - e.hp / e.max); const v = fin(from) ? tang(sub(e.pos, from), e.up) : e.f, l = len(v); if (l > 1e-6) e.vel = add(e.vel, mul(v, push / l)); e.bump = 0.25;
     if (e.hp <= 0) return this.burn(e); if (e.state !== 'rise' && (n >= 1.7 || e.state === 'wind' && e.t < e.windT * (e.S === SIEGE[0] ? 1 : 0.25))) { e.state = 'stun'; e.t = 0; e.stunT = n >= 1.7 ? 0.9 : 0.45; e.wind = e.strike = 0; }
   }
@@ -265,7 +265,7 @@ export class Action {
 
   // ------------------------------------------------------------------ the warden
   // What it does and how it looks depends on the world: see wardens/index.js. Here is what they share: walking, the turns of the fight, the shells.
-  begin(e, name, to) { const M = wardenOf(e.look).moves[name]; e.move = name; e.state = 'wind'; e.t = 0; e.dir = to; e.windT = Math.max(WIND_MIN + 0.3, M.wind * [1, 0.9, 0.78][e.stage] * this.tune.wind); M.start?.(this, e, to); }
+  begin(e, name, to) { const M = wardenOf(e.look).moves[name]; e.move = name; e.state = 'wind'; e.t = 0; e.paid = false; e.dir = to; e.windT = Math.max(WIND_MIN + 0.3, M.wind * [1, 0.9, 0.78][e.stage] * this.tune.wind); M.start?.(this, e, to); }
   warden(e, h, to, l) {
     const S = this.hold, T = this.tune, r = this.r, K = wardenOf(e.look), M = K.moves[e.move]; if (!S) { this.leave(e); return; } let want = [0, 0, 0]; const quick = [1, 0.9, 0.78][e.stage];
     if (e.state === 'shed') { if (e.t > 2.2) { e.state = 'circle'; e.t = 0; e.ready = 0.8; } }
@@ -457,8 +457,8 @@ export class Action {
   get gather() { return this.pulling ? this.pull : 0; }
   // Whoever matters most to the eye right now, or null: whoever is about to strike, then the warden, then the nearest.
   focus() { const m = this.me; let best = null, bs = 1e9; for (const e of this.list) { if (!live(e) || e.state === 'lurk') continue; const d = dist(e.pos, m.pos), big = e.kind === 'warden'; if (d > (big ? 70 : 24)) continue; const s = d - (e.state === 'wind' || e.state === 'lunge' ? 9 : 0) - (big ? 16 : 0) - (e === this.eyed ? 3 : 0) - 3 * dot(sub(e.pos, m.pos), m.f) / (d || 1); if (s < bs) { bs = s; best = e; } } return (this.eyed = best); }
-  // One short lesson at a time, in the very first siege.
-  get hint() { const S = this.hold; if (this.wall && num(this.wall.x) < 200) return 'Take shelter: a lit lantern, your ship, or behind a hill'; if (S && S.warden && S.warden.state === 'wind' && num(this.taught[S.warden.move]) < 2) return wardenOf(S.warden.look).moves[S.warden.move]?.hint; if (!S || !S.teach || S.i < 0) return null; const d = S.did; if ((d.sweep || 0) < 2 && S.i < 2) return 'Click to sweep your light through them'; if (!d.wave && S.i > 0) return 'Hold the button to gather light, then let go'; if (!d.turn && S.i > 1) return 'Right click just before a blow lands to turn it back'; return null; }
+  // What has to be known this instant. The lessons are in tips.js.
+  get hint() { const S = this.hold; if (this.wall && num(this.wall.x) < 200) return 'Take shelter: a lit lantern, your ship, or behind a hill'; if (S && S.warden && S.warden.state === 'wind' && num(this.taught[S.warden.move]) < 2) return wardenOf(S.warden.look).moves[S.warden.move]?.hint; return null; }
   // Marks for whatever is after the traveller: {id, p, kind, name, k}.
   marks() { const out = []; for (const e of this.list) if (live(e) && e.state !== 'lurk') out.push({ id: 'q' + e.seed, p: mad(e.pos, e.up, e.kind === 'warden' ? wardenOf(e.look).eye(e).mark : 1.8), kind: e.kind === 'warden' ? 'warden' : 'foe', name: e.kind === 'warden' ? 'Warden' : 'The Quell', k: e.wind }); let i = 0; for (const p of this.packs.values()) if (p.mode === 'circle' || p.mode === 'stalk') for (const a of p.m) out.push({ id: 'h' + i++, p: mad(a.pos, this.W.dir(this.body, a.pos), num(a.sp?.def?.height, 2) * num(a.scale, 1) + 0.4), kind: 'hunter', name: a.sp?.def?.name || 'Hunter', k: p.turn && p.turn.a === a && p.turn.k === 'wind' ? sat(p.turn.t / p.turn.T) : 0 }); if (this.ember && !this.flame) out.push({ id: 'ember', p: mad(this.ember.p, this.W.dir(this.body, this.ember.p), 2), kind: 'lantern', name: 'Ember', k: 0 }); return out; }
 
