@@ -60,10 +60,12 @@ Ask the owner first, because other work happens there: `game.js`, `fauna.js`, `p
 - Verdant, first stage (`ea61b73`): `game/js/wardens/verdant.js`. `wardens/tubes.js` holds bending limbs (instanced tubes) that later wardens can use too. `OWN` in `quell.js` lists the worlds with a warden of their own, chosen by `it.look`. Pictures: `node tools/quell-shots.mjs close day`.
 - Verdant, stages two and three and the attack `roots` (`760605c`): `ROOTS`, `roots()` and `stepLine()` in `action.js`, drawn by `outbreak()` in `verdant.js`. Pictures: `node tools/quell-shots.mjs verdantActs day`.
 
+- Verdant finished (`a89559a`). Slow chip 24.9 ms against 25.2 ms for the old warden (three runs in turn), fast chip 9.3 against 9.3.
+
 ## Half done
-Verdant: a real fight, the speed on both chips, pictures of every stage by day and night, all other tests.
+The plug-in point, step 1 of `2026-12-31-1108-claude-wardens-parallel.md`.
 ## Next steps
-Finish verdant: stage two is a vault of four legs, stage three an upturned crown of lashing roots; the attack `roots` runs lines through the ground.
+Build the plug-in point, prove that verdant plays the same, push, then stop.
 ## Watch out for
 - Read "Project rules" in `PROJECT_CONTEXT.md`, above all originality and the commit identity.
 - Nights on volcanic worlds are dark in front of the player: check that the ember warden can be seen.

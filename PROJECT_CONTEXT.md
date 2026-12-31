@@ -9,7 +9,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
-| World wardens (approved): verdant only in this chat | OpenCode in T3 Code (claude-opus-5-6), branch `feature/world-wardens` | in progress | 2026-12-31 10:48 | 2026-12-31-1045-claude-world-wardens.md |
+| World wardens: verdant is finished, now the plug-in point | OpenCode in T3 Code (claude-opus-5-6), branch `feature/world-wardens` | in progress | 2026-12-31 10:48 | 2026-12-31-1045-claude-world-wardens.md |
 | Warden: ember | free, for T3 Code, branch `feature/warden-ember` | paused, waits for the plug-in point (first group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: glacial | free, for T3 Code, branch `feature/warden-glacial` | paused, waits for the plug-in point (first group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: archipelago | free, for T3 Code, branch `feature/warden-archipelago` | paused, waits for the plug-in point (first group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
@@ -20,6 +20,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 **Waiting for the owner:** nothing. Pictures of the verdant warden's first stage come next.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 11:30 · **Decided** · After verdant the same agent builds the plug-in point (step 1 of the parallel plan). Verdant must play exactly as before and all tests must pass. · (owner, in T3 Code)
 - 2026-12-31 11:08 · **Decided** · The other wardens are built by several agents at the same time in T3, not one by one. · (owner, in Claude Code)
 - 2026-12-31 10:38 · **Decided** · The T3 agent builds World wardens, a different guardian for every kind of world, starting with verdant. The budget there is fixed, so finish one at a time. · (owner, in Claude Code)
 - 2026-12-31 · **Decided** · Agents share this memory, following `AGENT_WORKFLOW.md`. Use the Claude tokens that expire on 3 January 2027 in T3 for a Farlantern task. · (owner, in Claude Code)
@@ -49,6 +50,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 11:30 · OpenCode in T3 Code (claude-opus-5-6) · Verdant warden finished: three stages, its own attack, fight won three times with real buttons, every test passes, frame time level with the old warden on both chips · `a89559a`
 - 2026-12-31 11:08 · Claude Code (claude-opus-5-6) · Planned the parallel work on the other six wardens: a plug-in point first, then one branch per warden · `sessions/2026-12-31-1108-claude-wardens-parallel.md`
 - 2026-12-31 11:04 · OpenCode in T3 Code (claude-opus-5-6) · Verdant warden: stages two and three, the root attack, and the game now uses it on verdant worlds; 131 action checks pass, real fight and speed not measured yet · `760605c`
 - 2026-12-31 10:57 · OpenCode in T3 Code (claude-opus-5-6) · Verdant warden: first stage built and shown to the owner in pictures; the rules are unchanged so far, action tests pass · `ea61b73`
