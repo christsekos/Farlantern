@@ -45,7 +45,7 @@ const crown = (b, slot) => { const f = b.flora && b.flora.find(f => f.slot === s
 export class Action {
   // looks: { QuellLook, LightLook } replaces the real ones, for tests without a browser.
   constructor(world, R, looks = {}) {
-    this.W = world; this.R = R || {}; this.body = null; this.list = []; this.events = []; this.late = []; this.danger = 0; this.time = 0; this.taught = {}; this.setting = 'full'; this.fauna = null; this.night = 0;
+    this.W = world; this.R = R || {}; this.body = null; this.list = []; this.events = []; this.late = []; this.danger = 0; this.time = 0; this.taught = {}; this.setting = 'full'; this.fauna = null; this.night = 0; this.met = new Set(); this.warm = null;
     const Q = looks.QuellLook || Quell.QuellLook, L = looks.LightLook || Quell.LightLook; this.quell = null; this.light = null; try { if (Q) this.quell = new Q(this.R); if (L) this.light = new L(this.R); } catch (e) { console.error('quell look', e); }
     this.me = { pos: [0, 0, 0], foot: [0, 0, 0], up: [0, 1, 0], vel: [0, 0, 0], f: [0, 0, -1], mode: 'foot', light: 40, alt: 0, off: 0, ship: null, ride: null, safe: false, lamp: null, ok: false };
     this.last = {}; this.tries = {}; this.count = 0; this.delta = 0; this.seen = false; this.reset();
@@ -56,7 +56,7 @@ export class Action {
     this.chain = 0; this.chainT = 0; this.cd = { sweep: 0, wave: 0, turn: 0, dodge: 0, burst: 0 }; this.buffer = null; this.turnT = 0; this.dodgeT = 0; this.mercy = 0; this.next = 1.5; this.roam = null; this.roamT = 25; this.chaseT = 20; this.lurkT = 0; this.stormT = 420; this.skyT = 0; this.scanT = 0; this.stormHit = 0; this.nerve = 4; this.nerveOf = null; this.emberT = 0; this.rekT = 0; this.huntT = 0;
     this.regrow(); this.rocks = []; this.mapT = 0; this.mapP = null; this.gloom = 0;
   }
-  setBody(b) { if (b === this.body) return; const S = this.hold; this.reset(); if (S) this.say('lost', { lantern: S.L, why: 'left' }); this.body = b || null; this.r = rng(hash(num(b && b.seed, 7), 4242, ++this.count)); this.seen = false; this.danger = 0; }
+  setBody(b) { if (b === this.body) return; const S = this.hold; this.reset(); if (S) this.say('lost', { lantern: S.L, why: 'left' }); this.body = b || null; this.r = rng(hash(num(b && b.seed, 7), 4242, ++this.count)); this.seen = false; this.danger = 0; const k = b && !b.gas && b.kind; this.warm = k && !this.met.has(k) ? { n: 0, t: 0, it: { kind: 'warden', look: k, seed: 77, pos: [0, 0, 0], f: [0, 0, 1], up: [0, 1, 0], vel: [0, 0, 0], scale: 1, speed: 1, hurt: 0.3, wind: 0, strike: 0, dissolve: 0, stage: 0, state: 'wind', move: 'slam', t: 0 } } : null; }
   get off() { return this.setting === 'off'; }
   get tune() { return PACE[this.setting] || PACE.full; }
   // Change in light since the last call. The game adds it to the save.
@@ -468,15 +468,20 @@ export class Action {
   // Behind the loading screen each thing of a fight is drawn once. The graphics driver finishes a shader when it is first used, and in a fight the picture would stand still for that, up to three seconds.
   // Goes on until everything has been in the picture for a few frames, or for eight seconds at most.
   rehearse() { return new Promise(done => { this.trial = { n: 0, t0: performance.now(), done }; }); }
+  // The warden of a world has drawing programs of its own, one to three seconds of work for the driver. They are made on arrival, not when it rises: it is drawn a few times far below the ground behind the eye, where nobody can see it.
+  greet(cam, dt) {
+    const q = this.warm, e = q.it, g = this.quell && this.quell.fx && this.quell.fx.g, b = this.body, up = this.W.dir(b, cam.pos), M = Object.keys(wardenOf(e.look).moves); q.t += dt || 0.016; if (g && !(g.waiting && g.waiting.size)) q.n++; if (!g || q.n > 45 || q.t > 20) { this.met.add(e.look); this.warm = null; return []; }
+    e.up = up; e.f = level(cam.f.f, up); e.pos = mad(mad(cam.pos, cam.f.f, -45), up, -60); e.t = (q.n % 15) / 15; e.wind = e.t; e.strike = q.n % 15 > 9 ? 0.5 : 0; e.stage = Math.floor(q.n / 15) % 3; e.move = M[q.n % M.length]; return [e];
+  }
   scene(cam) {
     const q = this.trial, Q = this.quell, L = this.light, F = cam.f, at = (x, y, z) => mad(mad(mad(cam.pos, F.r, x), F.u, y), F.f, z), k = (q.n % 12) / 12, late = performance.now() - q.t0 > 8000, ready = !Q || !Q.fx || !Q.fx.ready || !Q.fx.g || Q.fx.ready();
-    if (ready) q.n++; if (q.n > 40 || late) { this.trial = null; if (Q && Q.fx && Q.fx.eA) { Q.fx.eA.fill(0); Q.fx.pA.fill(0); } if (L && L.live) L.live.length = 0; q.done(); return []; }
+    if (ready) q.n++; if (q.n > 40 && !this.warm || late) { this.trial = null; if (Q && Q.fx && Q.fx.eA) { Q.fx.eA.fill(0); Q.fx.pA.fill(0); } if (L && L.live) L.live.length = 0; q.done(); return []; }
     if (L && L.sweep) { L.sweep({ pos: at(0, -0.5, 6), f: F.f, up: F.u, k, power: 1, side: 1 }); L.wave({ pos: at(0, -1, 8), up: F.u, r: 1 + 9 * k, k, power: 1 }); L.gather({ from: at(3, 0, 12), to: at(0, -0.5, 6), k }); L.turn({ pos: at(-1, 0, 7), dir: F.f, k }); L.burst({ pos: at(1, 0, 8), up: F.u, k }); }
     return ['shade', 'wisp', 'warden'].map((kind, i) => ({ kind, seed: 900 + i, pos: at([-2.5, 2.5, 0][i], [-1.5, 0.5, -4][i], [9, 9, 30][i]), f: mul(F.f, -1), up: F.u, vel: [0, 0, 0], scale: 1, speed: 1, hurt: 0.4, wind: 0.5 + 0.5 * k, strike: 0, dissolve: kind === 'warden' ? 0 : 0.5 * k, stage: 0, state: 'wind', move: 'slam', t: k, look: kind === 'warden' ? this.body.kind : null }));
   }
   draw(cam, dt = this.dt || 0) {
     this.dt = 0; const R = this.R, L = this.light, m = this.me, B = R.beams, U = R.lights; R.hurt = this.down ? 0.4 * (1 - ss(0.2, 1.2, this.down.t)) : Math.max(this.sting, 0); if (!this.body || !cam || !fin(cam.pos)) return;
-    try { if (this.quell) this.quell.draw(this.trial ? this.scene(cam) : this.list, cam, dt, this.night, m.fly ? null : mad(m.foot, m.up, 1.2)); } catch (e) { console.error('quell look', e); this.quell = null; }
+    try { if (this.quell) this.quell.draw(this.trial ? [...this.scene(cam), ...(this.warm ? this.greet(cam, dt) : [])] : this.warm && !this.hold ? [...this.list, ...this.greet(cam, dt)] : this.list, cam, dt, this.night, m.fly ? null : mad(m.foot, m.up, 1.2)); } catch (e) { console.error('quell look', e); this.quell = null; }
     if (U && this.gloom > 0.05 && !m.fly) { const v = sub(cam.pos, m.pos), l = len(v) || 1, k = this.gloom * mix(9, 3.4, this.night); U.unshift({ p: mad(mad(m.foot, m.up, 2.3), v, Math.min(1.5, l * 0.4) / l), r: 8, c: [k, k * 0.62, k * 0.32] }); }
     if (L && L.event && dt > 0) for (const e of this.events) { const p = e.pos || e.lantern?.p; if (fin(p)) L.event(e, this.W.dir(this.body, p)); }
     if (L && L.storm) { const w = this.wall; if (w) { w.k = Math.min(1, num(w.k) + dt * 0.6); w.side = w.side || norm(cross(m.up, w.dir)); this.gone = w; } else if (this.gone && (this.gone.k -= dt * 0.7) <= 0) this.gone = null; const g = this.gone; if (g) L.storm({ o: g.o, dir: g.dir, side: g.side, up: m.up, s: g.s, at: m.foot, k: g.k }); }
