@@ -6,6 +6,9 @@ import { TAU, clamp, sat, mix, mul, mad, cross, len, anyPerp } from '../math.js'
 export const halo = (fx, p, r, col, a) => fx.glow(p[0], p[1], p[2], r, 0, 0, col[0], col[1], col[2], a);
 // The colour to hand to fx.pt so that a thread of kind 1 comes out as col.
 export const pure = col => [col[0], Math.min(col[1] / 0.52, 5), Math.min(col[2] / 0.17, 7)];
+// The same for a wide, faint strip: the dimmer it is the redder fire() makes it, so the colour depends on its strength a.
+const FIRE = [[0.86, 0.13, 0.012], [1, 0.44, 0.07], [1, 0.86, 0.56]], step = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const soft = (col, a) => { const x = a * 0.5, p = step(0, 0.5, x), q = step(0.55, 1.5, x); return col.map((v, i) => v / mix(mix(FIRE[0][i], FIRE[1][i], p), FIRE[2][i], q)); };
 const pale = (col, k) => col.map(v => mix(v, 1, k));
 
 // A small living light at p, moving at v: a bright seed, a soft halo and a tail of light behind it. night 0..1: in the dark the eye opens, so the halo needs less.
