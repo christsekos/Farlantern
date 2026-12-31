@@ -22,6 +22,8 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 **Waiting for the owner:** nothing. All six wardens can start, the second group after the first.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 21:19 · **Decided** · The game gets more personality: random things that are not standard, and probably unusual creature behaviour too. The list of ideas is still a proposal. · (owner, in Claude Code)
+- 2026-12-31 21:19 · **Decided** · All four next steps are approved: (1) each of the seven wardens leaves a flame that gives a new power, and all seven open a last fight and an ending; (2) a better first 15 minutes, with short tips at the right moment; (3) more life between fights: sounds of their own for the wardens (ember's bell first), ruins and secrets that tell the story, giants that answer a lit lantern; (4) controller support, and co-op last, once the game has an ending (this replaces the earlier "multiplayer, not now"). · (owner, in Claude Code)
 - 2026-12-31 19:36 · **Decided** · The trailer commit goes to GitHub. · (owner, in Claude Code)
 - 2026-12-31 19:29 · **Decided** · The updated trailer scripts are committed, without the videos. · (owner, in Claude Code)
 - 2026-12-31 19:16: The owner wants the existing trailer enhanced, not remade. Cut, music and length stay; the shots of the old common warden are replaced by the new wardens.
@@ -61,6 +63,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 21:19 · Claude Code (claude-opus-5-6) · Recorded the owner's approval of the four next steps and the wish for more personality. Nothing is built yet.
 - 2026-12-31 19:36 · `28a06ee` (trailer scripts) pushed to `build/farlantern`.
 - 2026-12-31 19:29 · Trailer scripts committed as `28a06ee`, not pushed yet.
 - 2026-12-31 19:27 · Trailer enhanced: all seven new wardens replace the old common warden between 0:37 and 0:53, one new caption ("Every world has its warden"). Same length (3840 frames, 64 s), same sound; every frame outside 2203-3203 is bit-identical to the first version. The fast montage goes over the usual flashing guideline, as it did before.
