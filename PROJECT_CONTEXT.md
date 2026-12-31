@@ -29,7 +29,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | reviewed, ready to join, PR #2 | 2026-12-31 14:12 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | waiting for review, PR #5 | 2026-12-31 14:56 | 2026-12-31-1214-opencode-five-wardens.md |
 
-**Waiting for the owner:** nothing.
+**Waiting for the owner:** the laptop plugged in and the game closed, for pictures and measurements.
 
 ## 3. Decisions (newest first)
 - 2026-12-31 23:25 · **Decided** · Stillness and Clearwater are built next, in Claude Code. · (owner, in Claude Code)
@@ -81,6 +81,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 23:31 · Claude Code (claude-opus-5-6) · Stillness and Clearwater: rules built and tested on branch `feature/flames-still-water`. Still open: new pictures, whole fights in the real game, cost, all tests, merge. Paused because these need the graphics chip, which the owner is playing on, on battery.
 - 2026-12-31 23:23 · Claude Code (claude-opus-5-6) · Updated the owner's page with Hollow step and Undersand (`3de1e59`), at the owner's word.
 - 2026-12-31 23:16 · Claude Code (claude-opus-5-6) · Built Hollow step and Undersand (`3de1e59` on `build/farlantern`). All tests pass, last fights on barren and dune won in the real game, no measurable cost. Not on the page yet.
 - 2026-12-31 22:57 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `6b3b657` (Driftlight and the base for the flames), 14 files. `planet.js` and `flesh.js` on the page differ from git in line endings only · `6b3b657`
