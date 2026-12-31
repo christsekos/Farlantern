@@ -12,6 +12,9 @@ head('Its toll');
   const near = roll(9, 0).at[0], far = roll(24, 0).at[0]; ok(Math.abs(far - near - 15 / TOLL.v) < 0.15, 'they arrive later further away', (far - near).toFixed(2) + ' s'); ok(TOLL.gap[1] > 1.1 && TOLL.gap[2] > 1.1, 'one can land between two of them');
   const q = roll(12, 2, () => ({}), { secs: 8 }); ok(!q.A.zones.length && q.e.tolls.length === 3, 'a ring is gone once it has died away'); ok(roll(12, 2, () => ({}), { setting: 'light' }).most === 2, 'never more than two with danger on light');
   let cut = 0; { const D = duel(12, 2), { A, e, p } = D; A.list.length = 1; A.list[0] = e; e.state = 'rest'; e.dissolve = 0; A.mercy = 0; ring(A, e, 0.8); p.log.length = 0; p.run(5, () => { A.queue.length = 0; if (e.state === 'rest') e.t = 0; A.turnT = 0.2; return {}; }); cut = p.log.filter(q => q.type === 'hit').length + (e.stunT === 3 ? 0 : 9); } ok(cut === 0, 'a ring that is turned back stuns it and calls off the others');
+  // left to its own timing it may toll again while rings of the last toll still roll: those must roll on, not stop where they are and still hurt
+  let tolls = 0, stuck = 0; for (const seed of [20, 21, 22]) { const D = duel(13, 1, { seed }), { p, A, e } = D, was = new Map(); let mine = e.tolls; e.state = 'circle'; e.dissolve = 0; e.t = 0; e.ready = 0.5; p.run(60, q => { e.hp = e.max; e.stage = 1; e.callT = 1e9; A.queue.length = 0; p.light = 300; const v = mad(sub(q.pos, e.pos), q.up, -M.dot(sub(q.pos, e.pos), q.up)), l = len(v) || 1; return { move: mul(v, (l < 12 ? 5 : l > 15 ? -5 : 0) / l) }; }, 1 / 60, () => { if (e.tolls !== mine) { mine = e.tolls; tolls++; } for (const z of A.zones) if (z.toll) { if (was.get(z) === z.t && !A.down) stuck++; was.set(z, z.t); } return false; }); }
+  ok(tolls > 10 && !stuck, 'rings of the last toll roll on when it tolls again', `${tolls} tolls, ${stuck} frames with a ring that stood still`);
 }
 head('Its body');
 {

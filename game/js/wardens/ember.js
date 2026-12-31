@@ -157,5 +157,5 @@ export const ember = {
   skirt: e => [6.4, 7.2, 6.6][e.stage],
   eye: e => ({ r: 6, h: [20, 21, 17][e.stage], aim: 6, top: [15, 15, 12][e.stage], mark: [21, 22, 19][e.stage] }),
   pick(A, e, l) { return l < 26 && A.r() < 0.45 ? 'toll' : COMMON.pick(A, e, l); },
-  tick(A, e, h) { e.you = A.me; if (e.tolls) for (const z of e.tolls) z.t += h; }
+  tick(A, e, h) { e.you = A.me; if (!e.tolls) return; for (const z of e.tolls) z.t += h; for (const z of A.zones) if (z.toll && z.by === e && !e.tolls.includes(z)) z.t += h; /* rings of the last toll that still roll */ }
 };
