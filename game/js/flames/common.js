@@ -9,6 +9,8 @@ export const pure = col => [col[0], Math.min(col[1] / 0.52, 5), Math.min(col[2] 
 // The same for a wide, faint strip: the dimmer it is the redder fire() makes it, so the colour depends on its strength a.
 const FIRE = [[0.86, 0.13, 0.012], [1, 0.44, 0.07], [1, 0.86, 0.56]], step = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const soft = (col, a) => { const x = a * 0.5, p = step(0, 0.5, x), q = step(0.55, 1.5, x); return col.map((v, i) => v / mix(mix(FIRE[0][i], FIRE[1][i], p), FIRE[2][i], q)); };
+// A strand of light through the places P (from the eye) in its true colour. w, a: width and strength, numbers or functions of 0..1 along it.
+export const strand = (fx, P, w, a, seed, col) => { const n = P.length; for (let i = 0; i < n; i++) { const p = P[i], q = P[Math.min(n - 1, i + 1)], o = P[Math.max(0, i - 1)], x = q[0] - o[0], y = q[1] - o[1], z = q[2] - o[2], l = Math.hypot(x, y, z) || 1, e = i / (n - 1), b = typeof a === 'function' ? a(e) : a, c = soft(col, b); fx.pt(p[0], p[1], p[2], typeof w === 'function' ? w(e) : w, x / l, y / l, z / l, e, c[0], c[1], c[2], b, seed, 1, 1, i < n - 1 ? 1 : 0); } };
 const pale = (col, k) => col.map(v => mix(v, 1, k));
 
 // A small living light at p, moving at v: a bright seed, a soft halo and a tail of light behind it. night 0..1: in the dark the eye opens, so the halo needs less.
