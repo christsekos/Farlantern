@@ -152,7 +152,9 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 40. `tools/browser.mjs` takes over the place of a run that was cut off, instead of waiting five minutes for it.
 
 **Ideas, not started:** giants called down at a lit lantern; companions that refuse lava or ice; the companion visible inside the cockpit; in-game tips for winning light back.
-**Not on the private page yet:** points 35 to 39. Ask before updating it.
+**On the private page since 2026-12-31:** everything up to point 40. Ask the owner before each update of the page.
+
+41. Several agents may now work on this repo. What is happening now, the owner's decisions and the open questions live in `PROJECT_CONTEXT.md` on the branch `memory` (see `AGENT_WORKFLOW.md`). This file stays the technical record.
 
 ## Where it stands (2026-12-29)
 
