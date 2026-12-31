@@ -1,5 +1,5 @@
 # Five wardens at once (glacial, archipelago, dune, lumen, barren) · OpenCode in T3 Code · claude-opus-5-6
-**State:** in progress
+**State:** in progress. From 2026-12-31 13:35 the same chat goes on in Claude Code in T3 Code (claude-opus-5-6), because OpenCode was stopped by a usage limit.
 **Branch / PR:** one branch per world, `feature/warden-<world>`, all cut from `feature/world-wardens` at `7e90b8a`. One pull request each, back into `feature/world-wardens`. Nothing is merged from this chat.
 
 This chat coordinates and writes no warden itself. One subagent per world, all in parallel, each in its own worktree. Only the coordinator writes to this memory. The brief: `2026-12-31-1045-claude-world-wardens.md`. The rules: `2026-12-31-1108-claude-wardens-parallel.md`, Step 2.
@@ -16,7 +16,7 @@ This chat coordinates and writes no warden itself. One subagent per world, all i
 - Archipelago, first stage (`ed95791`): `archipelago.js` and its water in `archipelago-water.js`. The see-through effect copies the picture at half size and draws the water a second time: measure this one carefully on the slow chip in step 3.
 - All five first stages are built. Next to each other the outlines differ; two corrections are under way, the top of dune and the column of archipelago.
 ## Half done
-All five first stages.
+All five first stages are pushed. Stages two and three and the own attacks were only begun when the agents were cut off. Not committed at that moment: glacial (poses of the three stages, `glacial.js`, `glacial-crown.js`), lumen (`lumen-beam.js`, new), barren (`barren-carve.js`, new). Dune's new crest and archipelago's smoother column had no saved work yet.
 ## Next steps
 1. First stage of each: compare the outlines, show the owner pictures.
 2. Stages two and three and its own attack of each.
