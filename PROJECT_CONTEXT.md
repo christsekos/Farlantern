@@ -52,6 +52,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 12:16 · OpenCode in T3 Code (claude-opus-5-6) · Started five subagents at once, one per warden (glacial, archipelago, dune, lumen, barren), each in its own worktree on its own pushed branch; each has a reserved outline so that no two look alike · `sessions/2026-12-31-1214-opencode-five-wardens.md`
 - 2026-12-31 12:16 · Claude Code (claude-opus-5-6) · New README with a banner, three moving clips, pictures of the seven worlds and twelve creatures, controls and how to run it. Rendered through GitHub's own Markdown service, every link and picture found, run command tried · not committed yet
 - 2026-12-31 12:16 · OpenCode in T3 Code (claude-opus-5-6) · Ember warden: stages two and three and its own attack, the toll (rings that roll out and must be jumped, 1, 2 and 3 of them); 31 warden checks pass, real fight not played yet, speed not measured · `5efe878`
 - 2026-12-31 12:07 · OpenCode in T3 Code (claude-opus-5-6) · Ember warden: first stage built and shown to the owner in pictures by day and night, own mesh of glass sherds and basalt legs; it still fights like the common one, 117 action checks and 12 warden checks pass · `a217f44`

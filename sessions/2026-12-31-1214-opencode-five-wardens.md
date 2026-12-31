@@ -6,12 +6,14 @@ This chat coordinates and writes no warden itself. One subagent per world, all i
 
 ## Done
 - Claimed the five rows.
+- Five worktrees and branches, `.memory/` and the identity set in each, five subagents running since 2026-12-31 12:16 (claude-opus-5-6, extra high effort). Each one stops after a stage, reports, and is sent on at once.
+- Outlines reserved: glacial hangs in the air, blades down; archipelago one narrow flowing column with slow arms; dune one leaning, lopsided fin; lumen a wide low cup of petals on the ground; barren separate stones round an empty middle.
 ## Half done
-Everything else.
+All five first stages.
 ## Next steps
-1. Start the five subagents.
-2. Per warden: first stage and pictures for the owner, then stages two and three and its own attack, then every test, a real fight and a pull request.
-3. If two outlines look alike, one of them changes.
+1. First stage of each: compare the outlines, show the owner pictures.
+2. Stages two and three and its own attack of each.
+3. Every test, a real fight, and one pull request each.
 ## Watch out for
 - Speed is not measured here, that is step 3 of the parallel plan.
 - Ember belongs to another chat.
