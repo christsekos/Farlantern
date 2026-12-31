@@ -63,7 +63,7 @@ Farlantern is an original space-exploration game that runs in a browser. You fly
 | `game/js/wardens/index.js`, `common.js`, `<world>.js`, `tubes.js` | One file per kind of world for its warden, look and rules together. `index.js` explains what a warden can say about itself; `action.js` and `quell.js` only ask. `tubes.js` draws bending limbs |
 | `game/js/audio.js`, `ui.js`, `ui.css`, `props.js` | Music and sound; menus and display; detailed ship, suit and lantern models |
 | `tools/play.mjs`, `tour.mjs`, `fight.mjs` | Start the real game, play through ground and flight actions, fight with real buttons |
-| `tools/test-*.mjs` | Tests of the separate parts. `action-kit.mjs` holds the stand-in player, `warden-kit.mjs` the checks every warden must pass |
+| `tools/test-*.mjs` | Tests of the separate parts. `action-kit.mjs` holds the stand-in player, `warden-kit.mjs` the checks every warden must pass, `test-warden-eye.mjs` how well the camera shows them |
 | `docs/GAME.md`, `CREATURES.md`, `JOINING.md` | Game design, species guide, saved list of joining fixes |
 | `tools/browser.mjs` | Drives headless Chrome for real GPU screenshots, no dependencies |
 | `tools/views.mjs` | Named views, for example `node tools/views.mjs shots/a start night --q=high`; add `--jobs=1 --prof` for timings |
@@ -92,6 +92,8 @@ Frame order: shadows (4 cascades), g-buffer, occlusion, clouds, lighting, stars 
 - The ground texture repeats every 4 m, so anything finer near the feet has to come from the second, closer layer in `TERRAIN_FS`.
 - Pictures of the same view differ a little from run to run (terrain patches, clouds, wind). Compare sharpness only between runs made the same way.
 - Killing a test script leaves its browser slot locked for five minutes.
+- On battery the fast graphics chip of a laptop is held to a fraction of its power, and every timing comes out about four times too slow. Measure plugged in.
+- A CSS gradient that is painted in one layer together with fine lines and words can make Chrome build a new shader the first time it shows. All drawing waits for it, one to three seconds. A fade in the display needs `will-change: transform`, so that it has a layer of its own. The game's own timings show nothing of this: only a browser trace does (look for `createGraphicsPipeline`).
 
 ### GPU time per frame (one browser, nothing else running, 2026-12-29)
 
@@ -162,6 +164,10 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 44. Plug-in point for wardens: `action.js` and `quell.js` name no world any more. Proved by comparing whole fights slice by slice before and after, near and far, on both danger settings: identical. The six worlds without a warden of their own have a small file that shows the common one. `node tools/quell-shots.mjs acts day --world=ember` shows every move by the real rules, `node tools/fight.mjs 4 .6 110 --world=ember` plays the fight in the real game.
 45. Each warden decides how close the traveller can get (`skirt(e)` in its file), asked by `game.js` every frame. The common one and verdant keep the old widths of 5.6, 6 and 4.2 m. At 0 the obstacle is left out altogether: `player.js` adds 0.3 m to every obstacle, so a width of 0 alone would leave an invisible pole.
 
+46. All seven wardens are built and joined: ember a bell on legs of basalt (`toll`), glacial a crown of ice (`gyre`), archipelago standing water (`drag`), dune fins under the sand (`breach`), lumen a flower of dark petals (`dusk`), barren stones that close in (`close`). Each has three shapes, its own attack and its own test, `tools/test-warden-<world>.mjs`.
+47. The fight stood still for one to three seconds in its first moments, most often on the ember world. It was not the wardens: Chrome was building shaders for the fades behind the fight bar and the dials (see the fact above). The banner that names the warden did the same just before it rose. With layers of their own the longest frame of a whole ember fight is 35 ms, against pauses of 0.9 to 3.3 s before.
+48. The fight camera stands up to 3 m further back from a warden wider than 6 m. Lumen filled the picture for 93% of a fight, now 28%; the others did not change. `tools/test-warden-eye.mjs` measures this for all seven and fails with the old camera. A penalty for standing close to the warden was tried too and changed nothing, so it was left out.
+
 ## Where it stands (2026-12-29)
 
 **First complete version.** Landscapes, skies, 18 species, fights, riding, saving, sound and menus are all in `build/farlantern`. `art/land` and `art/sky` are fully merged and kept only as history.
@@ -174,7 +180,7 @@ Shadows are the largest part (3 to 5 ms). With a second browser running the same
 - The Kilnwalker's rider is small, because the animal is 8.6 m tall.
 - Planet labels overlap when several worlds lie in the same direction.
 - The camera passes through tree crowns when riding a tall animal.
-- The warden can hide the explorer for up to half a second when it changes stage, and still looks like slabs up close.
+- Barren's third shape looks loose, and glacial's low sweep is its weakest view.
 - Nights on the volcanic world are dark in the foreground, though no longer black; the ground around an unlit lantern stays very dark.
 - Members of a herd look alike.
 - Seen from orbit, round lakes in a regular pattern look like punched holes. Shore reeds look like bent plastic strips up close.
