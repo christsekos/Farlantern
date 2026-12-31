@@ -30,5 +30,7 @@ Rules for each agent:
 - **Do not measure speed** while others run, the numbers would mean nothing. That happens in step 3. `tools/browser.mjs` lets two browsers run at a time and the others wait, so a slow start is normal.
 - Show the owner pictures of the first stage, and go on without waiting unless the owner objects.
 
+**A mistake to avoid (found in ember):** if a zone counts its own time in `tick()` through a list on the warden, a new attack must not drop the zones of the last one while they still run. They would stop in place and still hurt. Test it by letting the warden attack by its own timing for a minute, not one attack at a time.
+
 ## Step 3: joining (Claude Code)
 Review each pull request, merge them one after the other, run every test, play each fight, measure the speed on both graphics chips, show the owner pictures. The page is updated only after the owner says yes.

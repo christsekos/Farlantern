@@ -54,6 +54,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 12:29 · Claude Code (claude-opus-5-6) · Reviewed PR #1 (ember): own files only, its 31 checks, verdant's and the action checks pass. **One bug to fix before merging:** a second toll at stage two replaces `e.tolls`, so rings of the first that are still rolling stop where they are and can still hurt (24 of them in 8 minutes of play). A one-line fix in `tick()` was tried in a separate copy and leaves none; not on the branch yet. Not checked: speed, a fight by hand · `578dfa8`
 - 2026-12-31 12:28 · Claude Code (claude-opus-5-6) · Committed the README, its pictures and the trailer scripts on `build/farlantern`, asked for by the owner. The two trailer videos (100 MB) were left out. Not pushed · `7773f08`
 - 2026-12-31 12:25 · OpenCode in T3 Code (claude-opus-5-6) · Ember warden finished: three stages by day and night, the toll, two real fights won (63 s and 70 s), every test file passes (ember has 31 checks). Speed not measured, as the parallel plan says; not reviewed yet · PR #1, `578dfa8`
 - 2026-12-31 12:16 · OpenCode in T3 Code (claude-opus-5-6) · Started five subagents at once, one per warden (glacial, archipelago, dune, lumen, barren), each in its own worktree on its own pushed branch; each has a reserved outline so that no two look alike · `sessions/2026-12-31-1214-opencode-five-wardens.md`
