@@ -1,0 +1,8 @@
+// A whole last fight in the real game, then the flame the warden leaves: node tools/wardenflame.mjs
+import { play } from './play-kit.mjs'; const b = await play({ size: [1600, 900] }), say = console.log; try {
+await b.eval(`FL.K.go('lumen')`); await b.sleep(3500); await b.eval(`(()=>{const K=FL.K,G=FL.G;K.light(4);G.s.light=150;K.at(G.body.lanterns[4]||G.body.lanterns[0],8);return 1})()`); await b.sleep(1200);
+await b.eval(`(()=>{const G=FL.G,L=G.body.lanterns.find(l=>!l.lit);FL.K.at(L,8);return 1})()`); await b.sleep(1200); await b.eval('FL.K.hold("KeyE",true)'); await b.wait('FL.G.action.hold', 7000); await b.eval('FL.K.hold("KeyE",false);FL.K.bot({skill:.9})');
+let end = ''; const T = Date.now(); while (Date.now() - T < 75000) { await b.sleep(700); end = await b.eval("(FL.K.log.findLast(e=>/^(clear|lost|fall)/.test(e[1]))||[]).join(' ')"); if (end) break; } say('fight:', end, ((Date.now() - T) / 1000).toFixed(0) + ' s'); await b.eval('FL.K.bot(null);1').catch(() => {});
+await b.sleep(7000); say('gift:', await b.eval(`JSON.stringify(FL.G.action.gift&&{kind:FL.G.action.gift.kind,fell:FL.G.action.gift.L===null,d:Math.round(FL.K.M.dist(FL.G.action.gift.p,FL.G.player.pos))})`), 'awake', await b.eval('FL.G.action.me.awake'), 'order', await b.eval('FL.G.s.order.length'), 'error', await b.eval('String(FL.error||"none")'));
+await b.eval(`(()=>{const G=FL.G,g=G.action.gift,M=FL.K.M,P=G.player;if(!g)return 0;const v=M.norm(M.flat(M.sub(g.p,P.pos),P.up));P.place(G.body,M.norm(M.sub(M.mad(M.mad(g.p,v,-7),M.cross(P.up,v),2.2),G.body.pos)),v);return 1})()`); await b.sleep(1500); await b.shot('shots/flames/fell.jpg');
+} catch (e) { say(String(e.stack || e).slice(0, 500)); } await b.end();

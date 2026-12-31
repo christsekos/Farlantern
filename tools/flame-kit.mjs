@@ -1,0 +1,18 @@
+// What every flame has to live up to: node tools/test-flame-<world>.mjs runs this and then its own checks.
+//   import { flame } from './flame-kit.mjs'; const { ok, meet, done } = await flame('lumen'); ok(...); done();
+//   meet({ foes, stage, warden, light, seed })   a traveller who carries the flame, with foes standing round. It returns the Play of action-kit.mjs
+import * as kit from './action-kit.mjs'; import { FLAMES, KINDS, known } from '../game/js/flames/index.js'; import { LightLook } from '../game/js/quell.js';
+const { ok, head, begin, keen, over, still, home, W, M, errors } = kit, { mad, rotAxis } = M;
+
+export async function flame(kind) {
+  const F = FLAMES[kind]; home.kind = kind; head(`${F.name}, the flame of the ${kind} worlds`);
+  ok(F.kind === kind && F.name && F.col?.length === 3 && F.col.every(x => x >= 0 && x <= 1.5), 'it has a name and a colour'); ok(F.built === true && F.won && F.tip && F.won.length < 60 && F.tip.length < 110, 'and says in a line what it does');
+  // foes: how many shades, 4 m away all round. warden: one of them instead, 9 m ahead. Nobody else turns up.
+  const meet = (o = {}) => { const p = begin(4, { light: 150, seed: 5, flames: [kind], ...o }), A = p.A; A.list.length = A.queue.length = 0; A.next = 1e9; p.foes = []; if (o.warden) { const e = A.spawn('warden', W.dir(home, mad(p.pos, p.f, 9)), { siege: true }); e.state = 'circle'; e.dissolve = 0; e.stage = o.stage || 0; e.ready = 1e9; p.foes.push(e); } else for (let i = 0; i < (o.foes || 0); i++) { const e = A.spawn('shade', W.dir(home, mad(p.pos, rotAxis(p.f, p.up, i / o.foes * M.TAU), o.r || 4)), { siege: true }); if (e) { e.state = 'circle'; e.dissolve = 0; e.ready = 1e9; p.foes.push(e); } } return p; };
+  { // whole fights, with and without it: still won, numbers sound, and the warden stays a fight
+    const go = flames => { let T = 0, won = 0, dirt = '', low = 300; for (let s = 0; s < 4; s++) { const p = begin(4, { seed: 60 + s * 11, light: 150, flames }); p.run(160, keen(0.75), 1 / 60, over); T += p.t / 4; if (p.ev.clear) won++; if (!p.clean) dirt = p.dirt; low = Math.min(low, p.min); } return { T, won, dirt, low }; }, a = go([]), b = go([kind]); ok(b.won >= Math.min(4, a.won) - 1 && !b.dirt, 'the last lantern can be won with it, and every number is sound', `${b.won} of 4 in ${b.T.toFixed(0)} s, without it ${a.won} in ${a.T.toFixed(0)} s, lowest light ${b.low.toFixed(0)}` + (b.dirt ? ' ' + b.dirt : '')); ok(b.T > a.T * 0.6, 'and does not decide the fight by itself'); }
+  { // drawing without a graphics chip, through every move
+    const R = { frame: 0, lights: [], beams: [] }, L = new LightLook(R), fx = L.fx, p = meet({ foes: 5 }), A = p.A; let bad = '', lamps = 0; const cam = { pos: [0, 0, 0] }, t0 = performance.now(); let n = 0; for (const kindOf of ['sweep', 'sweep', 'sweep', 'turn', 'dodge', 'burst', 'gather', 'wave']) { A.strike(kindOf, p.pos, p.f); for (let i = 0; i < 40; i++) { p.frame(1 / 60, still); R.frame++; R.lights.length = 0; cam.pos = mad(mad(p.pos, p.up, 2), p.f, -5); fx.begin(cam, 1 / 60, i / 40); A.each('draw', L, cam, 1 / 60); n++; lamps = Math.max(lamps, R.lights.length); for (const b of [fx.spark, fx.rib, fx.pool, fx.shards, fx.tubes, fx.vines, fx.smoke]) for (let k = 0; k < b.n * b.k; k++) if (!Number.isFinite(b.d[k])) bad = 'a number that is none'; } }
+    ok(!bad, 'every picture of it is sound', bad); ok(lamps <= 2, 'it asks for two real lights at most', lamps + ''); ok((performance.now() - t0) / n < 3, 'and it is quick', ((performance.now() - t0) / n).toFixed(2) + ' ms a frame with the whole fight'); }
+  return { ...kit, F, FLAMES, KINDS, known, meet, done() { ok(!errors.length, 'nothing was reported as an error', errors.slice(0, 2).join(' | ').slice(0, 300)); kit.done(); } };
+}

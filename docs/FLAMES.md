@@ -82,14 +82,20 @@ Each flame gets a file of its own, plugged in the way the wardens are, so severa
 | Step | What | Who | Needs |
 |---|---|---|---|
 | 0 | **The way back on the star chart.** Done | | |
-| 1 | **Foundation:** `flames/index.js`, the hooks below, the save, the flame left by a warden, the lights on the pack, older saves, a test kit. One flame proves it: Driftlight | one agent | nothing |
+| 1 | **Foundation.** Done, see below: `flames/index.js`, the hooks below, the save, the flame left by a warden, the lights on the pack, older saves, a test kit. One flame proves it: Driftlight | one agent | nothing |
 | 2 | **Six flames**, one file and one test each: `flames/verdant.js`, `glacial.js`, `archipelago.js`, `dune.js`, `barren.js`, `ember.js` | up to six agents at once | 1 |
 | 3 | **The place:** `darkstar.js` with the hole in every sky and on the chart, the ground, the ring, and the course of the fight | one agent, may run beside step 2 | 1 |
 | 4 | **The last warden**, `wardens/last.js`: its look, its shrinking, the seven borrowed blows, the help from the lanterns | one agent | 2 and 3 |
 | 5 | **The ending**, `ending.js`, its music, the companion, the new star in every sky | one agent | 3 |
 | 6 | **Joining:** balance, whole fights by day and night, speed, pictures, the owner plays it | one agent | all |
 
-What step 1 has to add, because the code has no place for it yet:
+**Building one of the six flames (step 2).** Everything a flame may use is listed at the top of `game/js/flames/index.js`; `lumen.js` is the finished example.
+1. Change only `game/js/flames/<world>.js` and write `tools/test-flame-<world>.mjs`. If the shared code lacks something, write it down in the pull request instead of changing it: five others are working on top of it.
+2. `const { ok, meet, done } = await flame('<world>')` from `tools/flame-kit.mjs` runs the common checks (sound numbers, whole fights with and without the flame, drawing, cost). Then come the flame's own.
+3. Set `built: true`, with `won` and `tip`. From then on the warden of that world leaves it behind.
+4. Take pictures in the real game by day and by night (`tools/flame-shots.mjs` shows how) and look at them. Colours keep their hue only through `common.js`.
+
+What step 1 added, because the code had no place for it:
 - `action.js`: foes that are held or slowed, a chance to soften a blow before it takes light (`blow()` does not know who struck), a stun and a rest of changing length, waves that follow one another, a slip that lasts longer than one push, something that floats and can be picked up.
 - `player.js`: the step in the air before the jetpack is armed, the glide, skimming on water, panes one can stand on.
 - `game.js`: the scan. It does nothing while another wave of light is still running, and its marks stop at 95 m. Keep the changes few and join `feature/creature-character` first, since it works on the same file.

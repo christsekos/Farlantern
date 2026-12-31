@@ -1,6 +1,7 @@
 // Short lessons at the bottom of the screen. Each one waits for the moment it is needed, one at a time, and never comes back once it is understood.
 import { dist } from './math.js';
 import { wardenOf } from './wardens/index.js';
+import { FLAMES } from './flames/index.js';
 
 const HOLD = 3.2; // seconds a lesson stays at least, so that it can be read
 const LOW = 30, REKINDLE = 40, WARP = 100;
@@ -53,4 +54,9 @@ export function roamTips(o, T) {
     { id: 'fly', text: 'Mouse steers, W speeds up, Space lifts, Shift boosts', on: ship, done: ship && o.shipAlt > 300 },
     { id: 'pulse', text: 'Out in space, hold R for the pulse drive', on: ship && o.alt >= 60000, done: o.pulse > 0.3 }
   ];
+}
+
+// What the last flame changed. It goes once the flame was used, or after it had time to be read.
+export function flameTips(A) {
+  const k = A.own[A.own.length - 1], F = k && FLAMES[k]; return F && F.built && F.tip ? [{ id: 'use.' + k, text: F.tip, on: A.me.mode === 'foot' && !A.gift, long: 14 }] : [];
 }

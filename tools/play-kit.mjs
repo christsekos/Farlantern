@@ -1,7 +1,7 @@
 // Opens the real game for scripted play. The stand-in player presses real buttons and never touches the rules.
 import { open } from './browser.mjs';
-export async function play({ size = [1600, 900], q = 'high', start = true } = {}) {
-  const b = await open({ size });
+export async function play({ size = [1600, 900], q = 'high', start = true, gpu = 'high' } = {}) {
+  const b = await open({ size, gpu });
   await b.goto(`game/index.html?play=new&q=${q}`); await b.wait('window.FL&&(FL.booted||FL.error)', 90000); if (start) { await b.wait('FL.G.mode==="foot"', 5000); await b.sleep(1200); await b.eval(KIT); }
   b.say = async x => { const v = await b.eval(x); console.log(typeof v === 'string' ? v : JSON.stringify(v)); return v; };
   b.end = async () => { console.log([...new Set(b.logs())].filter(x => !/favicon/.test(x)).slice(0, 8).join('\n').slice(0, 2500)); await b.close(); process.exit(); };
@@ -17,6 +17,8 @@ const KIT = `(async()=>{ const M = await import('./js/math.js'), G = FL.G, P = G
   // to a lantern on a world of this kind, by day; in another system if there is none here
   K.go = async kind => { if (G.body.kind !== kind) { const { makeSystem } = await import('./js/universe.js'), at = s => makeSystem(s).bodies.findIndex(b => b.kind === kind && !b.gas); let s = G.s.seed; while (at(s) < 0 && s < 500) s++; if (s !== G.s.seed) G.enter(s); const b = G.W.sys.bodies[at(s)], L = b.lanterns[0], d = M.norm(M.mad(L.d, L.f.f, -30 / b.R)); G.ship.place(b, M.norm(M.mad(L.d, L.f.f, -90 / b.R)), L.f.f, true); P.place(b, d, L.f.f); G.W.setSun(M.norm(M.mad(M.mul(L.d, .7), L.f.r, .6)), G.W.axis); FL.R.reset = 2; } return 1; };
   K.light = n => { for (let i = 1; i <= n; i++) { const L = G.body.lanterns[i]; L.lit = true; G.s.lit[L.id] = 1; } };
+  // the flames of these worlds, or all of them
+  K.flames = (...k) => { G.s.flames = k[0] === 'all' ? Object.keys(A.q) : k; };
   K.press = c => I.hit.add(c); K.hold = (c, on) => on ? (I.down.has(c) || (I.down.add(c), I.hit.add(c))) : I.down.delete(c); K.btn = (n, on) => on ? (I.btn.has(n) || (I.btn.add(n), I.hit.add('Mouse' + n))) : I.btn.delete(n);
   // turn the view with mouse movement, as a hand would: at most 6 radians a second, a little late
   K.face = (v, k = 1) => { const y = Math.atan2(M.dot(M.cross(P.head, M.flat(v, P.up)), P.up), M.dot(P.head, M.flat(v, P.up))); I.dx += Math.max(-0.1, Math.min(0.1, -y * 0.14 * k)) / (0.0021 * I.sens); return Math.abs(y); };
