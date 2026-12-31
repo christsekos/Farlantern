@@ -9,9 +9,9 @@ const VS = HEAD + `
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aU; uniform vec3 uO;
 out vec3 vRel,vN,vU; void main(){ vRel=uO+aP; vN=aN; vU=aU; gl_Position=uVP*vec4(vRel,1); }`;
 const FS = HEAD + `in vec3 vRel,vN,vU; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; uniform float uId; uniform vec3 uSandC,uEX,uEZ,uUpW; uniform sampler2DArray uDet;
-void main(){ vec2 p=vU.xy; vec4 a=texture(uDet,vec3(p*.25,2.)),b=texture(uDet,vec3(mat2(.81,.59,-.59,.81)*p*1.1,2.)),c=texture(uDet,vec3(p.yx*.061+.3,1.)); float near=smoothstep(26.,5.,length(vRel)),fr=1.-vU.z; if(vU.z>.66+.34*ign(gl_FragCoord.xy)*(.5+c.w)) discard; /* its rim melts into the land */
- vec3 N=normalize(vN); float ph=dot(p,vec2(4.4,2.6))+a.w*.6+c.w*13.,t=fract(ph); vec2 d=(a.xy*2.-1.)*.42+(b.xy*2.-1.)*.3*near+vec2(.86,.51)*(t<.66?-.2*sin(t/.66*PI):.46*sin((t-.66)/.34*PI))*.6*smoothstep(.15,.6,vU.z)*smoothstep(60.,20.,length(vRel)); N=normalize(N+uEX*d.x+uEZ*d.y);
- vec3 al=uSandC*(.74+.5*a.w)*(1.+(b.w-.5)*.3*near)*(1.+(c.w-.5)*.25)*mix(1.08,.96,fr*fr); /* what was turned up last is a little darker */
+void main(){ vec2 p=vU.xy; vec4 a=texture(uDet,vec3(p*.25,2.)),b=texture(uDet,vec3(mat2(.81,.59,-.59,.81)*p*1.1,2.)),c=texture(uDet,vec3(p.yx*.061+.3,1.)); float near=smoothstep(26.,5.,length(vRel)),fr=1.-vU.z; if(fr<.004) discard; /* its rim is no cut: it dips into the land, a little unevenly */
+ vec3 N=normalize(vN); float ph=dot(p,vec2(4.4,2.6))+a.w*.6+c.w*13.,t=fract(ph); vec2 d=(a.xy*2.-1.)*.42+(b.xy*2.-1.)*.3*near+vec2(.86,.51)*(t<.66?-.2*sin(t/.66*PI):.46*sin((t-.66)/.34*PI))*.42*smoothstep(.15,.6,vU.z)*smoothstep(60.,20.,length(vRel)); N=normalize(N+uEX*d.x+uEZ*d.y);
+ vec3 al=uSandC*vec3(.98,.94,.96)*(.74+.5*a.w)*(1.+(b.w-.5)*.3*near)*(1.+(c.w-.5)*.25)*mix(1.08,.96,fr*fr); /* what was turned up last is a little darker */
  o0=vec4(sqrt(clamp(al,0.,1.)),.93); o1=vec4(N*.5+.5,0.); o2=vec4(0.,0.,mix(1.,.6,smoothstep(.86,1.,fr))*(.7+.3*a.z),uId); }`;
 
 export class Sand {

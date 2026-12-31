@@ -10,8 +10,12 @@ const { sin, cos, abs, min, max, exp, pow, PI, hypot, random, sqrt } = Math;
 
 const SPIN = 0, LX = 1, LZ = 2, SINK = 3, OPEN = 4, FALL = 5, FLAT = 6, N = 7; // what the springs carry: its turn, how it leans, how deep it stands, how far the plates part, how far it has fallen on the ring, and how flat it lies
 const DEEP = 36; // how far below the sand it goes, in metres, when it is all the way under
+const LEE = PI / 6; // the side to which its plates reach out, as an angle from its right towards its back
 const GRAIN = 320, HALO = 26, FOOT = 46; // grains of sand in the air; splinters that hang round the spark, and those round its foot
 const lift = (B, x, y, z) => [B[0] * x + B[3] * y - B[6] * z, B[1] * x + B[4] * y - B[7] * z, B[2] * x + B[5] * y - B[8] * z];
+
+// The other way round: a direction of the world as seen from the warden.
+const lift2 = (B, x, y, z) => [x * B[0] + y * B[1] + z * B[2], x * B[3] + y * B[4] + z * B[5], -(x * B[6] + y * B[7] + z * B[8])];
 
 class Dune {
   constructor(st) {
@@ -31,6 +35,8 @@ class Dune {
 
     // ---- the pose: it carves from side to side as it goes, and the plates stir against each other
     const carve = sin(st.dist * 0.42) * sat(st.sp) * out, to = [0.16 * sin(t * 0.21) + 0.2 * carve, 0.05 * sin(t * 0.37) - vx * 0.05 * out + 0.07 * carve, 0.04 * sin(t * 0.31 + 2) - vz * 0.05 * out, 0.35 + 0.3 * sin(t * 0.5) + 0.3 * abs(carve), 0.12 * sin(t * 0.4), 0, 0], om = [1.7, 2.6, 2.6, 2.2, 2.5, 4, 4], set = (i, x, k) => { to[i] = mix(to[i], x, k); };
+    if (it.lamp) { // its long side keeps away from the lantern: it turns in the sand until there is room
+      const L = lift2(B, it.lamp[0] - it.pos[0], it.lamp[1] - it.pos[1], it.lamp[2] - it.pos[2]), far = hypot(L[0], L[2]), a = LEE + to[SPIN] - Math.atan2(L[2], L[0]), g = Math.atan2(sin(a), cos(a)); if (!this.shy || abs(g) > 0.35) this.shy = g < 0 ? -1 : 1; to[SPIN] += this.shy * max(0, 1.35 - g * this.shy) * ss(30, 22, far); }
     to[SINK] += 32 * (1 - born); to[SPIN] += 2.6 * (1 - born);
     if (slam > 0) { set(SPIN, 0, slam); set(LX, 0, slam); set(LZ, 0.42 * (1 - d), slam); set(OPEN, mix(0.5, 0, d), slam); set(FALL, d, slam); set(SINK, 0, slam); om[SPIN] = 4; if (d > 0) om[LZ] = om[FALL] = om[SINK] = om[OPEN] = 14; }
     if (low > 0) { const y = this.way; set(SPIN, -1.5 * (1 - min(1, y)) + 1.7 * max(0, y - 1), low); set(LX, 0, low); set(LZ, 0, low); om[LX] = om[LZ] = 6; set(FLAT, 1, low); set(SINK, 0, low); om[SPIN] = y > 0.02 && y < 1.98 ? 18 : 4; om[FLAT] = y > 0.02 ? 16 : 7; }
@@ -60,7 +66,7 @@ class Dune {
     if (k > 0.02) G.lay(n1, M, true, (i, j, o) => {
       let c, a = 0, sd = 1; if (i < SIDE) c = i / (SIDE - 1); else if (i < SIDE + CAP) { c = 1; a = (i - SIDE + 1) / (CAP + 1) * PI; } else if (i < 2 * SIDE + CAP) { c = 1 - (i - SIDE - CAP) / (SIDE - 1); sd = -1; } else { c = 0; a = PI + (i - 2 * SIDE - CAP + 1) / (CAP + 1) * PI; }
       const q = c * (n - 1), e = min(n - 2, q | 0), f = q - e, A = F[e], C = F[e + 1], x = mix(A[0], C[0], f), z = mix(A[1], C[1], f); let tx = C[0] - A[0], tz = C[1] - A[1]; const l = hypot(tx, tz) || 1; tx /= l; tz /= l; let nx = tz * sd, nz = -tx * sd; if (a > 0) { const b = a > PI ? a - PI : a, g = a > PI ? -1 : 1, ca = cos(b), sa = sin(b); nx = g * (tz * ca + tx * sa); nz = g * (-tx * ca + tz * sa); }
-      const push = max(0, (nx * vx + nz * vz) / go) * this.wake, lee = max(0, -(nx * vx + nz * vz) / go) * this.wake, r = j / (M - 1), wide = 3.6 + 0.9 * push + 2 * lee, R = wide * pow(r, 1.1), end = 0.72 + 0.28 * pow(sin(PI * clamp(c, 0.06, 0.94)), 0.5), px = x + nx * R, pz = z + nz * R, gx = X + rx * px + bx * pz, gz = Z + rz * px + bz * pz, ro = Sand.rough(gx, gz), H = (0.95 + 0.7 * push - 0.3 * lee + 0.22 * ro) * k * end; o[0] = gx; o[1] = gz; o[2] = H * pow(1 - r * r, 2) + (0.08 + 0.1 * push) * ro * sin(PI * r) + 0.04 - 0.05 * r; o[3] = r;
+      const push = max(0, (nx * vx + nz * vz) / go) * this.wake, lee = max(0, -(nx * vx + nz * vz) / go) * this.wake, r = j / (M - 1), wide = 3.6 + 0.9 * push + 2 * lee, R = wide * pow(r, 1.1), end = 0.72 + 0.28 * pow(sin(PI * clamp(c, 0.06, 0.94)), 0.5), px = x + nx * R, pz = z + nz * R, gx = X + rx * px + bx * pz, gz = Z + rz * px + bz * pz, ro = Sand.rough(gx, gz), H = (0.95 + 0.7 * push - 0.3 * lee + 0.22 * ro) * k * end; o[0] = gx; o[1] = gz; o[2] = H * pow(1 - r * r, 2) + (0.08 + 0.1 * push) * ro * sin(PI * r) + 0.05 - (0.34 + 0.12 * ro) * r * r * r; o[3] = r;
     });
     // it throws sand up where it cuts through the ground
     this.spill += dt * (1.5 + 26 * this.wake) * k * (1 - 0.6 * st.lod); while (this.spill > 1) { this.spill--; const c = random() * (n - 1), e = min(n - 2, c | 0), x = mix(F[e][0], F[e + 1][0], c - e), z = mix(F[e][1], F[e + 1][1], c - e), a = random() * TAU, g = 0.4 + 2.2 * this.wake; this.throw(it, x, 0.5, z, cos(a) * g + vx * 0.9, 0.6 + 2.4 * this.wake * random(), sin(a) * g + vz * 0.9, 0.05 + 0.06 * random(), 0.7 + 0.5 * random()); }
@@ -72,18 +78,18 @@ class Dune {
     // the ridge: three places ahead of its head, then the way it came
     if (T.length > 2) { const H = T[0], N = T[2]; let dx = (on ? G.X : H[0]) - N[0], dz = (on ? G.Z : H[1]) - N[1]; const l = hypot(dx, dz) || 1; dx /= l; dz /= l; const hx = on ? G.X : H[0], hz = on ? G.Z : H[1], c = z && !z.cut ? G.spot(z.p) : null, low = (x, y) => (c ? 0.15 + 0.85 * ss(z.r * 0.7, z.r * 1.25, hypot(x - c[0], y - c[1])) : 1) /* below the marked ring it goes deep */, n = T.length + 3, M = this.lite ? 7 : 9; G.lay(n, M, false, (i, j, o) => {
       const lead = 3 - i, p = lead > 0 ? null : T[i - 3], x = p ? p[0] : hx + dx * [0.2, 1.3, 2.3][lead - 1], y = p ? p[1] : hz + dz * [0.2, 1.3, 2.3][lead - 1], a = p ? T[max(0, i - 4)] : H, b = p ? T[min(T.length - 1, i - 2)] : null; let tx = p ? a[0] - b[0] : dx, tz = p ? a[1] - b[1] : dz; const m = hypot(tx, tz) || 1; tx /= m; tz /= m;
-      const r = j / (M - 1) * 2 - 1, age = p ? p[2] : 0, front = p ? 1 : [0.92, 0.55, 0][lead - 1], k = front * low(x, y) * (p ? exp(-age * 0.75) * ss(3, 2.2, age) : this.head), W = (1.5 + 1.3 * (p ? 1 : front) + 0.5 * min(1, age)) * r, q = 1 - r * r, gx = x - tz * W, gz = y + tx * W, ro = Sand.rough(gx, gz); o[0] = gx; o[1] = gz; o[2] = k * (1.55 * q * q - 0.55 * exp(-r * r * 26) * min(1, age * 2) + 0.35 * ro * q) - 0.12 * r * r + 0.03; o[3] = abs(r);
+      const r = j / (M - 1) * 2 - 1, age = p ? p[2] : 0, front = p ? 1 : [0.92, 0.55, 0][lead - 1], k = front * low(x, y) * (p ? exp(-age * 0.75) * ss(3, 2.2, age) : this.head), W = (1.5 + 1.3 * (p ? 1 : front) + 0.5 * min(1, age)) * r, q = 1 - r * r, gx = x - tz * W, gz = y + tx * W, ro = Sand.rough(gx, gz); o[0] = gx; o[1] = gz; o[2] = k * (1.55 * q * q - 0.55 * exp(-r * r * 26) * min(1, age * 2) + 0.35 * ro * q) - (0.3 + 0.1 * ro) * r * r + 0.03; o[3] = abs(r);
     }); }
     // rings of sand thrown up where it went down and where it came out
-    this.scars = this.scars.filter(s => (s[2] += dt) < 5); for (const s of this.scars) { const g = ss(0, 0.25, s[2]) * ss(5, 2.5, s[2]), R = 3.4 + 1.2 * s[3] * ss(0, 0.4, s[2]), W = 2.6; G.lay(30, 6, true, (i, j, o) => { const a = i / 30 * TAU, r = j / 5 * 2 - 1, R1 = R + W * r, x = s[0] + cos(a) * R1, z = s[1] + sin(a) * R1, q = 1 - r * r; o[0] = x; o[1] = z; o[2] = g * q * q * (0.35 + 0.3 * s[3]) * (1 + 0.8 * Sand.rough(x, z)) - 0.1 * r * r; o[3] = abs(r); }); }
-    if (z && !z.cut && z.t < z.T) { const k = pow(sat(z.t / z.T), 2.2), c = G.spot(z.p); G.lay(26, 7, true, (i, j, o) => { const a = i / 26 * TAU, r = j / 6, x = c[0] + cos(a) * r * z.r * 0.95, y = c[1] + sin(a) * r * z.r * 0.95, q = 1 - r * r; o[0] = x; o[1] = y; o[2] = k * (0.42 * q * (0.6 + r) + 0.4 * q * Sand.rough(x * 1.5, y * 1.5) + 0.07 * q * sin(st.t * 40 + r * 9)) + 0.05 * q - 0.12 * r * r; o[3] = r; });
+    this.scars = this.scars.filter(s => (s[2] += dt) < 5); for (const s of this.scars) { const g = ss(0, 0.25, s[2]) * ss(5, 2.5, s[2]), R = 3.4 + 1.2 * s[3] * ss(0, 0.4, s[2]), W = 2.6; G.lay(30, 6, true, (i, j, o) => { const a = i / 30 * TAU, r = j / 5 * 2 - 1, R1 = R + W * r, x = s[0] + cos(a) * R1, z = s[1] + sin(a) * R1, q = 1 - r * r; o[0] = x; o[1] = z; o[2] = g * q * q * (0.35 + 0.3 * s[3]) * (1 + 0.8 * Sand.rough(x, z)) - 0.3 * r * r + 0.03; o[3] = abs(r); }); }
+    if (z && !z.cut && z.t < z.T) { const k = pow(sat(z.t / z.T), 2.2), c = G.spot(z.p); G.lay(26, 7, true, (i, j, o) => { const a = i / 26 * TAU, r = j / 6, x = c[0] + cos(a) * r * z.r * 0.95, y = c[1] + sin(a) * r * z.r * 0.95, q = 1 - r * r; o[0] = x; o[1] = y; o[2] = k * (0.42 * q * (0.6 + r) + 0.4 * q * Sand.rough(x * 1.5, y * 1.5) + 0.07 * q * sin(st.t * 40 + r * 9)) + 0.05 * q - 0.26 * r * r; o[3] = r; });
       if (random() < dt * (10 + 60 * k)) { const a = random() * TAU, r = z.r * 0.8 * sqrt(random()), v = this.in(z.p, it.pos); this.throw(it, v[0] + cos(a) * r, v[1] + 1.6 * k, v[2] + sin(a) * r, cos(a) * 1.5, 2 + 4 * k * random(), sin(a) * 1.5, 0.04 + 0.05 * random(), 0.7 + 0.5 * random()); } }
     // sand sprays from its head, and a cold light goes with it
     if (this.head > 0.05) { const O = Q.O, up = [B[3], B[4], B[5]], sp = st.v, k = this.head; fx.patch(O[0] + up[0] * 0.8, O[1] + up[1] * 0.8, O[2] + up[2] * 0.8, 5.5, 0.4, 0.5, 1, (0.5 + 1.1 * fx.night) * k, up, 1); this.spray = (this.spray || 0) + dt * 70 * k; while (this.spray > 1) { this.spray--; const a = random() * TAU, s = this.in([it.pos[0] + sp[0], it.pos[1] + sp[1], it.pos[2] + sp[2]], it.pos); this.throw(it, cos(a) * 1.1, 1.1, sin(a) * 1.1, s[0] * 0.35 + cos(a) * 2.4, 2 + 3 * random(), s[2] * 0.35 + sin(a) * 2.4, 0.04 + 0.06 * random(), 0.6 + 0.5 * random()); }
       if (random() < dt * 16 * k) { const g = this.out(0, 1.2, 0), e = () => (random() - 0.5) * 3; fx.ember(it.pos[0] + g[0], it.pos[1] + g[1], it.pos[2] + g[2], e() + up[0] * 4, e() + up[1] * 4, e() + up[2] * 4, 0.05 + 0.05 * random(), 0.6 + 0.5 * random(), random() < 0.6 ? 1 : 3); } }
   }
   // A place of the world as seen from the warden.
-  in(p, from) { const B = this.B, x = p[0] - from[0], y = p[1] - from[1], z = p[2] - from[2]; return [x * B[0] + y * B[1] + z * B[2], x * B[3] + y * B[4] + z * B[5], -(x * B[6] + y * B[7] + z * B[8])]; }
+  in(p, from) { return lift2(this.B, p[0] - from[0], p[1] - from[1], p[2] - from[2]); }
   // It breaks out: sand goes up all round it.
   erupt(Q, it) { for (let i = 0; i < 170; i++) { const a = random() * TAU, r = 2 + 4 * random(), v = 2 + 7 * random(); this.throw(it, cos(a) * r, 0.5, sin(a) * r, cos(a) * v, 6 + 12 * random() * random() + 3 * random(), sin(a) * v, 0.05 + 0.1 * random() * random(), 1.2 + 0.8 * random()); } for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, p = this.out(cos(a) * 3, 0.5, sin(a) * 3), g = this.out(cos(a) * 5, 3 + 3 * random(), sin(a) * 5); Q.fx.puff(it.pos[0] + p[0], it.pos[1] + p[1], it.pos[2] + p[2], g[0], g[1], g[2], 1, 4, 1.6, 0.5); } for (let i = 0; i < 26; i++) { const a = random() * TAU, p = this.out(cos(a) * 3, 0.5, sin(a) * 3), g = this.out(cos(a) * 6, 8 + 8 * random(), sin(a) * 6); Q.fx.ember(it.pos[0] + p[0], it.pos[1] + p[1], it.pos[2] + p[2], g[0], g[1], g[2], 0.06 + 0.06 * random(), 1 + random(), i % 3 ? 3 : 1); } }
   // A grain of sand, or a handful: place and speed as seen from the warden.
@@ -138,7 +144,7 @@ export const dune = {
   ...COMMON, Look: Dune, moves: { ...COMMON.moves, breach },
   pick(A, e, l) { const q = A.r(), L = A.hold?.L, far = !L || dist(A.me.foot, L.p) > 6.5; if (far && q < (l < 14 ? 0.36 : 0.6) && (e.last !== 'breach' || q < 0.12)) return (e.last = 'breach'); return (e.last = COMMON.pick(A, e, l)); },
   // e.deep: how far it is under the sand, 0..1. Whatever ends the attack, a lost shell, a blow turned back or the fire, brings it up again.
-  tick(A, e, h) { e.you = A.me; if (e.dive && (e.move !== 'breach' || e.state !== 'wind' && e.state !== 'lunge')) e.dive = null; e.deep = clamp((e.deep || 0) + (e.dive && !e.dive.up ? h / DIVE.down[e.dive.leg ? 1 : 0] : -h / DIVE.up), 0, 1); },
+  tick(A, e, h) { e.you = A.me; e.lamp = A.hold?.L?.p; if (e.dive && (e.move !== 'breach' || e.state !== 'wind' && e.state !== 'lunge')) e.dive = null; e.deep = clamp((e.deep || 0) + (e.dive && !e.dive.up ? h / DIVE.down[e.dive.leg ? 1 : 0] : -h / DIVE.up), 0, 1); },
   away: e => e.deep > 0.8,
   // While it goes down and comes up it stays where it is. Under the sand it goes its own way, round the traveller and then to the marked place.
   move(A, e, h, want) {
