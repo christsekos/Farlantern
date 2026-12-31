@@ -14,7 +14,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: glacial | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-glacial` | in progress: stages two and three, own attack | 2026-12-31 12:53 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: archipelago | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-archipelago` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: dune | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-dune` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
-| Warden: lumen | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
+| Warden: lumen | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | in progress: stages two and three, own attack | 2026-12-31 13:08 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
 
 **Waiting for the owner:** nothing. All six wardens can start, the second group after the first.
@@ -54,6 +54,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 13:08 · OpenCode in T3 Code (claude-opus-5-6) · Lumen warden: first stage built and shown to the owner in pictures by day and night, a wide cup of dark petals on the ground that breathes and parts like a gate when the traveller comes near; its 26 checks and 117 action checks pass, other test files not run yet · `a0341c5`
 - 2026-12-31 12:53 · OpenCode in T3 Code (claude-opus-5-6) · Glacial warden: first stage built and shown to the owner in pictures by day and night, a hanging crown with its blades pointing down, own mesh; its 22 checks and 117 action checks pass, other test files not run yet · `e1230e6`
 - 2026-12-31 12:36 · Claude Code (claude-opus-5-6) · Fixed the rings that stood still in PR #1 (ember), as the owner asked. New check: three minutes at stage two by its own timing, fails without the fix. Every test file passes, ember has 32 checks. Ready to join; speed and a fight in the real game come then · `535e1b0`
 - 2026-12-31 12:29 · Claude Code (claude-opus-5-6) · Reviewed PR #1 (ember): own files only, its 31 checks, verdant's and the action checks pass. **One bug to fix before merging:** a second toll at stage two replaces `e.tolls`, so rings of the first that are still rolling stop where they are and can still hurt (24 of them in 8 minutes of play). A one-line fix in `tick()` was tried in a separate copy and leaves none; not on the branch yet. Not checked: speed, a fight by hand · `578dfa8`
