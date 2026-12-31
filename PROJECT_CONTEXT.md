@@ -13,8 +13,8 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Flame: verdant, Rootlight | free. Own worktree, branch `feature/flame-verdant` from `build/farlantern`, files `game/js/flames/verdant.js` and `tools/test-flame-verdant.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
 | Flame: glacial, Stillness | free. Own worktree, branch `feature/flame-glacial` from `build/farlantern`, files `game/js/flames/glacial.js` and `tools/test-flame-glacial.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
 | Flame: archipelago, Clearwater | free. Own worktree, branch `feature/flame-archipelago` from `build/farlantern`, files `game/js/flames/archipelago.js` and `tools/test-flame-archipelago.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
-| Flame: dune, Undersand | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/dune.js` and `tools/test-flame-dune.mjs` | in progress | 2026-12-31 22:57 | |
-| Flame: barren, Hollow step | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/barren.js` and `tools/test-flame-barren.mjs` | in progress | 2026-12-31 22:57 | |
+| Flame: dune, Undersand | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/dune.js` and `tools/test-flame-dune.mjs` | done, `3de1e59` | 2026-12-31 23:16 | |
+| Flame: barren, Hollow step | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/barren.js` and `tools/test-flame-barren.mjs` | done, `3de1e59` | 2026-12-31 23:16 | |
 | Flame: ember, Toll | free. Own worktree, branch `feature/flame-ember` from `build/farlantern`, files `game/js/flames/ember.js` and `tools/test-flame-ember.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
 | Review of the plan `docs/FLAMES.md` | Gemini Neon High in Antigravity, a separate copy, local branch `review/flames`, writes only `docs/FLAMES_REVIEW.md` | done: the plan is in its second version, `49c26d9` | 2026-12-31 21:58 | |
 | Tips for new players | Claude Code (claude-opus-5-6), a separate copy, branch `feature/tips`, files `game/js/tips.js`, `game.js`, `action.js` | done: on `build/farlantern` at `91d8ace`, and on the owner's page | 2026-12-31 21:30 | |
@@ -29,7 +29,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | reviewed, ready to join, PR #2 | 2026-12-31 14:12 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | waiting for review, PR #5 | 2026-12-31 14:56 | 2026-12-31-1214-opencode-five-wardens.md |
 
-**Waiting for the owner:** nothing.
+**Waiting for the owner:** whether to update the page with Hollow step and Undersand, or go on with Stillness and Clearwater first.
 
 ## 3. Decisions (newest first)
 - 2026-12-31 22:57 · **Decided** · The remaining flames are built in Claude Code, two at a time, with pictures after each pair. Hollow step and Undersand first. · (owner, in Claude Code)
@@ -80,6 +80,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 23:16 · Claude Code (claude-opus-5-6) · Built Hollow step and Undersand (`3de1e59` on `build/farlantern`). All tests pass, last fights on barren and dune won in the real game, no measurable cost. Not on the page yet.
 - 2026-12-31 22:57 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `6b3b657` (Driftlight and the base for the flames), 14 files. `planet.js` and `flesh.js` on the page differ from git in line endings only · `6b3b657`
 - 2026-12-31 22:53 · Claude Code (claude-opus-5-6) · The base for the seven flames (step 1 of `docs/FLAMES.md`) with Driftlight on it: hooks in `action.js`, `player.js`, `game.js`, `save.js`, `tips.js`, one file per flame in `game/js/flames/`, `flame-kit.mjs` for the tests. Every test file passes; a whole guardian fight was won in the real game and left its flame. The other six flames are free to be built side by side · `6b3b657`
 - 2026-12-31 22:28 · Claude Code (claude-opus-5-6) · With the owner's yes, merged `feature/creature-character` into `build/farlantern` and updated the page they share to `9b10fa5` (creatures with character, and the star chart fix), nine files. All 19 test files pass · `9b10fa5`
