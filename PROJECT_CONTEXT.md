@@ -10,6 +10,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
 | Tips for new players | Claude Code (claude-opus-5-6), a separate copy, branch `feature/tips`, files `game/js/tips.js`, `game.js`, `action.js` | in progress | 2026-12-31 21:20 | |
+| Creatures with character: temperaments, thief, drama queen, copycat, pebbles | Claude Code (claude-opus-5-6), a separate copy, branch `feature/creature-character`, mainly `fauna.js` and `game.js` | in progress | 2026-12-31 21:21 | none yet |
 | Joining the seven wardens | Claude Code (claude-opus-5-6), a separate copy, later branch `feature/world-wardens` | done: merged into `build/farlantern` at `db5b930`, and on the owner's page | 2026-12-31 19:06 | 2026-12-31-1108-claude-wardens-parallel.md |
 | README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | done: the seven wardens are merged into `build/farlantern` and pushed with the new README, `db5b930` | 2026-12-31 19:06 | 2026-12-31-1216-claude-readme.md |
 | Trailer: the new wardens in it | Claude Code (claude-opus-5-6), owner's working copy, files in `trailer/` only | done: scripts pushed to `build/farlantern` as `28a06ee`; the films stay out of git because of their size | 2026-12-31 19:36 | 2026-12-31-1216-claude-readme.md |
@@ -23,6 +24,8 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 **Waiting for the owner:** nothing. All six wardens can start, the second group after the first.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 21:21 · **Decided** · Rule for all odd, personal moments: they stay rare and the game never explains them. No tips, labels or messages that give them away. · (owner, in Claude Code)
+- 2026-12-31 21:21 · **Decided** · Build these five first: a temperament for every animal, the thief, the drama queen, the copycat, and a companion that collects pebbles. · (owner, in Claude Code)
 - 2026-12-31 21:19 · **Decided** · The game gets more personality: random things that are not standard, and probably unusual creature behaviour too. The list of ideas is still a proposal. · (owner, in Claude Code)
 - 2026-12-31 21:19 · **Decided** · All four next steps are approved: (1) each of the seven wardens leaves a flame that gives a new power, and all seven open a last fight and an ending; (2) a better first 15 minutes, with short tips at the right moment; (3) more life between fights: sounds of their own for the wardens (ember's bell first), ruins and secrets that tell the story, giants that answer a lit lantern; (4) controller support, and co-op last, once the game has an ending (this replaces the earlier "multiplayer, not now"). · (owner, in Claude Code)
 - 2026-12-31 19:36 · **Decided** · The trailer commit goes to GitHub. · (owner, in Claude Code)
