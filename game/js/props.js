@@ -397,6 +397,9 @@ export function crystalMesh(col = [0.32, 0.78, 1], seed = 7, lod = 0) {
   return b.done();
 }
 
+// A smooth little stone, about a hand wide, origin at its underside.
+export function pebbleMesh(seed = 1) { const b = new Kit(), r = rng(seed), c = [[0.5, 0.47, 0.43], [0.34, 0.38, 0.42], [0.62, 0.42, 0.32], [0.72, 0.7, 0.64]][seed % 4], k = r.range(0.075, 0.1), y = k * r.range(0.55, 0.8); b.orb([0, y * 0.92, 0], [k * r.range(1, 1.3), y, k], mat(c, 0.5, 0, 'stone'), 12, { col: p => [mul(c, 0.42 + 0.42 * noise(p[0] * 45 + seed, p[1] * 45, p[2] * 45))] }); return b.done(); }
+
 /* ---------- explorer: a keeper in a wrapped cloth suit. Origin between the feet, -z is forward, 1.82 m tall ----------
    One bone per vertex. Bones 0-9 are the same joints as before: 0 body, 1 head, 2/3 left arm, 4/5 right arm, 6/7 left leg, 8/9 right leg.
    10 scarf tails (swing about [0, 1.46, 0.1]); 11/12 left coat tail, upper and lower; 13/14 right coat tail; 15 satchel at the right hip.

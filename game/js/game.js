@@ -8,6 +8,7 @@ import { Input, NO_INPUT } from './input.js';
 import { Player } from './player.js';
 import { Ship } from './ship.js';
 import { Fauna } from './fauna.js';
+import { mouth } from './quirks.js';
 import { Action, Eye } from './action.js';
 import { wardenOf } from './wardens/index.js';
 import { Sound } from './audio.js';
@@ -90,7 +91,9 @@ class Game {
     const near = new Set(); for (const t of this.R.tiles || []) for (let k = 0; k < t.rules.length; k++) { const f = b.flora.find(f => f.slot === t.rules[k].slot); if (!f || near.has(f) || !t.lists[k].length) continue; const a = t.lists[k], o = [t.c[0] + b.pos[0] - p[0], t.c[1] + b.pos[1] - p[1], t.c[2] + b.pos[2] - p[2]]; for (let i = 0; i < a.length; i += 6) if ((a[i] + o[0]) ** 2 + (a[i + 1] + o[1]) ** 2 + (a[i + 2] + o[2]) ** 2 < 6400) { near.add(f); break; } } let n = 0; for (const f of near) if (n < 2 && this.see(b.key + '/f' + f.slot, KINDS[f.kind] || PLAIN[f.type], f.name, PLAIN[f.type])) n++;
   }
   crystals(p, r) { const out = [], b = this.body; if (!b || b.gas) return out; for (const t of this.R.tiles || []) for (let k = 0; k < t.rules.length; k++) if (t.rules[k].slot === 8) { const a = t.lists[k], ox = t.c[0] + b.pos[0], oy = t.c[1] + b.pos[1], oz = t.c[2] + b.pos[2]; for (let i = 0; i < a.length; i += 6) { if (t.gone && t.gone.has(k * 100000 + i)) continue; const q = [a[i] + ox, a[i + 1] + oy, a[i + 2] + oz], d = dist(q, p); if (d < r) out.push({ p: q, d, t, id: k * 100000 + i }); } } return out.sort((x, y) => x.d - y.d); }
-  take(c) { let g = this.R.gone.get(c.t.key); if (!g) this.R.gone.set(c.t.key, (g = new Set())); g.add(c.id); this.crys = this.crys.filter(x => x.id !== c.id || x.t !== c.t); this.gain(GAIN.crystal); this.sound.play('crystal'); this.s.taught.crystal = 1; }
+  take(c) { if (c.thing) { const T = this.fauna.odds.things, i = T.indexOf(c.thing); if (i >= 0) T.splice(i, 1); } else this.pluck(c); this.gain(GAIN.crystal); this.sound.play('crystal'); this.s.taught.crystal = 1; }
+  // Somebody else was quicker: it is gone from the ground, and the light with it.
+  pluck(c) { let g = this.R.gone.get(c.t.key); if (!g) this.R.gone.set(c.t.key, (g = new Set())); g.add(c.id); this.crys = this.crys.filter(x => x.id !== c.id || x.t !== c.t); }
   relight(L) { const { s, body: b } = this; (b.lanterns || []).forEach(q => { if (q !== L && q.lit) this.knit[pairKey(L, q)] = { from: L, t: -1.4 }; }); L.lit = true; s.lit[L.id] = 1; s.taught.lantern = 1; this.gain(GAIN.lantern); const n = b.lanterns.filter(q => q.lit).length; this.sound.play('lantern'); this.pulse = { p: [...L.p], r: 2, c: mul(L.col || Props.LANTERN.light, 1.4), v: 160, max: 900 }; if (n === b.lanterns.length) this.flash = { b, t: -5 }; this.later = { t: n > 1 ? 5 : 0, fn: () => { this.ui.awaken(b.name, n, b.lanterns.length, L.name); if (n === b.lanterns.length) this.sound.play('awaken'); } }; /* first the ribbons are seen, then the words come */ /* the animals answer by themselves */ this.save(); }
   awake(b = this.body) { return !!b && b.lanterns.length > 0 && b.lanterns.every(l => l.lit); }
   // ---- travel between stars
@@ -107,7 +110,7 @@ class Game {
       if (I.pressed('KeyF')) { if (S.landed) this.leave(); else if (b && !S.land() && LAND[S.landFail]) this.ui.toast(LAND[S.landFail]); } if (S.landed && I.pressed('Space', 'KeyW')) S.takeoff(); if (S.landed) prompt = { key: 'F', text: 'Step outside' }; else if (S.alt < 260 && !S.landing && b && !b.gas) prompt = { key: 'F', text: 'Land' };
     } else if (this.mode === 'ride') { prompt = { key: 'F', text: 'Climb down' }; if (I.pressed('KeyF')) { P.dismount(); this.rideA = null; this.mode = 'foot'; this.sound.play('mount'); } }
     else if (this.mode === 'foot' && b) {
-      const L = !A.fight && b.lanterns.find(l => !l.lit && dist(l.p, P.pos) < 11), em = A.near(), ds = dist(S.pos, P.pos), up = this.W.dir(b, P.pos); const a = F.pick(P.pos, P.f, 7), m = F.canRide(a) ? a : this.mountBy(P, 5.5), can = !!m, c = !L && this.crystals(P.pos, 3.2)[0], pal = !A.fight && a && F.canBoard(a) ? a : null;
+      const L = !A.fight && b.lanterns.find(l => !l.lit && dist(l.p, P.pos) < 11), em = A.near(), ds = dist(S.pos, P.pos), up = this.W.dir(b, P.pos); const a = F.pick(P.pos, P.f, 7), m = F.canRide(a) ? a : this.mountBy(P, 5.5), can = !!m, lost = !L && F.odds.things.find(t => dist(t.p, P.pos) < 2.6), c = lost ? { thing: lost } : !L && this.crystals(P.pos, 3.2)[0], pal = !A.fight && a && F.canBoard(a) ? a : null;
       if (L) hold = { key: 'E', text: 'Hold to relight ' + the(L.name), t: 1.8, fn: () => A.siege(L) };
       else if (em) hold = { key: 'E', ...em };
       else if (c) { prompt = { key: 'E', text: 'Take the crystal' }; if (I.pressed('KeyE')) this.take(c); }
@@ -186,19 +189,33 @@ class Game {
     R.bodies.length = R.lights.length = R.beams.length = R.ribbons.length = 0; const idle = NO_INPUT();
     if (live) { if (this.mode === 'ship') { S.update(dt, inp); P.pos = [...S.pos]; } else { S.update(dt, idle); if (this.mode === 'ride' && this.rideA) { if (A.boost > 0) { inp.run = true; inp.up = Math.max(inp.up, A.boost); } F.ride(this.rideA, inp, dt); } this.steer(inp, real); inp.move[0] *= A.slow ?? 1; inp.move[1] *= A.slow ?? 1; P.update(dt, inp, cam); } }
     const mode = this.mode === 'title' ? 'foot' : this.mode, pos = mode === 'ship' ? S.pos : P.pos, act = W.nearest(pos), up = W.dir(act, pos), alt = len(sub(pos, act.pos)) - act.R; if (act !== this.body) { this.body = act; F.setBody(act); A.setBody(act); this.crys = []; }
-    const sun = W.sun(), night = ss(0.05, -0.18, dot(up, sun)); if (live && this.mode !== 'title' && !this.warping) this.brave(dt, pos, mode === 'ship' ? S.vel : P.vel, mode, night, act); if (live) F.update(dt, { pos, vel: mode === 'ship' ? S.vel : P.vel, mode, ship: { pos: S.pos, vel: S.vel, landed: S.landed }, night, pulse: this.pulse, awake: this.awake(act), focus: this.near, ...this.sense(act, pos) });
+    const sun = W.sun(), night = ss(0.05, -0.18, dot(up, sun)); if (live && this.mode !== 'title' && !this.warping) this.brave(dt, pos, mode === 'ship' ? S.vel : P.vel, mode, night, act); if (live) F.update(dt, { pos, vel: mode === 'ship' ? S.vel : P.vel, mode, ship: { pos: S.pos, vel: S.vel, landed: S.landed }, night, pulse: this.pulse, awake: this.awake(act), focus: this.near, ...this.sense(act, pos), ...this.around(dt, act, mode) });
     // camera
     if (this.photo) this.flyPhoto(dt); else if (this.mode === 'title') this.drift(dt); else { (mode === 'ship' ? S : P).camera(cam, dt, inp); if (this.set.fov && mode !== 'ship') cam.fov = this.set.fov * Math.PI / 180;
       if (this.show && (this.show.t -= real) <= 0) this.show = null; const L = this.lamp, Q = this.show && this.show.L; if (mode === 'foot' && P.third) this.eye.update(cam, P, { foe: !A.down && (A.fight || A.danger > 0.3) ? A.focus() : null, show: Q ? { p: mad(Q.p, Q.d, 5), d: 21, top: 12 } : null, rocks: A.rocks, beasts: F.list, dark: A.list, down: !!A.down, lamp: L, k: L ? this.lift[L.id] : 0, fight: A.danger > 0.3 }, real), this.eye.veil.forEach(s => A.part(s)); else this.eye.rest(); this.shake(real);
       const B = this.blend; if (B) { B.k += dt / 0.9; const k = ss(0, 1, B.k); if (B.k >= 1 || dist(B.pos, cam.pos) > 400) this.blend = null; else { cam.pos = mad(mul(B.pos, 1 - k), cam.pos, k); cam.f = frame(add(mul(B.f.f, 1 - k), mul(cam.f.f, k)), add(mul(B.f.u, 1 - k), mul(cam.f.u, k))); } } }
-    S.draw(dt); if (mode !== 'ship' && !(this.photo && this.photo.hide)) P.draw(dt); this.lanterns(dt, act, night); F.draw(cam); A.draw(cam, live ? dt : 0); this.spray(live ? dt : 0);
+    S.draw(dt); if (mode !== 'ship' && !(this.photo && this.photo.hide)) P.draw(dt); this.lanterns(dt, act, night); F.draw(cam); this.oddments(act); A.draw(cam, live ? dt : 0); this.spray(live ? dt : 0);
     if (this.pulse) { const q = this.pulse; q.r += dt * (q.v || 70); if (q.r > (q.max || 110)) this.pulse = null; } R.pulse = this.pulse; this.marks = Math.max(0, this.marks - dt); if (this.warping) this.stepWarp(dt); else R.warp = mix(R.warp, mode === 'ship' && S.pulse > 0.02 ? Math.min(0.42, S.pulse * 0.42) : 0, damp(3, dt));
     this.hear(dt, mode, act, alt, night); const lit = this.awake(act), sh = W.shine(cam.pos, act); if (lit) sh.shineC = sh.shineC.map((v, i) => v * 1.25 + [0.05, 0.035, 0.02][i]); const pk = PARTS[act.kind], low = pk && alt < 400, parts = low ? [pk[night > 0.5 ? 1 : 0]] : []; parts.push(...A.parts); if (lit && low) parts.push({ size: 60, r: 0.03, n: 220, vel: [0.1, 0.5, 0.1], col: [3.4, 1.9, 0.7], a: 0.8 * (0.3 + 0.7 * night), sway: 1.4, blink: 1 });
-    R.render({ cam, act, sun, sunRot: W.sunRot(), sunCol: W.sunCol, night, ...sh, ...this.mood(A.gloom || 0, dot(up, sun)), near: mode === 'ship' && S.cockpit ? 0.08 : 0.12, parts, push: mode === 'foot' && P.grounded ? [...sub(P.pos, cam.pos), 1.1] : [0, 0, 0, 0.01] }, dt); this.shown(dt, mode, act, alt, night);
+    R.render({ cam, act, sun, sunRot: W.sunRot(), sunCol: W.sunCol, night, ...sh, ...this.mood(A.gloom || 0, dot(up, sun)), near: mode === 'ship' && S.cockpit ? 0.08 : 0.12, parts, push: mode === 'foot' && P.grounded ? [...sub(P.pos, cam.pos), 1.1] : [0, 0, 0, 0.01], patch: this.nest && [...sub(this.nest, cam.pos), 1.5] }, dt); this.shown(dt, mode, act, alt, night);
     if ((this.saveT = (this.saveT || 0) + dt) > 20) { this.saveT = 0; this.save(); } I.end();
   }
   // What a companion can notice for you: the nearest dark lantern, and where the nearest of the Quell stands.
   sense(b, p) { const near = (l, at) => { let q = null, d = 1e12; for (const x of l) { const k = dist(at(x), p); if (k < d) { d = k; q = at(x); } } return q; }; return { lead: near((b.lanterns || []).filter(l => !l.lit), l => l.p), menace: near(this.action.list.filter(e => e.state !== 'burn' && e.state !== 'flee'), e => e.pos) }; }
+  // What the animals notice of the traveller's doings: a jump, the way they face, a crystal they are walking up to, and where the ship leaves room for small stones.
+  around(dt, b, mode) {
+    const P = this.player, S = this.ship; if (mode !== 'foot' || !b || b.gas) return {}; if ((this.lootT = (this.lootT || 0) - dt) <= 0) { this.lootT = 0.4; const c = this.action.fight ? null : this.crystals(P.pos, 13)[0]; this.loot = c ? { p: c.p, id: c.t.key + '/' + c.id, gone: () => !!this.R.gone.get(c.t.key)?.has(c.id), take: () => this.pluck(c) } : null; }
+    return { jumped: P.events.some(e => (e.name || e.type || e) === 'jump'), face: this.facing(), loot: this.loot, shelf: S.landed ? i => this.shelf(b, i) : null };
+  }
+  // A neat row beside the ship.
+  shelf(b, i) { const S = this.ship, W = this.W; if (!this.row || dist(this.row.at, S.pos) > 0.5) { const q = S.enterPoint(), up = W.dir(b, q), out = flat(sub(q, S.pos), up); this.row = { at: [...S.pos], q: mad(q, out, 1.1), up, out, s: cross(up, out) }; } const { q, up, out, s } = this.row, d = W.dir(b, mad(mad(q, s, (i % 8 - 3.5) * 0.27), out, Math.floor(i / 8) * 0.27)); return W.at(b, d, W.height(b, d)); }
+  // Things carried in a mouth or left lying about.
+  oddments(b) {
+    const { R, fauna: F } = this; this.nest = null; if (!b || b.gas) return; const put = (c, p, up, f, s) => { if (c.kind === 'crystal') { const g = b.pal.glow || (b.kind === 'ember' ? [1, 0.32, 0.05] : [0.21, 0.75, 1]), k = b.key; if (this.gemOf !== k) { this.gemOf = k; this.gem = R.g.model(Props.crystalMesh(g, 7, 1)); } R.bodies.push({ m: this.gem, f: frame(f, up), p, s, glow: 0.8 }); } else { const m = ((this.stones ||= [])[c.seed % 8] ||= R.g.model(Props.pebbleMesh(c.seed % 8 + 1))); R.bodies.push({ m, f: frame(f, up), p, s, glow: 0 }); } };
+    for (const a of F.list) if (a.carry && a.fade > 0.3 && !a.ai.stale) put(a.carry, mouth(a), a.carry.kind === 'crystal' ? a.rt : a.up, a.carry.kind === 'crystal' ? a.up : a.f, a.carry.s || 0.75);
+    for (const t of F.odds.things) put(t, t.p, t.d, rotAxis(anyPerp(t.d), t.d, t.h), t.s);
+    const q = F.crew; if (q && q.stones && q.body === b.key && this.ship.landed && dist(this.ship.pos, this.cam.pos) < 120) { this.nest = q.stones.length ? this.shelf(b, 3) : null; q.stones.forEach((n, i) => { const p = this.shelf(b, i), up = this.row.up; put({ kind: 'pebble', seed: n }, p, up, rotAxis(this.row.out, up, n % 6), 0.7 + n % 5 * 0.07); }); }
+  }
   // Frame times arrive in whole display ticks (20.8, then 27.8 ms) while the pictures follow evenly, so a step taken straight from them jitters. This gives the steady rate and pays the difference back
   // a little at a time (owe), so the total stays exact. A frame that really was long passes through whole: the world stands where the clock says.
   even(raw) {

@@ -35,17 +35,22 @@ export class Animal {
     // gaze
     let y = 0, x = 0; if (this.lookAt && this.m.rest < 0.6) { const h = P.id(D.head || 'head'), d = sub(c.local(this.lookAt), h === undefined ? [0, 1, 0] : P.P[h]); y = Math.atan2(-d[0], -d[2]); x = Math.atan2(d[1], Math.hypot(d[0], d[2])); if (Math.abs(y) > 2.3) y = x = 0; } const L = D.lookLimit || [1.15, 0.7], V = this.lv; this.look[0] = glide(V, 0, this.look[0], clamp(y, -L[0], L[0]), 6, dt); this.look[1] = glide(V, 1, this.look[1], clamp(x, -L[1], L[1]), 6, dt);
     // eyelids
-    this.nextBlink -= dt; if (this.nextBlink < 0) this.nextBlink = this.r.range(1.8, 6.5); const b = this.nextBlink < 0.2 ? Math.sin(this.nextBlink / 0.2 * Math.PI) : 0; this.blink = c.blink = Math.max(b, this.m.rest * 0.97); c.wink = b; c.fur = this.fur;
+    this.nextBlink -= dt; if (this.nextBlink < 0) this.nextBlink = this.r.range(1.8, 6.5); const b = this.nextBlink < 0.2 ? Math.sin(this.nextBlink / 0.2 * Math.PI) : 0; this.blink = c.blink = Math.max(b, this.m.rest * 0.97, this.shut || 0); c.wink = b; c.fur = this.fur;
     P.reset(); if (this.gait) { const G = this.gait; G.step(c); P.move(0, 0, G.y + G.bob, 0); P.turn(0, G.pit, 0, G.rol); c.gait = G; } D.pose(P, c); P.fk(); if (this.gait) { const q = this.gait.settle(P, c); if (q > 1e-4) { P.move(0, 0, -q, 0); P.fk(); } this.gait.solve(P, c); } if (!cheap) for (const h of this.chains) h.update(P, c);
   }
   // Bone matrices, relative to the camera, as rows of a 3x4. 12 numbers per bone.
   write(out, o, cam) {
-    const P = this.pose, s = this.scale, r = this.rt, u = this.up, f = this.f, X = this.pos[0] - cam[0], Y = this.pos[1] - cam[1], Z = this.pos[2] - cam[2], F = [r[0] * s, u[0] * s, -f[0] * s, r[1] * s, u[1] * s, -f[1] * s, r[2] * s, u[2] * s, -f[2] * s], T = [X, Y, Z];
+    const P = this.pose, s = this.scale, f = this.f; let r = this.rt, u = this.up, X = this.pos[0] - cam[0], Y = this.pos[1] - cam[1], Z = this.pos[2] - cam[2];
+    if (this.flop || this.lift || this.tip) { // tipped over on its side, or in the air for a moment: the body as a whole, stiff legs and all (see quirks.js)
+      const w = (this.flop || 0) * 1.46 * (this.flopSide || 1) + (this.tip || 0), c = Math.cos(w), n = Math.sin(w), up = (this.lift || 0) + Math.abs(n) * (this.flop ? this.wide() : 0) * s, R = r; X += u[0] * up; Y += u[1] * up; Z += u[2] * up; r = [R[0] * c + u[0] * n, R[1] * c + u[1] * n, R[2] * c + u[2] * n]; u = [u[0] * c - R[0] * n, u[1] * c - R[1] * n, u[2] * c - R[2] * n];
+    } const F = [r[0] * s, u[0] * s, -f[0] * s, r[1] * s, u[1] * s, -f[1] * s, r[2] * s, u[2] * s, -f[2] * s], T = [X, Y, Z];
     for (let i = 0; i < P.n; i++) {
       const R = P.R[i], q = P.P[i], a = P.b[i].at, S = P.S[i], tx = q[0] - S * (R[0] * a[0] + R[3] * a[1] + R[6] * a[2]), ty = q[1] - S * (R[1] * a[0] + R[4] * a[1] + R[7] * a[2]), tz = q[2] - S * (R[2] * a[0] + R[5] * a[1] + R[8] * a[2]);
       for (let k = 0; k < 3; k++) { const A = F[k * 3], B = F[k * 3 + 1], C = F[k * 3 + 2]; out[o++] = S * (A * R[0] + B * R[1] + C * R[2]); out[o++] = S * (A * R[3] + B * R[4] + C * R[5]); out[o++] = S * (A * R[6] + B * R[7] + C * R[8]); out[o++] = A * tx + B * ty + C * tz + T[k]; }
     }
   }
+  // Half the width of the body, so that it lies on the ground and not in it.
+  wide() { const L = this.sp.kit.legs; return (this.sp.halfW ??= Math.max((this.sp.def.height || 2) * 0.12, ...L.map(q => Math.abs(q.tip[0]) * 1.15))); }
   // World position of a point that rides on a bone (rest coordinates).
   point(bone, at) { return this.c.world(this.pose.point(bone, at)); }
 }
