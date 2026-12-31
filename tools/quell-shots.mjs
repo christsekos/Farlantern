@@ -44,6 +44,7 @@ const SETS = {
     morph: { s: 'wardenMorph', t: 2, eye: [0, 2.4, 0], look: [3.4, 10, 40], fov: 62 },
     end: { s: 'wardenEnd', t: 2.3, eye: [0, 2.4, 0], look: [3.4, 11, 40], fov: 62 }
   },
+  close: { near: { s: 'warden', t: 5, set: { stage: 0, act: false, wz: 27 }, eye: [-3, 1.9, 9], look: [2.5, 6.5, 24], fov: 66 }, side: { s: 'warden', t: 5, set: { stage: 0, act: false }, eye: [-24, 3, 22], look: [4, 9.5, 39], fov: 50 }, far: { s: 'warden', t: 5, set: { stage: 0, act: false, wz: 90 }, eye: [0, 2.4, 0], look: [4, 9, 85], fov: 40 } },
   light: {
     sweep1: { s: 'sweep', t: 0.13, eye: [1.1, 2.3, 1.6], look: [0, 1.3, 9], fov: 60 },
     sweep2: { s: 'sweep', t: 0.8, eye: [1.1, 2.3, 1.6], look: [0, 1.3, 9], fov: 60 },
@@ -63,7 +64,7 @@ try {
     await b.eval(`QD.sun(20,80);Object.assign(QD.V,{eye:[1.3,2.2,1],look:[1,3.5,14],fov:62,az:0,zoom:1});QD.play('none')`); await b.eval('QD.settled(60)');
     for (const s of ['none', 'pack', 'full']) { await b.eval(`QD.play('${s}',1)`); await b.sleep(900); const p = await b.eval('QD.R.g.profile(60)'); await b.sleep(400); console.log(s.padEnd(6), 'cpu', (await b.eval('QD.cpu')).toFixed(2), 'ms; gpu', JSON.stringify(p), JSON.stringify(await b.eval('(()=>{const f=QD.quell.fx;return {glass:f.shards.n,smoke:f.smoke.n,ribbon:f.rib.n,spark:f.spark.n,pool:f.pool.n}})()'))); await b.shot(`shots/action/perf-${s}.jpg`); }
   } else for (const time of times) for (const [name, v] of Object.entries(SETS[set])) {
-    if (o.one && !o.one.split(',').includes(name)) continue; const [el, az] = SUN[time], live = o.live !== undefined || v.live; await b.eval(`(()=>{QD.stage=0;QD.act=false;QD.move=undefined;QD.deep=${/warden/.test(set)};Object.assign(QD,${JSON.stringify(v.set || {})});QD.sun(${el},${az});Object.assign(QD.V,${JSON.stringify({ eye: v.eye, look: v.look, fov: v.fov, az: 0, zoom: 1 })});QD.play('${v.s}',${v.t},${!live})})()`);
+    if (o.one && !o.one.split(',').includes(name)) continue; const [el, az] = SUN[time], live = o.live !== undefined || v.live; await b.eval(`(()=>{QD.stage=0;QD.act=false;QD.move=undefined;QD.wz=undefined;QD.look=${o.look ? JSON.stringify(o.look) : 'undefined'};QD.deep=${/warden|close/.test(set)};Object.assign(QD,${JSON.stringify(v.set || {})});QD.sun(${el},${az});Object.assign(QD.V,${JSON.stringify({ eye: v.eye, look: v.look, fov: v.fov, az: 0, zoom: 1 })});QD.play('${v.s}',${v.t},${!live})})()`);
     await b.eval(`QD.settled(${live ? 14 : 24})`); const e = await b.eval('QD.error||""'); if (e) throw new Error(e); await b.shot(`shots/action/${o.tag || ''}${set}-${name}-${time}.jpg`); console.log(name, time, ((Date.now() - t0) / 1000).toFixed(1) + ' s');
   }
 } catch (e) { console.log('FAILED', String(e.stack || e).slice(0, 2500)); process.exitCode = 1; }

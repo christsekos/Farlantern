@@ -14,6 +14,8 @@
 //   LightLook.zone({p, up, r, k, ring, low, fall}): ground that is about to be struck. ring: world points along its edge, closed or (low) an arc.
 import { HEAD, ATMO } from './shaders.js';
 import { rng, hash, clamp, sat, mix, ss, TAU } from './math.js';
+import { TUBE, TUBE_VS, TUBE_FS, sleeve } from './wardens/tubes.js';
+import { Verdant } from './wardens/verdant.js';
 
 const { sin, cos, abs, sqrt, floor, min, max, exp, pow, PI, hypot, random } = Math;
 
@@ -98,7 +100,7 @@ class Fx {
   static of(R) { return R.fxShared || (R.fxShared = new Fx(R)); }
   constructor(R) {
     this.R = R; this.t = 0; this.see = 0; this.seen = -1; this.tick = 0; this.night = 0; this.c = [0, 0, 0]; this.up = [0, 1, 0]; this.ok = false;
-    this.shards = new Batch(16, 1800); this.smoke = new Batch(16, 900); this.rib = new Batch(16, 5600); this.spark = new Batch(12, 1800); this.pool = new Batch(12, 72);
+    this.shards = new Batch(16, 1800); this.tubes = new Batch(TUBE, 360); this.vines = new Batch(TUBE, 520); this.smoke = new Batch(16, 900); this.rib = new Batch(16, 5600); this.spark = new Batch(12, 1800); this.pool = new Batch(12, 72);
     // loose particles: embers and flecks, and puffs of smoke left behind
     this.eP = new Float64Array(EMB * 3); this.eV = new Float32Array(EMB * 3); this.eA = new Float32Array(EMB * 4); this.ei = 0; // age, life, size, kind
     this.pP = new Float64Array(PUF * 3); this.pV = new Float32Array(PUF * 3); this.pA = new Float32Array(PUF * 8); this.pi = 0; // age, life, size0, size1, density, seed, glow, warm
@@ -107,7 +109,7 @@ class Fx {
   // ---- per frame
   begin(cam, dt, night) {
     if (night !== undefined) this.night = night; const f = this.R.frame === undefined ? ++this.tick : this.R.frame; if (f === this.seen) return; this.seen = f; this.t += dt; this.dt = dt; this.lampK = mix(3.4, 1, this.night); this.c = cam.pos; this.flushed = false;
-    for (const b of [this.shards, this.smoke, this.rib, this.spark, this.pool]) b.n = 0; this.body = null; const S = this.R.sys; if (S) { let m = 1e30; for (const b of S.bodies) { const d = hypot(b.pos[0] - this.c[0], b.pos[1] - this.c[1], b.pos[2] - this.c[2]) - b.R; if (d < m) { m = d; this.body = b; } } const b = this.body, d = hypot(b.pos[0] - this.c[0], b.pos[1] - this.c[1], b.pos[2] - this.c[2]) || 1; this.up = [0, 1, 2].map(i => (this.c[i] - b.pos[i]) / d); }
+    for (const b of [this.shards, this.tubes, this.vines, this.smoke, this.rib, this.spark, this.pool]) b.n = 0; this.body = null; const S = this.R.sys; if (S) { let m = 1e30; for (const b of S.bodies) { const d = hypot(b.pos[0] - this.c[0], b.pos[1] - this.c[1], b.pos[2] - this.c[2]) - b.R; if (d < m) { m = d; this.body = b; } } const b = this.body, d = hypot(b.pos[0] - this.c[0], b.pos[1] - this.c[1], b.pos[2] - this.c[2]) || 1; this.up = [0, 1, 2].map(i => (this.c[i] - b.pos[i]) / d); }
     this.move(dt);
   }
   // Height of the ground above (negative: below) a world point, measured along up.
@@ -142,7 +144,7 @@ class Fx {
   // ---- GPU
   hook() {
     const { R } = this, g = R.g, fx = this, z = R.zoo, d0 = z.draw, m0 = g.mark; this.g = g;
-    this.Q = { shard: g.program('shard', SHARD_VS(false), SHARD_FS), shardS: g.program('shardS', SHARD_VS(true), HEAD + 'void main(){}'), pool: g.program('pool', POOL_VS, POOL_FS), smoke: g.program('smoke', SMOKE_VS, SMOKE_FS), lift: g.program('lift', VS3, LIFT_FS), rib: g.program('ribbon', RIB_VS, RIB_FS), spark: g.program('spark', SPARK_VS, SPARK_FS) };
+    this.Q = { shard: g.program('shard', SHARD_VS(false), SHARD_FS), shardS: g.program('shardS', SHARD_VS(true), HEAD + 'void main(){}'), tube: g.program('tube', TUBE_VS(false), TUBE_FS(COLS)), tubeS: g.program('tubeS', TUBE_VS(true), HEAD + 'void main(){}'), pool: g.program('pool', POOL_VS, POOL_FS), smoke: g.program('smoke', SMOKE_VS, SMOKE_FS), lift: g.program('lift', VS3, LIFT_FS), rib: g.program('ribbon', RIB_VS, RIB_FS), spark: g.program('spark', SPARK_VS, SPARK_FS) };
     z.draw = function (P, U, shadow, lod) { d0.call(this, P, U, shadow, lod); fx.solid(U, shadow); }; g.mark = n => { if (n === 'post') fx.paint(m0); m0(n); };
   }
   ready() { if (this.ok) return true; const q = Object.values(this.Q); if (!q.every(p => p.ready || this.g.done(p))) return false; for (const p of q) if (!p.ready) this.g.finish(p); this.build(); return (this.ok = true); }
@@ -151,11 +153,14 @@ class Fx {
     // One splinter: a cut base, three uneven rings and a point. The vertex shader breaks each copy differently.
     const v = [], ix = [], rings = [[0, 0.62], [0.2, 1], [0.52, 0.9], [0.8, 0.52]]; for (const [t, w] of rings) for (const [s, f] of [[-1, 0], [0, 1], [1, 0], [0, -1]]) v.push(t, w, s, f); v.push(1, 0, 0, 0); for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const a = r * 4 + i, b = r * 4 + (i + 1) % 4; ix.push(a, b, b + 4, a, b + 4, a + 4); } for (let i = 0; i < 4; i++) ix.push(12 + i, 12 + (i + 1) % 4, 16); ix.push(0, 2, 1, 0, 3, 2); this.shN = ix.length;
     inst(this.shards, [1, 2, 3, 4], () => { g.buf(new Float32Array(v)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0); g.buf(new Uint8Array(ix), true); });
+    // thick limbs, thin ones, and for both a plain sleeve that is enough for a shadow
+    for (const [b, n, m] of [[this.tubes, 5, 10], [this.vines, 3, 6]]) { const [p, x] = sleeve(n, m); inst(b, [1, 2, 3, 4, 5, 6], () => { g.buf(p); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); g.buf(x, true); }); b.m = x.length; }
     inst(this.smoke, [0, 1, 2, 3]); inst(this.rib, [0, 1, 2, 3, 4, 5, 6, 7]); inst(this.spark, [0, 1, 2]); inst(this.pool, [0, 1, 2]);
   }
   fresh() { return this.seen === this.R.frame - 1 && this.ready(); }
   send(b) { const gl = this.g.gl; gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.d, 0, b.n * b.k); }
-  solid(U, shadow) { if (!this.shards.n || !this.fresh()) return; const { g, shards: b, Q } = this, gl = g.gl; if (this.sentAt !== this.seen) { this.sentAt = this.seen; this.send(b); } g.use(shadow ? Q.shardS : Q.shard, U); gl.bindVertexArray(b.v); gl.drawElementsInstanced(gl.TRIANGLES, this.shN, gl.UNSIGNED_BYTE, 0, b.n); gl.bindVertexArray(null); }
+  solid(U, shadow) { if (!(this.shards.n || this.tubes.n || this.vines.n) || !this.fresh()) return; const { g, shards: b, Q, tubes, vines } = this, gl = g.gl; if (this.sentAt !== this.seen) { this.sentAt = this.seen; for (const q of [b, tubes, vines]) if (q.n) this.send(q); }
+    if (tubes.n || vines.n) { g.use(shadow ? Q.tubeS : Q.tube, U); for (const q of [tubes, vines]) if (q.n) { gl.bindVertexArray(q.v); gl.drawElementsInstanced(gl.TRIANGLES, q.m, gl.UNSIGNED_BYTE, 0, q.n); } gl.bindVertexArray(null); } if (!b.n) return; g.use(shadow ? Q.shardS : Q.shard, U); gl.bindVertexArray(b.v); gl.drawElementsInstanced(gl.TRIANGLES, this.shN, gl.UNSIGNED_BYTE, 0, b.n); gl.bindVertexArray(null); }
   paint(mark) {
     const { smoke, rib, spark, pool } = this; if (!(smoke.n || rib.n || spark.n || pool.n) || !this.fresh()) return; const { g, R, Q } = this, gl = g.gl, U = { uZ: R.zT, uE: R.expT[R.exp], uG0: R.g0, uG1: R.g1 }; const strip = (b, n = b.n) => { gl.bindVertexArray(b.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); };
     mark('quell'); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -175,9 +180,10 @@ out vec2 vUV; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-
 const B = new Float32Array(9), SEE = [0, 0, 1], O = [0, 0, 0], K = new Float32Array(12), K2 = new Float32Array(12); // body axes (r, u, f), camera-relative origin, poses
 const env = k => ss(0, 0.16, k) * (1 - ss(0.62, 1, k)); // a strike: fast in, slower out
 const SIZE = { shade: 3, wisp: 8, warden: 24 }, SHARDS = { shade: 40, wisp: 46, warden: 128 }, BIG = 24, MID = 44;
+export const OWN = { verdant: Verdant }; // worlds whose warden has a shape of its own; the others share the one below
 
 export class QuellLook {
-  constructor(R) { this.R = R; this.fx = Fx.of(R); this.map = new Map(); this.n = 0; }
+  constructor(R) { this.R = R; this.fx = Fx.of(R); this.map = new Map(); this.n = 0; this.B = B; this.O = O; }
   // Remember each creature by its object, or by kind and seed when the caller builds new objects every frame.
   state(it) {
     let s = this.map.get(it); if (!s) { for (const [k, q] of this.map) if (q.n < this.n && q.kind === it.kind && q.seed === it.seed) { s = q; this.map.delete(k); break; } this.map.set(it, (s = s || this.make(it))); } s.n = this.n; return s;
@@ -320,6 +326,7 @@ export class QuellLook {
     o[0] = x; o[1] = y; o[2] = z; o[3] = dx; o[4] = dy; o[5] = dz; o[6] = nx; o[7] = ny; o[8] = nz; o[9] = L; o[10] = W; o[11] = T;
   }
   warden(st, it, s, dt) {
+    if (OWN[it.look]) { (st.own ||= new OWN[it.look](st)).draw(this, st, it, s, dt); return; }
     const fx = this.fx, { t, rn, sp, v } = st, w = ss(0, 1, it.wind || 0), k = env(it.strike || 0), D = (st.D = it.dissolve || 0), w1 = w * (1 - k), born = ss(0, 2.4, st.age), goal = clamp(it.stage || 0, 0, 2); st.sg += clamp(goal - st.sg, -dt * 0.5, dt * 0.5); const g0 = min(2, floor(st.sg + 1e-4)), fr = st.sg - g0 > 1e-3 ? ss(0, 1, st.sg - g0) : 0, burst = 4 * fr * (1 - fr); st.rot = (st.rot || 0) + dt * (0.16 + 1.1 * w1 + 2.6 * k + burst); st.foot ||= [];
     // what the last attack left standing: hold keeps an attack shape while it is let go, drive says that the slabs have come down
     st.hold = max(w1, k, st.hold - dt * 3.5); if (w > 0.02) st.drive = 0; const kd = sat(it.strike || 0), down = kd > 0 && kd < 0.62, slam = (it.move || (g0 ? 'low' : 'slam')) === 'slam'; if (down) st.drive = max(st.drive, k);
