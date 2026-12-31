@@ -9,9 +9,9 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
-| World wardens (approved) | free, meant for Claude in T3 Code, branch `feature/world-wardens` | paused, ready to be taken | 2026-12-31 10:38 | 2026-12-31-1045-claude-world-wardens.md |
+| World wardens (approved): verdant only in this chat | OpenCode in T3 Code (claude-opus-5-6), branch `feature/world-wardens` | in progress | 2026-12-31 10:48 | 2026-12-31-1045-claude-world-wardens.md |
 
-**Waiting for the owner:** nothing. World wardens can start.
+**Waiting for the owner:** nothing. Pictures of the verdant warden's first stage come next.
 
 ## 3. Decisions (newest first)
 - 2026-12-31 10:38 · **Decided** · The T3 agent builds World wardens, a different guardian for every kind of world, starting with verdant. The budget there is fixed, so finish one at a time. · (owner, in Claude Code)
