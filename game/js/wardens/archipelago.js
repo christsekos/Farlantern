@@ -133,13 +133,13 @@ class Archipelago {
     } this.tie(l, 15, 0.3 * h, 0, 0, null);
   }
   taken(l) { for (const n of this.arms.values()) if (n === l) return true; return false; }
-  // Its own attack. it.arms comes from the rules (see FALL). The arm grows out of the column and stands up, full and heavy, falls along its line, is dragged round, and is drawn in again.
+  // Its own attack. it.arms comes from the rules (see FALL). The arm grows out of the column and stands up beside it, aslant towards the side it will not sweep and thin at its end, never like a head above a body; it falls along its line, is dragged round, and is drawn in again.
   // One that is called off falls to pieces where it is.
   fall(it, dt, worn) {
     const L = it.arms || [], t = this.t, slots = [FELL, FELL + 1]; for (const z of [...this.arms.keys()]) if (!L.includes(z)) this.arms.delete(z); for (const l of slots) if (!this.taken(l) && l !== this.whip) this.none(l);
     for (const z of L) {
       let l = this.arms.get(z); if (l === undefined) { l = slots.find(n => !this.taken(n) && n !== this.whip); if (l === undefined) continue; this.arms.set(z, l); this.new[l] = 1; z.wet = 0; }
-      const left = z.T - z.t, down = left > 0 ? (1 - sat(left / 0.36)) ** 2 : 1, rise = ss(0, min(0.9, z.T * 0.6), z.t), home = ss(0.05, 1, z.t - over(z)), gone = z.cut ? ss(0, 0.6, z.off || 0) : 0, slant = 0.42 * this.rag * (1 - down), thin = this.rag * (1 - down), far = left <= 0 ? reach(z) : mix(13.5 + 2.5 * this.rag, z.len, down), size = rise * (1 - ss(0.4, 1, home)) * (1 - 0.8 * gone), y0 = min(this.heart, this.top - 2), m0 = this.mid(y0), D = this.inn(z.dir), S = this.inn(z.across), hit = left <= 0 && !z.wet;
+      const left = z.T - z.t, down = left > 0 ? (1 - sat(left / 0.36)) ** 2 : 1, rise = ss(0, min(0.9, z.T * 0.6), z.t), home = ss(0.05, 1, z.t - over(z)), gone = z.cut ? ss(0, 0.6, z.off || 0) : 0, slant = 0.42 * (1 - down), thin = 1 - down, far = left <= 0 ? reach(z) : mix(16, z.len, down), size = rise * (1 - ss(0.4, 1, home)) * (1 - 0.8 * gone), y0 = min(this.heart, this.top - 2), m0 = this.mid(y0), D = this.inn(z.dir), S = this.inn(z.across), hit = left <= 0 && !z.wet;
       for (let j = 0; j < POINTS; j++) {
         const m = max((j - 1) / LAST, 0), d = m * far * mix(mix(0.25, 1, rise), 0.3, home), phi = 1.62 * (1 - down) + 0.8 * m * down * (1 - down) + 0.16 * sin(t * 1.1 - m * 3) * m * (1 - down), rho = d * cos(phi), a = left > 0 ? 0 : bearing(z, d), x = D[0] * cos(a) + S[0] * sin(a), v = D[2] * cos(a) + S[2] * sin(a);
         let y = (y0 - 0.7) * exp(-((max(rho, 0) / 6.2) ** 2)) + 0.7 * down + d * sin(phi) * cos(slant) + home * 3 * sin(PI * m) - gone * 0.5; if (down > 0.3 && rho > 6) y += this.fx.ground(...this.out(x * rho, 0, v * rho).map((q, c) => it.pos[c] + q)) * ss(6, 11, rho) * down;
