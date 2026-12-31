@@ -18,5 +18,6 @@ export const COMMON = {
   moves: { slam, low, rain },
   pick(A, e, l) { return l < 14 ? (A.r() < 0.55 ? 'slam' : e.stage > 0 ? 'low' : 'slam') : e.stage > 1 || l > 20 ? 'rain' : null; },
   size: () => ({ r: 5.4, h: 22 }),
+  skirt: e => [5.6, 6, 4.2][e.stage], // how far out its slabs stand in each shape: nobody walks in between them
   eye: () => ({ r: 5.6, h: 21, aim: 6, top: 15, mark: 19 })
 };
