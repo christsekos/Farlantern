@@ -29,7 +29,7 @@ void main(){ float u=aV.x,v=aV.y,sd=aV.z; vec3 p=at(u,v,sd);
  float eu=u>0.?-.03:.03,ev=v>.5?-.03:.03; vec3 a=at(u+eu,v,sd)-p,b=at(u,v+ev,sd)-p; vN=cross(a,b)*sign(eu*ev)*sd; vRel=p; vI=vec4(i6.xy,i5.w,i4.w); vJ=vec4(i7.x,sd>0.&&i6.w<.5?1.:0.,i7.zw); gl_Position=uVP*vec4(p,1);`} }`;
 
 const FS = HEAD + `const vec3 COLD=vec3(.40,.47,1.); vec3 fire(float x){ return mix(mix(vec3(.86,.13,.012),vec3(1.,.44,.07),smoothstep(0.,.5,x)),vec3(1.,.86,.56),smoothstep(.55,1.5,x)); }
-in vec3 vRel,vN,vS,vT,vE; in vec4 vQ; flat in vec4 vI,vJ; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; uniform float uId,uCool,uDark,uFine; uniform vec3 uUpW; uniform vec4 uSeeE; uniform sampler3D uN3;
+in vec3 vRel,vN,vS,vT,vE; in vec4 vQ; flat in vec4 vI,vJ; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; uniform float uId,uCool,uDark,uFine,uFan; uniform vec3 uUpW; uniform vec4 uSeeE; uniform sampler3D uN3;
 float px; vec4 noise(vec3 q,float f){ return textureLod(uN3,q*f,max(0.,log2(px*128.*f))); }
 void main(){ float d=length(vRel),s=vI.x,L=vJ.x,u=vQ.x,v=vQ.y; bool dark=vJ.y>.5; px=d*1.3/uRes.y; vec3 V=-vRel/d,N=normalize(vN),S=normalize(vS),T=normalize(vT),q=vec3(vQ.z,vQ.w*.55,s*41.);
  vec4 n=noise(q,.075),m=noise(q+3.7,.31).brga;
@@ -51,14 +51,14 @@ void main(){ float d=length(vRel),s=vI.x,L=vJ.x,u=vQ.x,v=vQ.y; bool dark=vJ.y>.5
  else { N=normalize(N+S*slope*.8+S*grain*.75*(1.-.5*cord)+T*gd/.04*seam*.3+(m.rga-.5)*.1); al=mix(vec3(.012,.013,.032),vec3(.05,.055,.135),wear*.16+crest*(.2+.6*wear)); al=mix(al,vec3(.12,.13,.27),smoothstep(.26,0.,e)*(.3+.7*wear)); al*=(1.-.75*seam)*(.7+.6*n.b); ro=mix(.07,.17,m.b)+.09*sat(-grain*3.)+.2*seam; ao=mix(.5,1.,smoothstep(0.,.35,v)); }
  if(dot(N,V)<0.) N=normalize(N-V*dot(N,V)*1.02);
  if(!dark) ao*=mix(1.,.1,smoothstep(.3,-.2,dot(reflect(-V,N),uUpW))); // what the underside mirrors is the ground in its own shade
- float nv=sat(dot(N,V)),sheen=(dark?.3:1.)*D*.15*pow(1.-nv,3.)*(.5+n.b),breath=.86+.14*sin(uTime*1.7+n.b*9.),lit=sat((edge*mix(.42,.95,cold)*mix(.8,1.,D)+halo*halo*.06*cold+vein*(dark?1.:.5)*(.1*cold+drink*(.35+.75*cold))*smoothstep(.02,.2,v))*breath+sheen+rm-rim),h=sat(max(rim,vI.z*(cord*.4+vein+edge+.12*smoothstep(.55,.8,m.b))));
+ float nv=sat(dot(N,V)),sheen=(dark?.3:1.)*D*.15*pow(1.-nv,3.)*(.5+n.b),breath=.86+.14*sin(uTime*1.7+n.b*9.),lit=sat((edge*mix(.42,.95,cold)*mix(.8,1.,D)+halo*halo*.06*cold+(dark?uFan:0.)*(halo*.07+crest*(.35+.65*wear)*(.05+.2*exp(-v*2.2)))*(.6+.6*cold)*mix(3.,1.3,D)+vein*(dark?1.:.5)*(.1*cold+drink*(.35+.75*cold))*smoothstep(.02,.2,v))*breath+sheen+rm-rim),h=sat(max(rim,vI.z*(cord*.4+vein+edge+.12*smoothstep(.55,.8,m.b))));
  al=mix(al,COLD,lit); al=mix(al,fire(h*.62),h); float g=max(lit,h); o0=vec4(sqrt(al),clamp(ro,.06,1.)); o1=vec4(N*.5+.5,0.); o2=vec4(max(lit*mix(1.25,.62,D),h*.66),me*(1.-g),mix(ao,1.,g),uId); }`;
 
 // The petals of a frame. A look calls add() for each; they are drawn wherever the renderer draws the animals, so they get light, shadows and reflections.
 export class Petals {
   static of(fx) { return fx.R.lumenPetals || (fx.R.lumenPetals = new Petals(fx)); }
   constructor(fx) {
-    this.fx = fx; this.n = 0; this.at = this.sent = -1; this.d = new Float32Array(PETAL * MOST); this.z = new Float32Array(MOST); this.U = { uSeeE: [0, 0, 1, 0], uUpW: [0, 1, 0], uCool: 0, uDark: 0 }; this.plain = false; const g = (this.g = fx.g); if (!g) return; const z = fx.R.zoo, d0 = z.draw, me = this; this.P = g.program('petal', VS(false), FS); this.S = g.program('petalS', VS(true), HEAD + 'void main(){}');
+    this.fx = fx; this.n = 0; this.at = this.sent = -1; this.d = new Float32Array(PETAL * MOST); this.z = new Float32Array(MOST); this.U = { uSeeE: [0, 0, 1, 0], uUpW: [0, 1, 0], uCool: 0, uDark: 0, uFan: 0 }; /* uFan: 1 when they stand behind the spark and it shines on their ribs */ this.plain = false; const g = (this.g = fx.g); if (!g) return; const z = fx.R.zoo, d0 = z.draw, me = this; this.P = g.program('petal', VS(false), FS); this.S = g.program('petalS', VS(true), HEAD + 'void main(){}');
     const gl = g.gl, ib = (this.ib = gl.createBuffer()); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, this.d.byteLength, gl.DYNAMIC_DRAW); // a fine sheet, and a plain one that is enough for shadows, for low quality and from far away
     this.sl = [[14, 20], [8, 9]].map(([a, b]) => { const [p, x] = sheet(a, b), v = gl.createVertexArray(); gl.bindVertexArray(v); g.buf(p); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0); gl.bindBuffer(gl.ARRAY_BUFFER, ib); for (let l = 0; l < 8; l++) { gl.enableVertexAttribArray(l + 1); gl.vertexAttribPointer(l + 1, 4, gl.FLOAT, false, PETAL * 4, l * 16); gl.vertexAttribDivisor(l + 1, 1); } g.buf(x, true); gl.bindVertexArray(null); return { v, n: x.length }; });
     z.draw = function (P, U, shadow, ...more) { d0.call(this, P, U, shadow, ...more); me.draw(U, shadow); };
