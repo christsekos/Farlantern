@@ -148,14 +148,18 @@ export function makeSystem(seed) {
   bodies.forEach((b, i) => { b.id = i; b.lanterns = []; b.key = seed + ':' + i; });
   return sys;
 }
-export const neighbours = seed => {
-  const r = rng(hash(seed, 555)), out = [];
-  for (let i = 0; i < 9; i++) {
-    const s = hash(seed, i, 808) % 999983 + 2, q = makeSystemLite(s), a = i / 9 * 6.28 + r() * 0.5, d = 0.42 + r() * 0.55;
-    out.push({ ...q, x: Math.cos(a) * d, y: Math.sin(a) * d * 0.8, ly: (3 + d * 14 + r() * 4) });
-  }
-  return out;
-};
+// Where the nine stars round a star lie: direction on the chart and light-years. Nothing leads back by itself, see reach().
+const around = seed => { const r = rng(hash(seed, 555)); return Array.from({ length: 9 }, (_, i) => { const a = i / 9 * 6.28 + r() * 0.5, d = 0.42 + r() * 0.55; return { seed: hash(seed, i, 808) % 999983 + 2, x: Math.cos(a) * d, y: Math.sin(a) * d * 0.8, ly: 3 + d * 14 + r() * 4 }; }); };
+export const neighbours = seed => around(seed).map(q => ({ ...makeSystemLite(q.seed), ...q }));
+// Every star that can be travelled to from here: the nine round it, the one it was first reached from, and always the first star of all.
+// visited: {seed: the seed it was first reached from}. Older saves hold 1 everywhere, which is the first star, so they get the way home too.
+export function reach(seed, visited = {}) {
+  const out = neighbours(seed).map(q => ({ ...q, visited: !!visited[q.seed] })), from = s => { const p = Math.floor(Number(visited[s])); return p >= 1 && p !== s ? p : 1; };
+  const back = to => { // the way there, hop by hop, gives its true direction and distance
+    let x = 0, y = 0, s = seed; for (let n = 0; s !== to && n < 400; n++) { const p = from(s), q = around(p).find(q => q.seed === s), l = q ? Math.hypot(q.x, q.y) : 1, a = hash(s, 91) % 628 / 100; x -= q ? q.x / l * q.ly : Math.cos(a) * 18; y -= q ? q.y / l * q.ly : Math.sin(a) * 18; s = p; }
+    const ly = Math.max(3, Math.hypot(x, y)); if (!out.some(q => q.seed === to)) out.push({ ...makeSystemLite(to), x: x || 1e-3, y, ly, visited: true, back: true }); };
+  if (seed !== 1) { back(from(seed)); back(1); } for (const q of out) if (q.seed === 1) q.first = true; return out;
+}
 function makeSystemLite(seed) { const s = makeSystem(seed); return { seed, name: s.name, star: s.star, worlds: s.bodies.filter(b => !b.gas).map(b => b.label), ringed: !!s.bodies[0].ring }; }
 
 // Which things grow where. Slots 0-2 trees, 3-5 plants, 6 boulders, 7 stones, 8 crystals.

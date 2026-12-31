@@ -2,7 +2,7 @@
 import { createGL } from './gl.js';
 import { Renderer, QUALITY } from './renderer.js';
 import { World, DAY } from './world.js';
-import { neighbours } from './universe.js';
+import { reach } from './universe.js';
 import { dirFace } from './terrain.js';
 import { Input, NO_INPUT } from './input.js';
 import { Player } from './player.js';
@@ -53,7 +53,7 @@ class Game {
   }
   // ---- places
   enter(seed) {
-    const { W, R, s } = this; W.load(seed); s.seed = seed; s.visited[seed] = 1; R.gone.clear(); this.home = this.home || {}; const sys = W.sys, i = seed === 1 ? 1 : Math.max(1, sys.bodies.findIndex(b => !b.gas && b.atm)), b = sys.bodies[i]; const st = W.findStart(b, sys.bodies[0], 19) || { d: norm([0.3, 0.4, 1]), f: flat([0, 1, 0], norm([0.3, 0.4, 1])) }; W.nearLantern(b, st.d, st.f); this.startAt = { b, ...st }; R.pickClouds(b, st.d, st.f);
+    const { W, R, s } = this; W.load(seed); s.visited[seed] = s.visited[seed] || s.seed || 1; /* where it was first reached from: the way back */ s.seed = seed; R.gone.clear(); this.home = this.home || {}; const sys = W.sys, i = seed === 1 ? 1 : Math.max(1, sys.bodies.findIndex(b => !b.gas && b.atm)), b = sys.bodies[i]; const st = W.findStart(b, sys.bodies[0], 19) || { d: norm([0.3, 0.4, 1]), f: flat([0, 1, 0], norm([0.3, 0.4, 1])) }; W.nearLantern(b, st.d, st.f); this.startAt = { b, ...st }; R.pickClouds(b, st.d, st.f);
     for (const q of sys.bodies) for (const L of q.lanterns) L.lit = !!s.lit[L.id]; this.lift = {}; this.later = this.flash = null; this.knit = {}; this.body = null; const el = 0.27, r2 = norm(cross(rotAxis(st.f, st.d, -1.35), st.d)); W.setSun(rotAxis(norm(cross(st.d, r2)), r2, el), norm(add(mul(st.d, 0.35), r2)));
   }
   placeStart() {
@@ -76,7 +76,7 @@ class Game {
   settings(back) { this.ui.settings({ ...this.set }, (v, done) => { Object.assign(this.set, v); Save.storeSettings(this.set); this.apply(v); if (done) back(); }, back); }
   apply(v) { const { set, input, sound, player, R } = this; input.sens = set.sensitivity; input.invert = set.invert; sound.volume(set.master, set.music, set.effects); if (v.third !== undefined) player.third = set.third; if (v.quality && v !== set && v.quality !== 'auto') { const { shadow, layers } = R.q; R.q = { ...QUALITY[v.quality], shadow, layers }; R.surf.K = R.q.K; R.surf.treeR = R.q.treeR; R.dyn = 1; R.reset = 2; } }
   free() { this.quiet = true; this.input.enabled = false; this.input.unlock(); }
-  map() { this.free(); this.sound.play('ui-open'); const { s, W } = this, here = W.sys; this.ui.map({ here: { seed: here.seed, name: here.name, star: here.star }, systems: neighbours(here.seed).map(q => ({ ...q, visited: !!s.visited[q.seed] })), light: Math.floor(s.light), cost: WARP, onWarp: q => { if (s.light < WARP) { this.ui.toast('The jump needs ' + WARP + ' light. Relight a lantern or two.'); return; } this.ui.close(); this.warp(typeof q === 'object' ? q.seed : q); }, onClose: () => this.resume() }); }
+  map() { this.free(); this.sound.play('ui-open'); const { s, W } = this, here = W.sys; this.ui.map({ here: { seed: here.seed, name: here.name, star: here.star }, systems: reach(here.seed, s.visited), light: Math.floor(s.light), cost: WARP, onWarp: q => { if (s.light < WARP) { this.ui.toast('The jump needs ' + WARP + ' light. Relight a lantern or two.'); return; } this.ui.close(); this.warp(typeof q === 'object' ? q.seed : q); }, onClose: () => this.resume() }); }
   journal() { this.free(); this.sound.play('ui-open'); const { s } = this; this.ui.journal({ worlds: Object.entries(s.landed).map(([key, w]) => ({ key, ...w, lit: [0, 1, 2, 3, 4].filter(i => s.lit[key + '/' + i]).length })), species: Object.entries(s.seen).map(([key, q]) => ({ key, ...q, friend: !!s.friends[key] })), onClose: () => this.resume() }); }
   openPhoto() { const c = this.cam; this.free(); this.input.hit.clear(); /* the P that opens it must not close it again */ this.photo = { pos: [...c.pos], f: c.f, fov: c.fov, tilt: 0, hide: false }; const W = this.W; this.ui.photo({ time: this.hour(), fov: c.fov * 57.3, onTime: t => { W.t += (t - this.hour()) * DAY; }, onFov: v => (this.photo.fov = clamp(v > 3 ? v / 57.3 : v, 0.12, 2)), onTilt: v => (this.photo.tilt = v), onHide: v => (this.photo.hide = v), onExit: () => this.resume() }); this.input.enabled = true; }
   // Local time of day where the eye is: 0 midnight, 0.25 sunrise, 0.5 noon.
