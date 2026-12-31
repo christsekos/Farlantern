@@ -121,7 +121,7 @@ class Dune {
 // Its own attack: it screws itself into the sand, circles the traveller under it while a furrow shows where it is, and breaks out where the ground was marked.
 // legs: how often at each stage. down: seconds to go under, the first time and later, up: to come out; stay: how long it stands before it goes under again. mark: how long before it breaks out the ground is marked, the first time and later; again: from one time to the next.
 // r: the ring. round: how far from the traveller it circles, v: how fast. clear: how far it keeps from the lantern. hail: at the last stage, how many splinters come down after it.
-const DIVE = { legs: [1, 2, 2], down: [0.7, 0.55], up: 0.28, stay: 0.32, mark: [1.15, 1], again: 1.6, r: 5.2, dmg: 13, round: 10.5, v: 13, clear: 10, long: 2.3, hail: 3 };
+const DIVE = { legs: [1, 2, 2], down: [0.7, 0.55], up: 0.28, stay: 0.32, mark: [1.15, 1], again: 1.6, r: 5.2, dmg: 13, round: 10.5, v: 13, clear: 13, long: 2.3, hail: 3 };
 // The marked ground. It keeps the time: when it is up, the warden is there.
 const MARK = { step(A, z, h) {
   z.t += h; if (z.t < z.T) return false; const e = z.by, m = A.me, v = sub(m.foot, z.p), y = dot(v, m.up); e.pos = [...z.p]; e.up = A.W.dir(A.body, z.p); e.alt = A.W.surface(A.body, e.up); e.deep = Math.min(e.deep, 0.79); if (e.dive) { e.dive.up = true; e.dive.t = 0; } A.say('slam', { pos: [...z.p], r: z.r }); A.fell(z.p, 8.5);
@@ -142,7 +142,7 @@ const breach = {
 };
 export const dune = {
   ...COMMON, Look: Dune, moves: { ...COMMON.moves, breach },
-  pick(A, e, l) { const q = A.r(), L = A.hold?.L, far = !L || dist(A.me.foot, L.p) > 6.5; if (far && q < (l < 14 ? 0.36 : 0.6) && (e.last !== 'breach' || q < 0.12)) return (e.last = 'breach'); return (e.last = COMMON.pick(A, e, l)); },
+  pick(A, e, l) { const q = A.r(), L = A.hold?.L, far = !L || dist(A.me.foot, L.p) > DIVE.clear - 4; if (far && q < (l < 14 ? 0.36 : 0.6) && (e.last !== 'breach' || q < 0.12)) return (e.last = 'breach'); return (e.last = COMMON.pick(A, e, l)); },
   // e.deep: how far it is under the sand, 0..1. Whatever ends the attack, a lost shell, a blow turned back or the fire, brings it up again.
   tick(A, e, h) { e.you = A.me; e.lamp = A.hold?.L?.p; if (e.dive && (e.move !== 'breach' || e.state !== 'wind' && e.state !== 'lunge')) e.dive = null; e.deep = clamp((e.deep || 0) + (e.dive && !e.dive.up ? h / DIVE.down[e.dive.leg ? 1 : 0] : -h / DIVE.up), 0, 1); },
   away: e => e.deep > 0.8,
