@@ -56,7 +56,9 @@
 .fl .hud { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; text-shadow: 0 0 calc(3 * var(--u)) rgba(6, 9, 18, .8), 0 calc(1 * var(--u)) calc(12 * var(--u)) rgba(6, 9, 18, .75); }
 .fl .hud.show { opacity: 1; }
 .fl.busy .hud, .fl.busy .cards, .fl.busy .toasts, .fl.busy .heralds { opacity: 0; transition-duration: .2s; }
-.fl .hud > * { transition: opacity .45s; }
+/* Every part of the display keeps a layer of its own, all the time. If it only had one while it fades, Chrome would regroup the parts in mid-fight, and each new mix can cost a standstill (see rehearse() in ui.js). */
+.fl .hud > * { transition: opacity .45s; will-change: opacity; }
+.fl .card, .fl .toast, .fl .herald, .fl .hitarc, .fl .gain { will-change: transform, opacity; }
 .fl .inst { width: 100%; height: 100%; }
 .fl .inst .face, .fl .prompt .face { fill: rgba(10, 15, 28, .74); }
 .fl .inst .rim, .fl .prompt .rim { fill: none; stroke: rgba(238, 226, 200, .5); stroke-width: .9; }
@@ -184,6 +186,8 @@
 .fl .mk.off::before { content: ''; position: absolute; width: calc(35 * var(--u)); height: calc(35 * var(--u)); left: calc(-17.5 * var(--u)); top: calc(-17.5 * var(--u)); border: 1px solid rgba(238, 226, 200, .46); border-radius: 50%; background: rgba(10, 15, 28, .72); }
 .fl .mk.off .ml { top: calc(20 * var(--u)); } .fl .mk.high .ml { top: auto; bottom: calc(20 * var(--u)); } .fl .mk.aim .ml { top: auto; bottom: calc(17 * var(--u)); }
 .fl .mk.under, .fl .mk.gone { --o: 0; }
+/* The closing ring and the label fade as groups. Inside the layer of the sign that needs a picture within the picture, which Chrome builds in mid-fight; on layers of their own it does not. */
+.fl .mk .wind, .fl .mk .ml { will-change: opacity; }
 /* what hunts you is always on ink, so that it reads over lava and snow alike */
 .fl .k-foe:not(.off)::before, .fl .k-hunter:not(.off)::before, .fl .k-warden:not(.off)::before { content: ''; position: absolute; width: calc(46 * var(--u)); height: calc(46 * var(--u)); left: calc(-23 * var(--u)); top: calc(-23 * var(--u)); border-radius: 50%; background: radial-gradient(closest-side, rgba(8, 12, 24, .78) 52%, rgba(8, 12, 24, 0)); }
 .fl .mk .wind { position: absolute; width: calc(52 * var(--u)); height: calc(52 * var(--u)); left: calc(-26 * var(--u)); top: calc(-26 * var(--u)); opacity: 0; }

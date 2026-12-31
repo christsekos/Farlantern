@@ -465,9 +465,18 @@ export class Action {
   // ================================================================== drawing
   // Hands every marked place to the look.
   outline(L) { for (const z of this.zones) { const up = this.W.dir(this.body, z.p); if (!z.ring && z.trace) z.ring = z.trace(this, z, up); if (!z.ring) { const n = z.low ? 41 : z.r > 4 ? 56 : 32, v = level(z.dir, up); z.ring = Array.from({ length: n }, (_, i) => mad(this.ground(mad(z.p, rotAxis(v, up, z.low ? (i / (n - 1) - 0.5) * 2.5 : i / n * TAU), z.r)), up, 0.05)); } z.up = up; z.k = sat(z.t / z.T); L.zone(z); } }
+  // Behind the loading screen each thing of a fight is drawn once. The graphics driver finishes a shader when it is first used, and in a fight the picture would stand still for that, up to three seconds.
+  // Goes on until everything has been in the picture for a few frames, or for eight seconds at most.
+  rehearse() { return new Promise(done => { this.trial = { n: 0, t0: performance.now(), done }; }); }
+  scene(cam) {
+    const q = this.trial, Q = this.quell, L = this.light, F = cam.f, at = (x, y, z) => mad(mad(mad(cam.pos, F.r, x), F.u, y), F.f, z), k = (q.n % 12) / 12, late = performance.now() - q.t0 > 8000, ready = !Q || !Q.fx || !Q.fx.ready || !Q.fx.g || Q.fx.ready();
+    if (ready) q.n++; if (q.n > 40 || late) { this.trial = null; if (Q && Q.fx && Q.fx.eA) { Q.fx.eA.fill(0); Q.fx.pA.fill(0); } if (L && L.live) L.live.length = 0; q.done(); return []; }
+    if (L && L.sweep) { L.sweep({ pos: at(0, -0.5, 6), f: F.f, up: F.u, k, power: 1, side: 1 }); L.wave({ pos: at(0, -1, 8), up: F.u, r: 1 + 9 * k, k, power: 1 }); L.gather({ from: at(3, 0, 12), to: at(0, -0.5, 6), k }); L.turn({ pos: at(-1, 0, 7), dir: F.f, k }); L.burst({ pos: at(1, 0, 8), up: F.u, k }); }
+    return ['shade', 'wisp', 'warden'].map((kind, i) => ({ kind, seed: 900 + i, pos: at([-2.5, 2.5, 0][i], [-1.5, 0.5, -4][i], [9, 9, 30][i]), f: mul(F.f, -1), up: F.u, vel: [0, 0, 0], scale: 1, speed: 1, hurt: 0.4, wind: 0.5 + 0.5 * k, strike: 0, dissolve: kind === 'warden' ? 0 : 0.5 * k, stage: 0, state: 'wind', move: 'slam', t: k, look: kind === 'warden' ? this.body.kind : null }));
+  }
   draw(cam, dt = this.dt || 0) {
     this.dt = 0; const R = this.R, L = this.light, m = this.me, B = R.beams, U = R.lights; R.hurt = this.down ? 0.4 * (1 - ss(0.2, 1.2, this.down.t)) : Math.max(this.sting, 0); if (!this.body || !cam || !fin(cam.pos)) return;
-    try { if (this.quell) this.quell.draw(this.list, cam, dt, this.night, m.fly ? null : mad(m.foot, m.up, 1.2)); } catch (e) { console.error('quell look', e); this.quell = null; }
+    try { if (this.quell) this.quell.draw(this.trial ? this.scene(cam) : this.list, cam, dt, this.night, m.fly ? null : mad(m.foot, m.up, 1.2)); } catch (e) { console.error('quell look', e); this.quell = null; }
     if (U && this.gloom > 0.05 && !m.fly) { const v = sub(cam.pos, m.pos), l = len(v) || 1, k = this.gloom * mix(9, 3.4, this.night); U.unshift({ p: mad(mad(m.foot, m.up, 2.3), v, Math.min(1.5, l * 0.4) / l), r: 8, c: [k, k * 0.62, k * 0.32] }); }
     if (L && L.event && dt > 0) for (const e of this.events) { const p = e.pos || e.lantern?.p; if (fin(p)) L.event(e, this.W.dir(this.body, p)); }
     if (L && L.storm) { const w = this.wall; if (w) { w.k = Math.min(1, num(w.k) + dt * 0.6); w.side = w.side || norm(cross(m.up, w.dir)); this.gone = w; } else if (this.gone && (this.gone.k -= dt * 0.7) <= 0) this.gone = null; const g = this.gone; if (g) L.storm({ o: g.o, dir: g.dir, side: g.side, up: m.up, s: g.s, at: m.foot, k: g.k }); }
