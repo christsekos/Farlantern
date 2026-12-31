@@ -11,7 +11,7 @@
 //   LightLook.sweep / wave / gather / turn / burst: call every frame while the move lasts, k running 0 to 1, then draw(cam, dt).
 //   LightLook.event(e, up): something from action.js happened (a cut, a slam, a tree pulled under, a lantern freed); the look runs on by itself.
 //   LightLook.storm({o, dir, side, up, s, at, k}): the front of a storm that crosses the land.
-//   LightLook.zone({p, up, r, k, ring, low, fall}): ground that is about to be struck. ring: world points along its edge, closed or (low) an arc.
+//   LightLook.zone({p, up, r, k, ring, low, fall, line, dir, len}): ground that is about to be struck. ring: world points along its edge, closed or (low) an arc.
 import { HEAD, ATMO } from './shaders.js';
 import { rng, hash, clamp, sat, mix, ss, TAU } from './math.js';
 import { TUBE, TUBE_VS, TUBE_FS, sleeve } from './wardens/tubes.js';
@@ -100,7 +100,7 @@ class Fx {
   static of(R) { return R.fxShared || (R.fxShared = new Fx(R)); }
   constructor(R) {
     this.R = R; this.t = 0; this.see = 0; this.seen = -1; this.tick = 0; this.night = 0; this.c = [0, 0, 0]; this.up = [0, 1, 0]; this.ok = false;
-    this.shards = new Batch(16, 1800); this.tubes = new Batch(TUBE, 360); this.vines = new Batch(TUBE, 520); this.smoke = new Batch(16, 900); this.rib = new Batch(16, 5600); this.spark = new Batch(12, 1800); this.pool = new Batch(12, 72);
+    this.shards = new Batch(16, 1800); this.tubes = new Batch(TUBE, 360); this.vines = new Batch(TUBE, 680); this.smoke = new Batch(16, 900); this.rib = new Batch(16, 5600); this.spark = new Batch(12, 1800); this.pool = new Batch(12, 72);
     // loose particles: embers and flecks, and puffs of smoke left behind
     this.eP = new Float64Array(EMB * 3); this.eV = new Float32Array(EMB * 3); this.eA = new Float32Array(EMB * 4); this.ei = 0; // age, life, size, kind
     this.pP = new Float64Array(PUF * 3); this.pV = new Float32Array(PUF * 3); this.pA = new Float32Array(PUF * 8); this.pi = 0; // age, life, size0, size1, density, seed, glow, warm
@@ -425,6 +425,7 @@ export class LightLook {
   zoneOn(z) {
     const fx = this.fx, c = fx.c, up = z.up, P = z.ring, n = P.length, k = sat(z.k), on = ss(0, 0.12, k), N = z.low ? n : n + 1, len = z.r * (z.low ? 2.5 : TAU), X = z.p[0] - c[0], Y = z.p[1] - c[1], Z = z.p[2] - c[2];
     const fence = (q, w, cold, a, lean) => { for (let i = 0; i < N; i++) { const p = P[i % n], ox = p[0] - z.p[0], oy = p[1] - z.p[1], oz = p[2] - z.p[2], l = 1 / (hypot(ox, oy, oz) || 1), g = i / (N - 1), W = w * (0.85 + 0.2 * sin(g * TAU * (z.low ? 3 : 5) + fx.t * 3)) * (z.low ? sin(PI * (i + 0.5) / N) * 0.6 + 0.4 : 1), sx = up[0] + ox * l * lean, sy = up[1] + oy * l * lean, sz = up[2] + oz * l * lean; fx.pt(X + ox * q + up[0] * W * 0.7, Y + oy * q + up[1] * W * 0.7, Z + oz * q + up[2] * W * 0.7, W, sx, sy, sz, 0.3 * (1 - abs(2 * g - 1)), cold, 0, 0, a, z.r + q, 2, len * 2.5, i < N - 1 ? 1 : 0); } };
+    if (z.line) { fence(1, 0.07 + 0.09 * k, 0.8 + 1.3 * k, 0.85 * on, 0.2); const d = z.dir; for (let i = 0; i < 5; i++) { const x = (i + 0.5) / 5 * z.len; fx.patch(X + d[0] * x + up[0] * 0.5, Y + d[1] * x + up[1] * 0.5, Z + d[2] * x + up[2] * 0.5, z.len * 0.17, 0.4, 0.5, 1, (0.35 + 1.5 * k * k) * on, up, 1); } return; }
     fence(1, 0.32 + 0.3 * k, 0.8 + 1.2 * k, on, 0.35); if (z.low) { fence(max(0.15, k), 0.3 + 0.3 * k, 1 + 1.4 * k, on, 0.8); fx.patch(X, Y, Z, z.r + 3, 0.42, 0.54, 1, (1 + 3 * k * k) * on, up, 2 + z.r * max(0.2, k)); return; }
     fx.patch(X, Y, Z, z.r + 3, 0.36, 0.48, 1, (0.9 + 2.6 * k) * on, up, 2 + z.r); fx.patch(X, Y, Z, z.r + 3, 0.42, 0.54, 1, (1 + 3 * k * k) * on, up, 2 + z.r * k);
     // what flew up comes down in the last third of a second
