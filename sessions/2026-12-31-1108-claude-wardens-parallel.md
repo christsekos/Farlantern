@@ -18,7 +18,7 @@ First group: **ember, glacial, archipelago**. Second group: **dune, lumen, barre
 
 Rules for each agent:
 - **Before you start:** check that "plug-in point ready" is in **Actions**. If it is not, stop and say so.
-- **Own working copy.** Work in your own Git worktree or clone. `.memory/` is not copied into a new worktree: clone it as section 2 of `AGENT_WORKFLOW.md` says, then check `git config user.email` in it before the first commit. It must be the same noreply address as in the code repository.
+- **Own working copy.** Work in your own Git worktree or clone. `.memory/` is not copied into a new worktree: clone it as section 2 of `AGENT_WORKFLOW.md` says, then set its identity before the first commit, because a new clone does not take it from the code repository: `git -C .memory config user.name "$(git config user.name)"` and `git -C .memory config user.email "$(git config user.email)"`. The address must end in `@users.noreply.github.com`.
 - **Own files only:** `game/js/wardens/<world>.js`, `tools/test-warden-<world>.mjs`, new helper files named after your world. Do not change `action.js`, `quell.js`, `tubes.js`, `index.js` or another warden. If the plug-in point lacks something, write it in **Open questions** and tell the owner.
 - **Look different.** Look at the pictures of the wardens that are already done. If yours could be mistaken for one of them from far away, change its outline.
 - **Do not measure speed** while others run, the numbers would mean nothing. That happens in step 3. `tools/browser.mjs` lets two browsers run at a time and the others wait, so a slow start is normal.
