@@ -56,7 +56,7 @@ class Archipelago {
 
   // What an attack does to the body: hold brings it into the pose and lets go slowly, kick is the blow itself, spin how far a low sweep has come round.
   act(it, dt) {
-    const w = it.wind || 0, k = it.strike || 0; if (w > 0) { if (this.hold <= 0.05 || it.move !== this.mv) { this.mv = it.move || 'slam'; this.hit = 0; this.side = random() < 0.5 ? 1 : -1; } this.hold = max(this.hold, ss(0, 0.6, w)); this.spin = 0; } else if (k > 0) { this.hold = 1; this.spin = ss(0, 0.62, k); } else this.hold = max(0, this.hold - dt * 1.3);
+    const w = it.wind || 0, k = it.strike || 0; if (w > 0) { if (this.hold <= 0.05 || it.move !== this.mv) { this.mv = it.move || 'slam'; this.hit = 0; this.side = random() < 0.5 ? 1 : -1; } this.hold = max(this.hold, ss(0, 0.6, w)); this.spin = 0; } else if (k > 0) { this.hold = 1; this.spin = ss(0, 0.8, k); } else this.hold = max(0, this.hold - dt * 1.3);
     this.kick = k > 0 && k < 0.7 ? 1 : this.kick * exp(-2.2 * dt); this.sag += ((it.state === 'stun' ? 1 : 0) - this.sag) * (1 - exp(-3 * dt));
   }
   // Middle of the column at height y: it stands upright, sways a little, and hangs back when the warden walks.
@@ -128,9 +128,9 @@ class Archipelago {
     const h = this.mv === 'low' ? this.hold : 0; if (h < 0.02) { if (this.whip >= 0 && !this.taken(this.whip)) this.none(this.whip); this.whip = -1; return; } if (this.whip < 0) this.whip = this.taken(FELL) ? FELL + 1 : FELL;
     const l = this.whip, t = this.t, go = it.strike > 0 || w <= 0, k = go ? this.spin : 0, lift = go ? 0 : 1 - ss(0.72, 1, it.wind || 0), g = mix(1.7, -1.7, k) * this.side, e = s => (random() - 0.5) * s, u = this.B;
     for (let j = 0; j < POINTS; j++) {
-      const m = max((j - 1) / LAST, 0), a = g + (go ? 0.55 * sin(PI * k) : 0.12) * this.side * m * m + 0.03 * sin(t * 5 + j) * m, R = mix(0.3, 14.4, m) * mix(0.35, 1, h), y = 1.55 + 3.4 * exp(-m * 5) + lift * (1.2 + 5.5 * sin(PI * 0.8 * m)) + 0.12 * sin(t * 3 - m * 8); this.put(l, j, sin(a) * R, y, cos(a) * R, mix(1, 0.62, m) * h * (1 + 0.8 * exp(-m * 12)), 0, 0.75 + 0.25 * w, 0.15, go ? 30 : 9, dt);
+      const m = max((j - 1) / LAST, 0), a = g + (go ? 0.55 * sin(PI * k) : 0.12) * this.side * m * m + 0.03 * sin(t * 5 + j) * m, R = mix(0.3, 14.4, m) * mix(0.45, 1, h), y = 1.55 + 3.4 * exp(-m * 5) + lift * (1.2 + 5.5 * sin(PI * 0.8 * m)) + 0.12 * sin(t * 3 - m * 8); this.put(l, j, sin(a) * R, y, cos(a) * R, mix(1.05, 0.34, m * m) * h * (1 + 0.8 * exp(-m * 12)), 0, 0.85 + 0.15 * w, 0.15, go ? 30 : 9, dt);
       if (go && k < 1 && m > 0.3 && random() < 0.7) { const p = this.spot(l, j); this.fx.ember(p[0], p[1], p[2], e(4) + u[3] * 3, e(4) + u[4] * 3, e(4) + u[5] * 3, 0.08 + 0.08 * random(), 0.5 + 0.4 * random(), random() < 0.6 ? 1 : 3); if (j % 2) this.fx.puff(p[0], p[1], p[2], e(4), e(4), e(4), 0.8, 2.2, 0.8, 0.5, 0.5); }
-    } this.tie(l, 15, 0.95 * h, 0.2, 0, null);
+    } this.tie(l, 15, 0.3 * h, 0, 0, null);
   }
   taken(l) { for (const n of this.arms.values()) if (n === l) return true; return false; }
   // Its own attack. it.arms comes from the rules (see FALL). The arm grows out of the column and stands up, full and heavy, falls along its line, is dragged round, and is drawn in again.
@@ -143,15 +143,15 @@ class Archipelago {
       for (let j = 0; j < POINTS; j++) {
         const m = max((j - 1) / LAST, 0), d = m * far * mix(mix(0.25, 1, rise), 0.3, home), phi = 1.62 * (1 - down) + 0.8 * m * down * (1 - down) + 0.16 * sin(t * 1.1 - m * 3) * m * (1 - down), rho = d * cos(phi), a = left > 0 ? 0 : bearing(z, d), x = D[0] * cos(a) + S[0] * sin(a), v = D[2] * cos(a) + S[2] * sin(a);
         let y = (y0 - 0.7) * exp(-((max(rho, 0) / 6.2) ** 2)) + 0.7 * down + d * sin(phi) + home * 3 * sin(PI * m) - gone * 0.5; if (down > 0.3 && rho > 6) y += this.fx.ground(...this.out(x * rho, 0, v * rho).map((q, c) => it.pos[c] + q)) * ss(6, 11, rho) * down;
-        const pulse = 0.22 * pow(0.5 + 0.5 * sin(m * 9 - t * 7), 3) * (1 - down); this.put(l, j, m0[0] * (1 - m) + x * rho, y, m0[1] * (1 - m) + v * rho, (mix(1.05, 0.72, m) + pulse) * size * (1 + 0.7 * exp(-m * 14)) * (1 - 0.12 * down) * (gone >= 1 || home >= 1 ? 0 : 1), 0.12 * down, 0.9, 0.2, 60, dt);
-        if (m > 0.3 && down >= 1 && home <= 0 && !z.cut) { if (hit) { this.spray(this.spot(l, j), 5, 5, 1.3); if (j % 2) this.toss(this.spot(l, j), 5, 0.36); } else if (left < -FALL.wait && random() < dt * 26) this.spray(this.spot(l, j), 2, 3.4, 1); } if (z.cut && gone < 0.6 && random() < dt * 14) this.toss(this.spot(l, j), 2, 0.4);
+        const pulse = 0.22 * pow(0.5 + 0.5 * sin(m * 9 - t * 7), 3) * (1 - down); this.put(l, j, m0[0] * (1 - m) + x * rho, y, m0[1] * (1 - m) + v * rho, (mix(1.05, 0.72, m) + pulse) * size * (1 + 0.7 * exp(-m * 14)) * (1 - 0.12 * down) * (gone >= 1 || home >= 1 ? 0 : 1), 0.12 * down, 0.9, 0.2, down > 0 ? 400 : 30, dt);
+        if (m > 0.3 && down >= 1 && home <= 0 && !z.cut) { if (hit) { this.spray(this.spot(l, j), 4, 5, 1.3); if (j % 2) this.toss(this.spot(l, j), 5, 0.36); } else if (left < -FALL.wait && random() < dt * 14) this.spray(this.spot(l, j), 3, 3.4, 1); } if (z.cut && gone < 0.6 && random() < dt * 14) this.toss(this.spot(l, j), 2, 0.4);
       } if (hit) z.wet = 1; this.tie(l, far, 1.15 * size * (1 - 0.35 * down) * (gone >= 1 || home >= 1 ? 0 : 1), 0.25 * (1 - down), max(worn, gone * 0.5), [m0[0], y0, m0[1]]);
     }
   }
   // The heavy blow: the column sends a great drop up into its head and lets it go. It hangs over the ring for a moment, then comes down. The column itself stays upright.
   great(it, born) {
     const d = this.drops[0], w = this.mv === 'slam' ? it.wind || 0 : 0, up = [this.B[3], this.B[4], this.B[5]]; d.r = 0; if (w <= 0 || !born) { if (this.mv === 'slam' && it.strike > 0 && !this.hit && this.aim) { this.hit = 1; const p = this.aim.map((x, c) => it.pos[c] + x); this.spray(p, 46, 9, 1.8); for (let i = 0; i < 13; i++) this.toss(p, 8.5, 0.5); this.gpu.uHit = [...this.aim, 0]; } return; }
-    const f = it.dir || this.out(0, 0, 1), h = this.fx.ground(...f.map((x, c) => it.pos[c] + x * 6.5)), aim = (this.aim = f.map((x, c) => x * 6.5 + up[c] * h)), R = 2.5 * ss(0.05, 0.6, w), off = ss(0.5, 0.8, w), fall = sat((w - 0.79) / 0.21) ** 2, m = this.mid(this.H), a = this.out(m[0], this.top + R * 0.45, m[1]), high = max(this.top + 1.5, 15), hang = sin(PI * off) * (1 - fall);
+    const f = it.dir || this.out(0, 0, 1), h = this.fx.ground(...f.map((x, c) => it.pos[c] + x * 6.5)), aim = (this.aim = f.map((x, c) => x * 6.5 + up[c] * h)), R = 2.5 * ss(0.05, 0.6, w), off = ss(0.48, 0.78, w), fall = sat((w - 0.79) / 0.21) ** 2, m = this.mid(this.H), a = this.out(m[0], this.top + R * 0.45, m[1]), high = 12.5 /* low enough to be seen together with the ring */, hang = sin(PI * off) * (1 - fall);
     d.r = R; d.p = a.map((x, c) => mix(x, aim[c] + up[c] * mix(high, R * 0.7, fall), off) + up[c] * 2.2 * hang); d.pull = up.map(x => x * (0.75 * fall + 0.3 * hang));
   }
   // Drops that climb beside the column and go back into it, and drops that were thrown.
@@ -198,12 +198,13 @@ const ARM = {
   },
   trace(A, z, up) {
     const at = (x, a, y = 0) => mad(A.ground(mad(mad(mad(z.o, z.dir, x * cos(a)), z.across, x * sin(a)), cross(z.dir, up), y)), up, 0.05), n = 13, side = k => Array.from({ length: n }, (_, i) => at(mix(FALL.from, z.len, i / (n - 1)), 0, k * z.w));
-    z.arcs = [0.04, 0.34, 0.66, 0.98].map(k => mix(FALL.from, z.len, k)).map(x => ({ x, P: Array.from({ length: 15 }, (_, i) => at(x, mix(z.w / x, z.ang, i / 14))) })); z.end = Array.from({ length: 9 }, (_, i) => at(mix(FALL.from, z.len, i / 8), z.ang)); z.way = Array.from({ length: 6 }, (_, i) => at(mix(FALL.from, z.len, (i + 0.5) / 6), 0)); return [...side(1), ...side(-1).reverse()];
+    z.arcs = [0.04, 0.34, 0.66, 0.98].map(k => mix(FALL.from, z.len, k)).map(x => ({ x, P: Array.from({ length: 15 }, (_, i) => at(x, mix(z.w / x, z.ang, i / 14))) })); z.end = Array.from({ length: 9 }, (_, i) => at(mix(FALL.from, z.len, i / 8), z.ang)); z.way = Array.from({ length: 6 }, (_, i) => at(mix(FALL.from, z.len, (i + 0.5) / 6), 0)); z.field = Array.from({ length: 16 }, (_, i) => { const x = mix(FALL.from + 2.4, z.len - 2.4, (i % 4) / 3), u = ((i >> 2) + 0.75) / 4.2; return { x, u, p: at(x, u * z.ang) }; }); return [...side(1), ...side(-1).reverse()];
   },
   // The line it falls along, and sparks of cold light that run from there to where the drag ends. What it has already passed goes dark.
   paint(look, z, k, on, fence) {
-    const fx = look.fx, c = fx.c, up = z.up, dark = 1 + 1.6 * fx.night; if (z.t < z.T) { fence(1, 0.12 + 0.12 * k, (1 + 1.5 * k) * dark, on, 0.2); for (const p of z.way) fx.patch(p[0] - c[0] + up[0] * 0.5, p[1] - c[1] + up[1] * 0.5, p[2] - c[2] + up[2] * 0.5, 3.4, 0.42, 0.54, 1, (0.5 + 1.8 * k * k) * on * dark, up, 1); }
-    z.arcs.forEach(({ x, P }, i) => { const q = bearing(z, x) / z.ang; strip(fx, P, up, 0.17 + 0.07 * k, i * 3 + 1, u => { const run = pow(1 - abs(((u - z.t * 0.75 + i * 0.12) % 1 + 1) % 1 * 2 - 1), 3); return [(0.7 + 2.4 * run) * dark, on * (0.45 + 0.55 * run) * ss(q - 0.02, q + 0.06, u)]; }); }); strip(fx, z.end, up, 0.14, 7, () => [1.1 * dark, 0.7 * on]);
+    const fx = look.fx, c = fx.c, up = z.up, dark = 1 + 1.2 * fx.night, lit = (p, R, a) => fx.patch(p[0] - c[0] + up[0] * 0.5, p[1] - c[1] + up[1] * 0.5, p[2] - c[2] + up[2] * 0.5, R, 0.42, 0.54, 1, a, up, 1); if (z.t < z.T) { fence(1, 0.26 + 0.2 * k, (1.2 + 1.5 * k) * dark, on, 0.2); for (const p of z.way) lit(p, 3.2, (1.6 + 3.4 * k * k) * on); }
+    const run = (u, x) => pow(1 - abs(((u - z.t * 0.8 + x * 0.012) % 1 + 1) % 1 * 2 - 1), 3), left = (u, x, e) => { const q = bearing(z, x) / z.ang; return ss(q - 0.02, q + e, u); }; for (const { x, u, p } of z.field) lit(p, 3.9, (1.5 + 3.6 * run(u, x)) * on * left(u, x, 0.12));
+    z.arcs.forEach(({ x, P }, i) => strip(fx, P, up, 0.42 + 0.14 * k, i * 3 + 1, u => { const r = run(u, x); return [(1.2 + 3 * r) * dark, on * (0.65 + 0.35 * r) * left(u, x, 0.06)]; })); strip(fx, z.end, up, 0.42, 7, () => [1.8 * dark, on]);
   },
   // For the stand-in players: off the line, to the side it is not dragged to; or up, when the arm is about to come by.
   escape(pos, up, slack) {
@@ -213,15 +214,19 @@ const ARM = {
 };
 // Lets an arm fall along direction d after T seconds, and be dragged to one side of it (1 or -1).
 export function drop(A, e, d, T, side) { const z = { ...ARM, o: A.ground(e.pos), p: A.ground(mad(e.pos, d, (FALL.from + FALL.len) / 2)), up: e.up, dir: d, across: mul(cross(d, e.up), side), side, ang: FALL.ang[e.stage] * (A.setting === 'light' ? 0.75 : 1), t: 0, s: 0, T, by: e, n: FALL.dmg[e.stage > 1 ? 1 : 0] }; (e.arms = e.arms || []).push(z); A.zones.push(z); return z; }
-export const drag = {
+const drag = {
   wind: 1.6, strike: FALL.wait + FALL.drag, over: 0.75, hint: 'An arm falls, then drags: get to the side it does not sweep',
   start(A, e, to) { drop(A, e, to, e.windT, A.r() < 0.5 ? 1 : -1); },
   // at the last stage another follows where the traveller is going, dragged to the same side
   land(A, e, to) { const z = e.arms && e.arms[e.arms.length - 1]; if (e.stage > 1 && A.setting !== 'light' && z) drop(A, e, level(mad(tang(sub(A.me.foot, e.pos), e.up), A.me.vel, 0.4), e.up, to), max(0.85, FALL.again * A.tune.wind), z.side); }
 };
 export const archipelago = {
-  ...COMMON, Look: Archipelago,
+  ...COMMON, Look: Archipelago, moves: { ...COMMON.moves, drag },
   skirt: e => [4.6, 5.2, 4.6][e.stage], // the traveller may wade into the pool, but not into the foot of the column
   eye: () => ({ r: 4.4, h: 21, aim: 6, top: 15, mark: 24 }),
-  tick(A, e) { e.you = A.me; }
+  pick(A, e, l) { return l > 10 && l < 29 && A.r() < 0.6 ? 'drag' : COMMON.pick(A, e, l); },
+  // its arms are long: it does not come nearer than it must
+  move(A, e, h, want, to, l) { const k = dot(want, to); return l < FALL.still && k > 0 ? mad(want, to, -k) : want; },
+  // the arms keep their own time, whatever the warden does. One that the rules called off falls to pieces
+  tick(A, e, h) { e.you = A.me; if (!e.arms) return; for (const z of e.arms) { z.t += h; if (!z.done && !z.cut && !A.zones.includes(z)) z.cut = true; if (z.cut) z.off = (z.off || 0) + h; } e.arms = e.arms.filter(z => (z.cut ? z.off < 1 : z.t < over(z) + 1.1)); }
 };
