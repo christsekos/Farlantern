@@ -141,11 +141,13 @@ void main(){ vec3 N=normalize(vN),V=-normalize(vRel),T=normalize(vT),S=normalize
  float band=smoothstep(.36,.66,textureLod(uN3,vec3(a*.034+back,c*.13+n.r*.4,sd*.31),0.).b),cut=smoothstep(.3,.0,ed),open=on*smoothstep(.38,.6,n.g*.6+.4*m.r+.12*core),ck=smoothstep(.03+.0012*d,.0,q.x)*max(open,.25); vec3 al=mix(vec3(.052,.056,.074),vec3(.085,.09,.112),band*.35+.5*q.w)+cut*vec3(.045,.052,.07)*m.g; al*=1.-.75*ck; float ro=.09+.04*band+.1*n.b*n.b+.05*cut+.3*ck,met=1.;
  // by day it mirrors the bright sand below
  float low=smoothstep(.12,-.3,dot(reflect(-V,N),uUpW))*sat(1.-1.4*uDark)*sat(dot(uUpW,uSun)*2.+.15); al+=mix(vec3(lum(uSandC)),uSandC,.55)*.03*low;
+ // The renderer dims mirrored sky by 4 tenths in the shade, but only where the mirrored direction is within 72 degrees of the sun. On the shaded side that made patches with hard edges: here the glass dims towards that line, so nothing jumps.
+ float sr=dot(reflect(-V,N),uSun); if(sr<=.3) al*=1.-.4*smoothstep(-.35,.3,sr)*smoothstep(.06,-.06,dot(N0,uSun));
  // sand has ground its lowest metres dull, clings there in streaks and lies where the glass looks up
  vec3 dust=mix(vec3(lum(uSandC)),uSandC,.6)*.8; float st=textureLod(uN3,vec3(a*.09,c*.21,sd),1.).b,rub=smoothstep(7.,.2,hi+(m.r-.5)*2.5+(st-.5)*7.),up=dot(N0,uUpW),ds=max(rub*(.1+.55*rub*rub*rub),smoothstep(.55,1.,up)*smoothstep(.35,.75,textureLod(uN3,vec3(a*.05,c*.05,sd),2.).b+.1)*.35); al=mix(al,dust*(.55+.6*m.g),ds); ro=mix(ro+rub*.16,.88,ds); met=1.-ds;
  // cold light: it leaks from the breaks and the cracks round the spark, and a ring of it runs out after a blow
  float g=vI.y,live=smoothstep(.34,.62,n.g+.3*(m.b-.5)),far=core*(.35+.65*g),seam=exp(-ed*ed*mix(900.,60.,far))*mix(.12,1.2,live)*far*(1.-.6*cap),line=exp(-q.x*q.x*mix(2600.,260.,far))*open*far*(far*2.+.8*uDark)*(.6+.4*sin(uTime*1.3+a*.4)); float sheen=uDark*(.26*pow(1.-sat(dot(N,V)),3.)+.17*q.w*q.w*calm*exp(-rr*.07)+.16*cut*m.b);
- float lit=sat((seam*1.7+line*1.5+uRing*(cut*.3+.35*exp(-pow((rr-30.*(1.-uRing))*.5,2.)))+sheen)*(1.-ds*.8)+rm-rim),h=sat(max(rim,vI.z*(cut*.8+ck*1.4+exp(-q.x*q.x*120.)*.6+.12*smoothstep(.55,.8,m.b))));
+ float lit=sat((seam*1.7+line*1.5+uRing*(cut*.3+.35*exp(-pow((rr-30.*(1.-uRing))*.5,2.)))+sheen)*(1.-ds*.8)+rm-rim),h=sat(max(rim,vI.z*(cut*(.25+.7*m.b)+(ck*1.2+exp(-q.x*q.x*90.)*.7)*(.06+.94*on*smoothstep(.36,.62,n.b*.5+m.r*.5))+.5*smoothstep(.62,.8,m.b)*smoothstep(.5,.62,n.g))));
  float thin=smoothstep(.2,.0,ed)*(1.-ds)*pow(sat(-dot(V,uSun)),6.)*sat(1.-uDark*4.); al=mix(al,vec3(.3,.23,.19),thin*.5); al=mix(al,COLD,lit); al=mix(al,fire(h*.62),h); o0=vec4(sqrt(al),clamp(ro,.06,1.)); o1=vec4(N*.5+.5,0.); o2=vec4(max(max(max(lit*.62,h*.66),thin*.22),low*.13*(1.-ds)),met*(1.-max(max(lit,h),thin*.6)),1.,uId); }`;
 
 // The fins of a frame. A look calls add(); they are drawn wherever the renderer draws the animals, so they get light, shadows and reflections.
