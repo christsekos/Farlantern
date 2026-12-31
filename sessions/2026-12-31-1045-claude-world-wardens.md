@@ -63,6 +63,7 @@ Ask the owner first, because other work happens there: `game.js`, `fauna.js`, `p
 - Verdant finished (`a89559a`). Slow chip 24.9 ms against 25.2 ms for the old warden (three runs in turn), fast chip 9.3 against 9.3.
 
 - Plug-in point (`4e2e9df`). Read the top of `game/js/wardens/index.js` first: it lists everything a warden can say about itself. `verdant.js` is the example. Checks every warden must pass: `tools/warden-kit.mjs`, run by `node tools/test-warden-<world>.mjs`. Pictures: `node tools/quell-shots.mjs warden day,night --world=<world>`, the same with `close` and `acts`. A real fight: `node tools/fight.mjs 4 .6 110 --world=<world>`.
+- Option `skirt(e)` (`7e90b8a`), described in `wardens/index.js`: barren and dune can return 0 while the traveller may stand inside or above them.
 
 ## Half done
 Nothing.

@@ -12,13 +12,14 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | in progress: first stage | 2026-12-31 11:51 | 2026-12-31-1151-opencode-warden-ember.md |
 | Warden: glacial | free, for T3 Code, branch `feature/warden-glacial` | ready to start (first group) | 2026-12-31 11:48 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: archipelago | free, for T3 Code, branch `feature/warden-archipelago` | ready to start (first group) | 2026-12-31 11:48 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: dune | free, for T3 Code, branch `feature/warden-dune` | paused, waits for the plug-in point (second group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: lumen | free, for T3 Code, branch `feature/warden-lumen` | paused, waits for the plug-in point (second group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: barren | free, for T3 Code, branch `feature/warden-barren` | paused, waits for the plug-in point (second group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: dune | free, for T3 Code, branch `feature/warden-dune` | ready to start (second group) | 2026-12-31 11:59 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: lumen | free, for T3 Code, branch `feature/warden-lumen` | ready to start (second group) | 2026-12-31 11:59 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: barren | free, for T3 Code, branch `feature/warden-barren` | ready to start (second group) | 2026-12-31 11:59 | 2026-12-31-1108-claude-wardens-parallel.md |
 
-**Waiting for the owner:** the open question about `game.js`, before dune and barren start. Ember, glacial and archipelago can start now.
+**Waiting for the owner:** nothing. All six wardens can start, the second group after the first.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 11:59 · **Decided** · `game.js` asks each warden how close the traveller can get, because barren and dune need it. Verdant and the common warden keep their distances exactly. · (owner, in T3 Code)
 - 2026-12-31 11:30 · **Decided** · After verdant the same agent builds the plug-in point (step 1 of the parallel plan). Verdant must play exactly as before and all tests must pass. · (owner, in T3 Code)
 - 2026-12-31 11:08 · **Decided** · The other wardens are built by several agents at the same time in T3, not one by one. · (owner, in Claude Code)
 - 2026-12-31 10:38 · **Decided** · The T3 agent builds World wardens, a different guardian for every kind of world, starting with verdant. The budget there is fixed, so finish one at a time. · (owner, in Claude Code)
@@ -34,7 +35,6 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - Earlier technical decisions and their reasons: the table in `PROJECT_MEMORY.md`.
 
 ## 4. Open questions
-- 2026-12-31 11:44 · May `game.js` ask the warden how close the traveller can come (one line, `SKIRT`)? Today it is a fixed 4 to 6 m round the middle. Barren needs it (its attack leaves a gap to stand in) and dune too (nothing should block above the sand while it is under). Recommended: yes, done once before the second group starts. · asked by OpenCode
 - Ideas for later (proposals): giants such as the Kilnwalker called down in a beam at a lit lantern; short in-game tips for winning light back and beating the warden.
 
 ## 5. Project rules
@@ -50,6 +50,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 11:59 · OpenCode in T3 Code (claude-opus-5-6) · New option `skirt(e)` for wardens: how close the traveller can get, 0 for no obstacle. Verdant and the common one measured in the running game at 5.6, 6 and 4.2 m as before; all tests pass, a real fight won · `7e90b8a`
 - 2026-12-31 11:48 · Claude Code (claude-opus-5-6) · Checked the plug-in point: read how wardens plug in and ran every test file, all pass. Ember, glacial and archipelago can start. The full code review comes when the wardens are joined · `4e2e9df`
 - 2026-12-31 11:44 · OpenCode in T3 Code (claude-opus-5-6) · **plug-in point ready** on `feature/world-wardens`: one file per warden, six stand ready. Verdant and the common warden play exactly as before (whole fights compared slice by slice), all tests pass, not reviewed yet · `4e2e9df`
 - 2026-12-31 11:30 · OpenCode in T3 Code (claude-opus-5-6) · Verdant warden finished: three stages, its own attack, fight won three times with real buttons, every test passes, frame time level with the old warden on both chips · `a89559a`
