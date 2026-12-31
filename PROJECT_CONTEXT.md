@@ -10,7 +10,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
 | README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | in progress | 2026-12-31 12:01 | none yet |
-| Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | in progress: stages two and three, then the toll | 2026-12-31 12:07 | 2026-12-31-1151-opencode-warden-ember.md |
+| Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | in progress: real fight, all tests, pull request | 2026-12-31 12:16 | 2026-12-31-1151-opencode-warden-ember.md |
 | Warden: glacial | free, for T3 Code, branch `feature/warden-glacial` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: archipelago | free, for T3 Code, branch `feature/warden-archipelago` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: dune | free, for T3 Code, branch `feature/warden-dune` | ready to start, together with the others | 2026-12-31 12:09 | 2026-12-31-1108-claude-wardens-parallel.md |
@@ -52,6 +52,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 12:16 · OpenCode in T3 Code (claude-opus-5-6) · Ember warden: stages two and three and its own attack, the toll (rings that roll out and must be jumped, 1, 2 and 3 of them); 31 warden checks pass, real fight not played yet, speed not measured · `5efe878`
 - 2026-12-31 12:07 · OpenCode in T3 Code (claude-opus-5-6) · Ember warden: first stage built and shown to the owner in pictures by day and night, own mesh of glass sherds and basalt legs; it still fights like the common one, 117 action checks and 12 warden checks pass · `a217f44`
 - 2026-12-31 11:59 · OpenCode in T3 Code (claude-opus-5-6) · New option `skirt(e)` for wardens: how close the traveller can get, 0 for no obstacle. Verdant and the common one measured in the running game at 5.6, 6 and 4.2 m as before; all tests pass, a real fight won · `7e90b8a`
 - 2026-12-31 11:48 · Claude Code (claude-opus-5-6) · Checked the plug-in point: read how wardens plug in and ran every test file, all pass. Ember, glacial and archipelago can start. The full code review comes when the wardens are joined · `4e2e9df`
