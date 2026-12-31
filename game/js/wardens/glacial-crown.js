@@ -99,9 +99,9 @@ void main(){ vec3 N0=normalize(vN),N=N0,V=-normalize(vRel),T=normalize(vT.xyz),E
  // rime on whatever looks up
  float ice=0.; if(k<3.5&&s<-2.&&dot(N0,uUpW)>.2){ vec4 f=textureLod(uN3,vO*vec3(1.1,1.6,1.1)+sd,0.); ice=smoothstep(.6,1.05,dot(N0,uUpW)*.72+.45*(f.g-.5)+.6*(m.g-.5)+.4*(n.r-.5))*.75; } if(ice>0.){ al=mix(al,vec3(.44,.49,.56)*(.7+.6*m.b),ice); ro=mix(ro,.62,ice); me=1.-ice; N=normalize(mix(N,N0+(m.rga-.5)*.9,ice)); }
  if(dot(N,V)<0.) N=normalize(N-V*dot(N,V)*1.02);
- // light of the spark that comes through: thin edges shine when it stands behind them
+ // light of the spark that comes through: thin edges shine when it stands behind them. By night the rims carry more light, or it would be lost before a black sky
  vec3 H=uHeart.xyz-vRel; float hl=length(H),thr=pow(sat(dot(-V,H/hl)),9.)*exp(-e*5.)*uHeart.w*12./(hl*hl*.12+4.),nv=1.-sat(dot(N,V));
- float c=vX.y,pulse=.84+.16*sin(uTime*1.9+n.b*13.+sd*5.),sheen=mix(.8,1.,uDark)*(.1*form+.15*nv*nv*nv*(.4+n.b)),lit=sat((seam*smoothstep(.02,.8,c)*1.05+vein*smoothstep(.1,1.,c)*.9+joint*(seam*1.2+.18)*c)*pulse+thr*.5+sheen+rm-rim)*(1.-.8*ice),h=sat(max(rim,vX.w*(seam+vein*1.3+.12*smoothstep(.55,.8,m.b))));
+ float c=vX.y,pulse=.84+.16*sin(uTime*1.9+n.b*13.+sd*5.),sheen=mix(.08,.17,uDark)*form+mix(.12,.42,uDark)*nv*nv*nv*(.4+n.b),lit=sat((seam*smoothstep(.02,.8,c)*mix(1.05,1.6,uDark)+vein*smoothstep(.1,1.,c)*.9+joint*(seam*1.2+.18)*c)*pulse+thr*.5+sheen+rm-rim)*(1.-.8*ice),h=sat(max(rim,vX.w*(seam+vein*1.3+.12*smoothstep(.55,.8,m.b))));
  al=mix(al,COLD,lit); al=mix(al,fire(h*.62),h); o0=vec4(sqrt(al),clamp(ro,.06,1.)); o1=vec4(N*.5+.5,0.); o2=vec4(max(lit*.62,h*.66),me*(1.-max(lit,h)),1.,uId); }`;
 
 // The crowns of a frame. A look calls add(); they are drawn wherever the renderer draws the animals, so they get light, shadows and reflections.
