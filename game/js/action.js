@@ -468,10 +468,11 @@ export class Action {
   // Behind the loading screen each thing of a fight is drawn once. The graphics driver finishes a shader when it is first used, and in a fight the picture would stand still for that, up to three seconds.
   // Goes on until everything has been in the picture for a few frames, or for eight seconds at most.
   rehearse() { return new Promise(done => { this.trial = { n: 0, t0: performance.now(), done }; }); }
-  // The warden of a world has drawing programs of its own, one to three seconds of work for the driver. They are made on arrival, not when it rises: it is drawn a few times far below the ground behind the eye, where nobody can see it.
+  // The warden of a world has drawing programs of its own, one to three seconds of work for the driver. They are made on arrival, not when it rises: it is drawn a few times 50 m below the ground ahead, where nobody can see it. Ahead, not behind: some parts, like the clear water of archipelago, are left out when they are not in the picture. So it waits until the traveller is near the ground and does not look far up or down.
   greet(cam, dt) {
-    const q = this.warm, e = q.it, g = this.quell && this.quell.fx && this.quell.fx.g, b = this.body, up = this.W.dir(b, cam.pos), M = Object.keys(wardenOf(e.look).moves); q.t += dt || 0.016; if (g && !(g.waiting && g.waiting.size)) q.n++; if (!g || q.n > 45 || q.t > 20) { this.met.add(e.look); this.warm = null; return []; }
-    e.up = up; e.f = level(cam.f.f, up); e.pos = mad(mad(cam.pos, cam.f.f, -45), up, -60); e.t = (q.n % 15) / 15; e.wind = e.t; e.strike = q.n % 15 > 9 ? 0.5 : 0; e.stage = Math.floor(q.n / 15) % 3; e.move = M[q.n % M.length]; return [e];
+    const q = this.warm, e = q.it, W = this.W, b = this.body, g = this.quell && this.quell.fx && this.quell.fx.g; if (!g || !cam.f) { this.warm = null; return []; } /* nothing that draws, as in the tests */ const up = W.dir(b, cam.pos), f = level(cam.f.f, up), low = d => Math.min(W.surface(b, d), W.height(b, d)), tilt = dot(cam.f.f, up), alt = len(sub(cam.pos, W.at(b, up, W.surface(b, up))));
+    if (alt > 250) return []; const seen = tilt > -0.55 && tilt < 0.25; q.t += dt || 0.016; if (seen && !(g.waiting && g.waiting.size)) q.n++; if (q.n > 45 || q.t > 30) { this.met.add(e.look); this.warm = null; return []; }
+    const d = W.dir(b, mad(cam.pos, f, 95)), M = Object.keys(wardenOf(e.look).moves); e.up = d; e.f = mul(level(f, d), -1); e.pos = W.at(b, d, low(d) - 50); e.t = (q.n % 15) / 15; e.wind = e.t; e.strike = q.n % 15 > 9 ? 0.5 : 0; e.stage = Math.floor(q.n / 15) % 3; e.move = M[q.n % M.length]; return [e];
   }
   scene(cam) {
     const q = this.trial, Q = this.quell, L = this.light, F = cam.f, at = (x, y, z) => mad(mad(mad(cam.pos, F.r, x), F.u, y), F.f, z), k = (q.n % 12) / 12, late = performance.now() - q.t0 > 8000, ready = !Q || !Q.fx || !Q.fx.ready || !Q.fx.g || Q.fx.ready();
