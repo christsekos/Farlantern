@@ -58,8 +58,10 @@ Ask the owner first, because other work happens there: `game.js`, `fauna.js`, `p
 
 ## Done
 - Verdant, first stage (`ea61b73`): `game/js/wardens/verdant.js`. `wardens/tubes.js` holds bending limbs (instanced tubes) that later wardens can use too. `OWN` in `quell.js` lists the worlds with a warden of their own, chosen by `it.look`. Pictures: `node tools/quell-shots.mjs close day`.
+- Verdant, stages two and three and the attack `roots` (`760605c`): `ROOTS`, `roots()` and `stepLine()` in `action.js`, drawn by `outbreak()` in `verdant.js`. Pictures: `node tools/quell-shots.mjs verdantActs day`.
+
 ## Half done
-Verdant: stages two and three, the root attack, tests. `action.js` does not pass `look` yet, so the game itself still shows the old warden.
+Verdant: a real fight, the speed on both chips, pictures of every stage by day and night, all other tests.
 ## Next steps
 Finish verdant: stage two is a vault of four legs, stage three an upturned crown of lashing roots; the attack `roots` runs lines through the ground.
 ## Watch out for
