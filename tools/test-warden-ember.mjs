@@ -1,5 +1,25 @@
 // The warden of the ember worlds: node tools/test-warden-ember.mjs
-import { warden } from './warden-kit.mjs';
-const { done } = await warden('ember');
-// its own checks go here, see test-warden-verdant.mjs
+import { warden } from './warden-kit.mjs'; import { ring, TOLL } from '../game/js/wardens/ember.js'; import { BELL, PARTS, qaxes, qrot } from '../game/js/wardens/ember-bell.js'; import { QuellLook } from '../game/js/quell.js';
+const { ok, head, duel, done, M, K } = await warden('ember'), { mad, len, sub, mul } = M;
+head('Its toll');
+{
+  // rings roll over somebody d metres away who does `habit`. Returns how often they struck
+  const roll = (d, stage, habit = () => ({}), o = {}) => { const D = duel(d, stage), { p, A, e } = D; A.setting = o.setting || 'full'; A.list.length = 1; A.list[0] = e; e.state = 'rest'; e.dissolve = 0; A.mercy = 0; ring(A, e, 0.9); p.log.length = 0; let most = 0; p.run(o.secs || 6.5, q => { if (e.state === 'rest') e.t = 0; A.queue.length = 0; p.light = 300; most = Math.max(most, A.zones.length); return habit(q, D); }); return { hits: p.log.filter(q => q.type === 'hit').length, at: p.log.filter(q => q.type === 'hit').map(q => q.at), A, e, p, D, most }; };
+  const count = [0, 1, 2].map(s => roll(12, s)); ok(count.every((q, s) => q.most === TOLL.n[s] && q.hits === TOLL.n[s]), 'one ring at first, then two, then three, and each strikes whoever stays on the ground', count.map(q => q.hits).join(', '));
+  // a jump of an ordinary traveller, begun at the right moment, clears every one of them
+  const hop = lead => (q, D) => ({ jump: D.A.zones.some(z => { const at = z.T - z.t + (len(sub(q.pos, z.p)) - TOLL.from) / TOLL.v; return at < lead && at > lead - 0.05; }) }); ok([0, 1, 2].every(s => [8, 14, 22].every(d => roll(d, s, hop(0.45)).hits === 0)), 'one jump for each ring is enough, near and far, at every stage');
+  const late = [0.3, 0.4, 0.5, 0.6, 0.7].filter(l => roll(12, 0, hop(l)).hits === 0); ok(late.length >= 4, 'there is time to spare for the jump', late.join(', ') + ' s before it arrives'); ok(roll(12, 0, () => ({ hover: 2.6 })).hits === 0, 'they pass under somebody well above the ground'); ok(roll(TOLL.to + 4, 2).hits === 0, 'they die away before they reach the horizon');
+  const near = roll(9, 0).at[0], far = roll(24, 0).at[0]; ok(Math.abs(far - near - 15 / TOLL.v) < 0.15, 'they arrive later further away', (far - near).toFixed(2) + ' s'); ok(TOLL.gap[1] > 1.1 && TOLL.gap[2] > 1.1, 'one can land between two of them');
+  const q = roll(12, 2, () => ({}), { secs: 8 }); ok(!q.A.zones.length && q.e.tolls.length === 3, 'a ring is gone once it has died away'); ok(roll(12, 2, () => ({}), { setting: 'light' }).most === 2, 'never more than two with danger on light');
+  let cut = 0; { const D = duel(12, 2), { A, e, p } = D; A.list.length = 1; A.list[0] = e; e.state = 'rest'; e.dissolve = 0; A.mercy = 0; ring(A, e, 0.8); p.log.length = 0; p.run(5, () => { A.queue.length = 0; if (e.state === 'rest') e.t = 0; A.turnT = 0.2; return {}; }); cut = p.log.filter(q => q.type === 'hit').length + (e.stunT === 3 ? 0 : 9); } ok(cut === 0, 'a ring that is turned back stuns it and calls off the others');
+}
+head('Its body');
+{
+  let bad = 0; for (const x of BELL.v) if (!Number.isFinite(x)) bad++; ok(!bad && BELL.v.length / 10 < 65536 && PARTS <= 40, 'the mesh is sound and small enough', `${PARTS} pieces, ${BELL.ix.length / 3} triangles`);
+  const seen = BELL.parts.map(() => 0); for (let i = 0; i < BELL.v.length; i += 10) seen[BELL.v[i + 6]]++; ok(seen.every(n => n > 0), 'no piece is empty'); { const X = [0.6, 0, -0.8], Y = [0, 1, 0], Z = [0.8, 0, 0.6], q = qaxes(X, Y, Z); ok([[X, [1, 0, 0]], [Y, [0, 1, 0]], [Z, [0, 0, 1]]].every(([a, b]) => len(sub(qrot(q, b), a)) < 1e-9), 'turns are made rightly'); }
+  // through all stages, moves and its end: every piece has a place, and none jumps
+  const R = { frame: 0 }, Q = new QuellLook(R); let wild = '', jump = 0, where = '', out = 0; for (const stage of [0, 1, 2]) for (const n of Object.keys(K.moves)) { const D = duel(16, stage); let last = null; const look = () => { R.frame++; Q.draw([D.e], { pos: mad(mad(D.p.pos, D.p.up, 3), D.p.f, -5) }, 1 / 60, 0.5, mad(D.p.pos, D.p.up, 1.2)); const g = Q.state(D.e).own.gpu, c = Q.fx.c; for (const k of ['uBQ', 'uBP', 'uBX', 'uSeeE']) for (const x of g[k]) if (!Number.isFinite(x)) wild ||= `${k}, stage ${stage}, ${n}`; const at = BELL.parts.map((b, i) => { const v = qrot([...g.uBQ.subarray(i * 4, i * 4 + 4)], b.pivot); return [0, 1, 2].map(k => g.uBP[i * 4 + k] + v[k] + c[k]); }); if (last) at.forEach((p, i) => { const d = len(sub(p, last[i])); if (d > jump) { jump = d; where = `${BELL.parts[i].kind}, stage ${stage}, ${n}`; } }); for (const p of at) out = Math.max(out, len(sub(p, D.e.pos))); last = at; return {}; }; D.try(n, look); }
+  ok(!wild, 'every piece has a sound place', wild); ok(jump < 1.5, 'and none jumps from one picture to the next', `${jump.toFixed(2)} m at most (${where})`); ok(out < 34, 'none strays far', out.toFixed(0) + ' m');
+  ok([0, 1, 2].every(stage => K.skirt({ stage }) > 6 && K.skirt({ stage }) < K.size({ stage }).r + 4), 'nobody walks in under the bell, and the light still reaches it');
+}
 done();

@@ -76,7 +76,7 @@ const VS = shadow => HEAD + `
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aQ; uniform vec4 uBQ[${PARTS}],uBP[${PARTS}],uBX[${PARTS}];
 ${shadow ? 'uniform mat4 uSMat;' : 'out vec3 vRel,vN,vO,vA; out vec2 vE; flat out vec4 vX; flat out vec2 vK;'}
 vec3 rot(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
-void main(){ int i=int(aQ.x+.5); vec4 q=uBQ[i],x=uBX[i]; vec3 p=aP; p.y*=x.z; vec3 rel=uBP[i].xyz+rot(q,p);
+void main(){ int i=int(aQ.x+.5); vec4 q=uBQ[i],x=uBX[i]; vec3 p=aP; if(aQ.y>2.5){ float k=sat(p.y/5.); p.xz*=mix(1.,x.z<0.?mix(.55,1.,k):mix(1.,.5,k),sat(abs(x.z)-1.4)); /* a leg drawn out long grows thin towards hip and foot */ } p.y*=abs(x.z); vec3 rel=uBP[i].xyz+rot(q,p);
  ${shadow ? 'if(abs(x.x)>.55) rel=vec3(0); gl_Position=uSMat*vec4(rel,1);' : 'vRel=rel; vN=rot(q,aN); vA=rot(q,vec3(0,1,0)); vO=aP; vE=aQ.zw; vX=x; vK=vec2(aQ.y,aQ.x); gl_Position=uVP*vec4(rel,1);'} }`;
 const FS = HEAD + `const vec3 COLD=vec3(.40,.47,1.); vec3 fire(float x){ return mix(mix(vec3(.86,.13,.012),vec3(1.,.44,.07),smoothstep(0.,.5,x)),vec3(1.,.86,.56),smoothstep(.55,1.5,x)); }
 in vec3 vRel,vN,vO,vA; in vec2 vE; flat in vec4 vX; flat in vec2 vK; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; uniform float uId,uCool,uRing,uDark; uniform vec4 uSeeE; uniform sampler3D uN3;
