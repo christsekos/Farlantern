@@ -16,7 +16,7 @@ const OUTER = 8, INNER = 6, FEET = 8, ARMS = 5, AP = 22, MOTES = 60; // petals o
 const A = 0, R0 = 1, Y0 = 2, T0 = 3, T1 = 4, T2 = 5, LEN = 6, IRIS = 7, SWIRL = 8, N = 9; // a pose: where the petal stands, how far it leans out from upright at three places, its length, how far it is turned like a shutter, how much it winds round
 // Leaning angles in degrees: shut, then open at the back, at the side and in front of the traveller.
 const LEAN = { outer: [[46, 0, -46], [66, 0, 42], [82, 28, 68], [91, 70, 80]], inner: [[30, -4, -42], [42, -4, 30], [60, 14, 50], [86, 76, 72]] }; // the cup
-const STAR = { outer: [[66, 78, 22], [74, 86, 38], [80, 92, 54], [84, 94, 72]], inner: [[14, 6, -22], [30, 34, 14], [36, 44, 30], [74, 88, 70]] }; // the flower fully blown
+const STAR = { outer: [[66, 78, 22], [74, 86, 38], [80, 92, 54], [86, 97, 80]], inner: [[14, 6, -22], [30, 34, 14], [36, 44, 30], [80, 94, 80]] }; // the flower fully blown
 const FAN = { outer: [[20, -4, -34], [20, 6, -12]], inner: [[12, -8, -40], [14, -2, -24]] }; // the fan: how far it leans back, folded and spread
 const lean = (K, o, f, j) => mix(K[0][j], f < 0.5 ? mix(K[1][j], K[2][j], f * 2) : mix(K[2][j], K[3][j], f * 2 - 1), o);
 const GATE = 0.98, tri = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)], near = x => atan2(sin(x), cos(x)); // the same angle within half a turn
@@ -60,7 +60,7 @@ class Lumen {
   pose(l, t, D, burst) {
     const { to, om, star, fan } = this, out = l.kind === 'outer', h = this.hold, on = m => (this.mv === m ? h : 0), slam = on('slam'), low = on('low'), rain = on('rain'), beam = on('dusk'), born = this.born, d = this.drive;
     const at = this.place(l), c = cos(at - this.face), sw = sin(this.air0 - 0.6 * c * (1 - fan) + (out ? 0 : -0.7)), breath = 0.8 + 0.2 * (sw * (1.35 - 0.35 * sw * sw)); let o = breath * born; o = mix(o, 0.95, slam * 0.6); o = mix(o, 0.5, low * 0.8 * (1 - fan)); o = mix(o, mix(0.45, 1, this.lit), beam * 0.75); o = mix(o, mix(0.04, 1.3, d), rain); o = mix(o, 1.25, 0.8 * burst) + D * 0.5;
-    const f = pow(0.5 + 0.5 * c, 1.3) * (1 - 0.35 * this.gate), of = o; o = mix(o, max(o, 1), ss(0.3, 0.72, f) * born * (1 - rain)); /* in front of the traveller it never shuts */
+    const f = pow(0.5 + 0.5 * c, 1.3) * (1 - 0.35 * this.gate), of = o; o = mix(o, max(o, 1), ss(0.22, 0.56, f) * born * (1 - rain)); /* in front of the traveller it never shuts */
     const sag = (1 - 0.6 * star * (1 - fan)) * this.limp, K0 = LEAN[l.kind], K1 = STAR[l.kind]; to[A] = l.s[A] + near(at + 0.35 * (1 - o) * (1 - this.gate) - l.s[A]); if (l.fresh) to[A] = at; to[R0] = out ? 3.7 : 2.6; to[Y0] = (out ? 1.5 : 1.9) + this.bob; for (let j = 0; j < 3; j++) to[T0 + j] = mix(lean(K0, o, f, j), lean(K1, o, f, j), star); to[LEN] = l.L * mix(mix(1.16, 1, f), out ? 1.27 : 1.04, star) * mix(0.12, 1, born); to[IRIS] = 10 + 9 * (1 - o); to[SWIRL] = 0.09 + 0.1 * (1 - o); om.fill(3.2); om[T0] = om[T1] = 3.6; om[T2] = 3;
     if (fan > 0) this.fanned(l, of, to, l.fresh ? 1 : fan); om[A] = 3.2 / (1 + 0.35 * abs(to[A] - l.s[A])); /* a long way round takes longer */ for (let j = 0; j < 3; j++) to[T0 + j] += (j ? 3.5 : 1.5) * (1 - 0.4 * fan) * sin(t * (0.5 + 0.3 * l.r0) + l.r1 * 9) + sag * [18, 34, 46][j] + D * [10, 26, 30][j];
     if (rain > 0) { om.fill(d > 0 && this.kick > 0.5 ? 15 : 4.5); if (d <= 0) to[T2] += 1.6 * sin(t * 43 + l.i * 2) * rain; }
@@ -119,7 +119,7 @@ class Lumen {
     for (const l of this.feet) { this.foot(l, t); put(l, 0.5, 0.5, 1, 0.16, 0.45, glow * 0.6); } this.rim = rim;
 
     // ---- the heart
-    const H = this.heart, ahead = mix(0.9, 2.8, this.fan), go = [sin(this.yaw) * ahead, mix(3, mix(mix(7.6, 8.2, this.star), 9, this.fan), born) + 0.3 * sin(t * 0.9) + this.bob + 2 * rain * this.kick - 1.2 * slam * (1 - this.drive), cos(this.yaw) * ahead], e = 1 - exp(-4 * dt); if (this.hot) for (let c = 0; c < 3; c++) H[c] += (go[c] - H[c]) * e; else { this.hot = true; for (let c = 0; c < 3; c++) H[c] = go[c]; }
+    const H = this.heart, ahead = mix(0.9, 2.8, this.fan), go = [sin(this.yaw) * ahead, mix(3, mix(mix(7.6, 8.6, this.star), 9, this.fan), born) + 0.3 * sin(t * 0.9) + this.bob + 2 * rain * this.kick - 1.2 * slam * (1 - this.drive), cos(this.yaw) * ahead], e = 1 - exp(-4 * dt); if (this.hot) for (let c = 0; c < 3; c++) H[c] += (go[c] - H[c]) * e; else { this.hot = true; for (let c = 0; c < 3; c++) H[c] = go[c]; }
     this.turn += dt * (0.5 + 1.5 * w + 2 * burst); { // from close by and low down the outer ends of its arms would show above the rim: there it draws them in and lies flatter
       const u = O[0] * this.C[3] + O[1] * this.C[4] + O[2] * this.C[5], l = hypot(O[0] - this.C[3] * u, O[1] - this.C[4] * u, O[2] - this.C[5] * u), el = atan2(H[1] + u, max(1, l)); this.low = ss(0.1, 0.36, el) * (1 - this.fan); this.wide = mix(mix(5.6, 5.9, this.star) * (1 - 0.4 * this.low), 7.6, this.fan); }
     this.whirl(Q, st, D, w, live * born); const at = this.body(H[0], H[1], H[2]); Q.spark(st, it, s, at[0], at[1], at[2], mix(3.6, 5, st.sg / 2) * (1 + 0.3 * burst), sat(w * (this.mv === 'dusk' ? 0.25 : 0.8) + 0.4 * burst), D, 26); /* it must not blind whoever has to see the beam */ this.beams.draw(fx, [st.sx, st.sy, st.sz], t, live * (1 - ss(0.1, 0.5, D)), this.lite);
