@@ -11,6 +11,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | --- | --- | --- | --- | --- |
 | Joining the seven wardens | Claude Code (claude-opus-5-6), a separate copy, later branch `feature/world-wardens` | done: merged into `build/farlantern` at `db5b930`, and on the owner's page | 2026-12-31 19:06 | 2026-12-31-1108-claude-wardens-parallel.md |
 | README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | done: the seven wardens are merged into `build/farlantern` and pushed with the new README, `db5b930` | 2026-12-31 19:06 | 2026-12-31-1216-claude-readme.md |
+| Trailer: the new wardens in it | Claude Code (claude-opus-5-6), owner's working copy, files in `trailer/` only | in progress: new warden shots inside the existing cut, same length and music; not committed | 2026-12-31 19:16 | 2026-12-31-1216-claude-readme.md |
 | Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | merged into `feature/world-wardens` with the ring fix, PR #1 | 2026-12-31 12:25 | 2026-12-31-1151-opencode-warden-ember.md |
 | Warden: glacial | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-glacial` | waiting for review, PR #3 | 2026-12-31 14:51 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: archipelago | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-archipelago` | waiting for review, PR #6 | 2026-12-31 15:08 | 2026-12-31-1214-opencode-five-wardens.md |
@@ -21,6 +22,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 **Waiting for the owner:** nothing. All six wardens can start, the second group after the first.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 19:16: The owner wants the existing trailer enhanced, not remade. Cut, music and length stay; the shots of the old common warden are replaced by the new wardens.
 - 2026-12-31 18:35 · **Decided** · Once the joining session has finished its work, the seven wardens are merged into `build/farlantern` and pushed together with the new README, by the README session. · (owner, in Claude Code)
 - 2026-12-31 13:59 · **Decided** · The README goes to GitHub now, pushed by the owner. The wardens follow as a second update once they are finished. · (owner, in Claude Code)
 - 2026-12-31 12:28 · **Decided** · The new wardens may be added to the README, after they are finished. · (owner, in Claude Code)
