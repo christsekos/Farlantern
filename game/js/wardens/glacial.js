@@ -13,7 +13,7 @@ const { sin, cos, abs, min, max, exp, pow, PI, hypot, random, sqrt, atan, atan2 
 
 // For the ring, the screw and the wall: height from afar and over somebody close by, and how far under it the spark hangs.
 const HIGH = [17.6, 16.6, 14.6], NEAR = [14.4, 14.4, 12.8], HEART = [-7.7, -9.3, -7], REACH = 2.7; // REACH: how high the spark hangs while it lies open
-const MID = (N - 1) / 2, FOOT = 2.7, HEAD = 7.4, TALL = 12.2, TURN = 0.86, WIDE = 17; // the screw: radius at its foot and head, height. The wall: radius of its bend
+const MID = (N - 1) / 2, FOOT = 2.7, HEAD = 7.4, TALL = 12.2, TURN = 1.04, WIDE = 17; // the screw: radius at its foot and head, height. The wall: radius of its bend
 const CLAW = 7, FRINGE = 33, ROPES = [1, 4, 6, 8, 11], KNOTS = 12; // splinters behind the spark, icicles under the band; the plates the threads hang from, and the points of a thread
 const X = 0, Y = 1, Z = 2, TILT = 3, ROLL = 4, OPEN = 5, GRIP = 6, SINK = 7; // what the springs carry: place of the ring, its lean, how far the blades stand out, how wide it is, how low the spark hangs
 const DROP = 0.24, STAND = 0.7, HOME = 1.05, OVER = 6, SUNK = 0.38; // a flying blade: seconds of its fall, how long it stands in the ground and flies back, metres its point hangs over the mark, how much of it is driven in
@@ -24,7 +24,7 @@ class Glacial {
     const r = (this.r = rng(hash(st.seed * 23 + 5, 19))); this.p = new Float64Array(8); this.v = new Float64Array(8); this.fresh = true; this.rot = st.sg > 1.5 ? PI / 2 : r() * TAU; this.rate = 0.1; this.hold = this.drive = this.swoop = this.kick = 0; this.mv = ''; this.rest = 0; this.lift = 0; this.probe = 0; this.close = 0; this.under = new Float64Array(9);
     this.blades = LONG.map((L, i) => ({ L, k: i - MID, r: 0, vr: 0, t: 0, vt: 0, drop: 0, gap: 0.08, long: 1, dy: r.range(-0.12, 0.12), ph: r() * TAU, om: mix(3.3, 2.1, (L - 4.4) / 5), fly: null }));
     this.threads = ROPES.map((on, i) => ({ i, on, b: r(), c: r(), q: new Float64Array(KNOTS * 3), rad: new Float32Array(KNOTS), w: new Float32Array(KNOTS), seed: r() * 9 + 0.1 }));
-    this.gpu = { uBQ: new Float32Array(PARTS * 4), uBP: new Float32Array(PARTS * 4), uBX: new Float32Array(PARTS * 4), uSeeE: [0, 0, 1, 0], uHeart: [0, 0, 0, 0], uUpW: [0, 1, 0], uCool: 0, uDark: 0, uFine: 1 };
+    this.gpu = { uBQ: new Float32Array(PARTS * 4), uBP: new Float32Array(PARTS * 4), uBX: new Float32Array(PARTS * 4), uSeeE: [0, 0, 1, 0], uHeart: [0, 0, 0, 0], uUpW: [0, 1, 0], uSeeH: 1, uCool: 0, uDark: 0, uFine: 1 };
   }
   // World direction of a local one, and back.
   out(x, y, z) { const B = this.B; return [B[0] * x + B[3] * y - B[6] * z, B[1] * x + B[4] * y - B[7] * z, B[2] * x + B[5] * y - B[8] * z]; }
@@ -80,7 +80,7 @@ class Glacial {
     });
 
     // ---- the spark on its threads, splinters, air
-    const K = (this.K = this.on([0.25 * sin(t * 0.7), heart - S[SINK] + 0.22 * sin(t * 0.9), 0.25 * cos(t * 0.6) - 2.4 * cur])), kw = this.out(K[0], K[1], K[2]); G.uHeart[0] = O[0] + kw[0]; G.uHeart[1] = O[1] + kw[1]; G.uHeart[2] = O[2] + kw[2]; G.uHeart[3] = (0.75 + 0.5 * w + 0.4 * burst) * (1 - ss(0.1, 0.34, D)); Crowns.of(fx).add(G);
+    const K = (this.K = this.on([0.25 * sin(t * 0.7), heart - S[SINK] + 0.22 * sin(t * 0.9), 0.25 * cos(t * 0.6) - 2.4 * cur])), kw = this.out(K[0], K[1], K[2]); G.uHeart[0] = O[0] + kw[0]; G.uHeart[1] = O[1] + kw[1]; G.uHeart[2] = O[2] + kw[2]; G.uSeeH = 1 - ss(0.05, 0.3, D); G.uHeart[3] = (0.75 + 0.5 * w + 0.4 * burst) * (1 - ss(0.1, 0.34, D)); Crowns.of(fx).add(G);
     this.strings(Q, st, dt, D, born, w); this.shards(Q, st, dt, D, born, w, burst); Q.spark(st, it, 1, K[0], K[1], -K[2], mix(4.8, 5.8, st.sg / 2) * (1 + 0.3 * burst + 0.2 * rest), sat(w * 0.8 + 0.4 * burst), D, 28);
     if (slam > 0 && d > 0.85 && !this.hit) { this.hit = 1; this.thud(Q, it, [0, 0.3, -6.5], 18, 8, 3.4); }
     this.air(Q, st, it, dt, live, D, w);
@@ -96,11 +96,13 @@ class Glacial {
   // Carries a blade: out of its joint to a place high above the mark, straight down when the mark strikes, and home again.
   flight(b, o, it, dt, fx) {
     const f = b.fly, z = f.z, a = z.age, L = b.L, world = p => { const g = this.out(p[0], p[1], p[2]); return [it.pos[0] + g[0], it.pos[1] + g[1], it.pos[2] + g[2]]; }, face = this.inn(f.face), yaw = qaxis(0, 1, 0, atan2(face[0], face[2])), up = (k, q) => qmul(yaw, qmul(qaxis(1, 0, 0, q), qaxis(0, 0, 1, f.lean * k)));
-    if (f.back < 0 && (z.cut || z.done && a > z.T + STAND + 0.03 * z.j)) { f.back = 0; f.from = f.at || { p: world(o.H), q: qmul(this.toW(), o.swing), g: o.grow, s: o.size }; }
+    if (!z.cut && a > z.T - DROP) f.fell = true; // once it falls it comes down, even when the blow has been called off: then it hurts nobody
+    if (f.back < 0 && (z.cut && !f.fell || a > z.T + STAND + 0.03 * z.j)) { f.back = 0; f.from = f.at || { p: world(o.H), q: qmul(this.toW(), o.swing), g: o.grow, s: o.size }; }
     if (f.back >= 0) { f.back += dt; const u = ss(0, 1, f.back / HOME); if (f.back >= HOME) { b.fly = null; b.gap = 0.8; return; } const c = f.from, p = this.inn(sub(c.p, it.pos)); o.H = v3(p, o.H, u); o.H[1] += 5 * sin(PI * u); o.swing = qmix(qmul(this.toB(), c.q), o.swing, u); o.grow = mix(c.g, o.grow, u); o.size = mix(c.s, o.size, u); o.out = 1 - u; return; }
-    const spot = this.inn(sub(z.p, it.pos)), u = ss(0, 1, a / min(0.95, max(0.3, z.T - DROP - 0.1))), g = clamp((a - z.T + DROP) / DROP, 0, 1), s = max(0, a - z.T), H = v3(o.H, [spot[0], spot[1] + OVER + L, spot[2]], u); H[1] += 2.5 * sin(PI * u); H[1] = mix(H[1], spot[1] + L * (1 - SUNK), g * g); const shiver = g >= 1 ? 0.07 * exp(-7 * s) * sin(s * 55) : 0.02 * sin(a * 40) * u;
+    const spot = this.inn(sub(z.p, it.pos)), u = ss(0, 1, a / min(0.95, max(0.3, z.T - DROP - 0.1))), g = clamp((a - z.T + DROP) / DROP, 0, 1), s = max(0, a - z.T), tip = qrot(up(1, 0), [0, -L * (1 - 0.5 * SUNK), 0]), H = v3(o.H, [spot[0] - tip[0], spot[1] + OVER + L, spot[2] - tip[2]], u); H[1] += 2.5 * sin(PI * u); H[1] = mix(H[1], spot[1] + L * (1 - SUNK), g * g); const shiver = g >= 1 ? 0.07 * exp(-7 * s) * sin(s * 55) : 0.02 * sin(a * 40) * u;
     o.H = H; o.swing = qmix(o.swing, up(g, shiver), u); o.grow = mix(o.grow, 1, u); o.size = mix(o.size, 1, u); o.out = u; f.at = { p: world(H), q: qmul(this.toW(), o.swing), g: o.grow, s: o.size };
     if (g > 0 && g < 1 || a < 0.12) { const p = f.at.p, e = () => (random() - 0.5) * 2; fx.ember(p[0], p[1], p[2], e(), e(), e(), 0.04 + 0.05 * random(), 0.6 + 0.5 * random(), random() < 0.6 ? 1 : 3); }
+    if (g >= 1 && !f.hit) { f.hit = true; if (z.cut) for (let i = 0; i < 5; i++) { const c = i / 5 * TAU, w = this.out(cos(c) * 2.5, 1, sin(c) * 2.5); fx.puff(z.p[0], z.p[1], z.p[2], w[0], w[1], w[2], 0.5, 1.6, 1.1, 0.6); } }
   }
   toW() { return qaxes(this.out(1, 0, 0), this.out(0, 1, 0), this.out(0, 0, 1)); } // turns of its own space in the world, and back
   toB() { const q = this.toW(); return [-q[0], -q[1], -q[2], q[3]]; }

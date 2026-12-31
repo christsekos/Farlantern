@@ -78,13 +78,13 @@ ${shadow ? 'uniform mat4 uSMat;' : 'out vec3 vRel,vN,vO; out vec4 vT; out vec2 v
 ${TURN}void main(){ int i=int(aQ.x+.5); vec4 q=uBQ[i],x=uBX[i]; vec3 rel=uBP[i].xyz+rot(q,aP*vec3(1.,x.z,1.)*uBP[i].w);
  ${shadow ? 'if(abs(x.x)>.55) rel=vec3(0); gl_Position=uSMat*vec4(rel,1);' : 'vRel=rel; vN=rot(q,aN); vT=vec4(rot(q,aT.xyz),aT.w); vO=aP; vE=aQ.zw; vX=x; vQ=q; vK=vec2(aQ.y,aQ.x); gl_Position=uVP*vec4(rel,1);'} }`;
 const FS = HEAD + TURN + `const vec3 COLD=vec3(.40,.47,1.); vec3 fire(float x){ return mix(mix(vec3(.86,.13,.012),vec3(1.,.44,.07),smoothstep(0.,.5,x)),vec3(1.,.86,.56),smoothstep(.55,1.5,x)); }
-in vec3 vRel,vN,vO; in vec4 vT; in vec2 vE; flat in vec4 vX,vQ; flat in vec2 vK; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; uniform float uId,uCool,uDark,uFine; uniform vec4 uSeeE,uHeart; uniform vec3 uUpW; uniform sampler3D uN3;
+in vec3 vRel,vN,vO; in vec4 vT; in vec2 vE; flat in vec4 vX,vQ; flat in vec2 vK; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; uniform float uId,uCool,uDark,uFine,uSeeH; uniform vec4 uSeeE,uHeart; uniform vec3 uUpW; uniform sampler3D uN3;
 // shells struck out of the glass: way to the middle of the nearest one, how close its border is, and a number of its own
 vec4 shell(vec2 p){ vec2 i=floor(p),f=p-i,r=vec2(0),g=i; float a=9.,b=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 c=vec2(x,y),o=c+h22(i+c)-f; float d=dot(o,o); if(d<a){ b=a; a=d; r=o; g=i+c; } else b=min(b,d); } return vec4(r,sqrt(b)-sqrt(a),h12(g+7.)); }
 void main(){ vec3 N0=normalize(vN),N=N0,V=-normalize(vRel),T=normalize(vT.xyz),E=cross(N0,T)*vT.w; float k=vK.x,sd=vK.y,s=vE.y,e=vE.x,d=length(vRel);
  vec4 n=textureLod(uN3,vO*.1+sd*.37,0.),m=textureLod(uN3,vO*.43+sd*.61,0.).brga;
- // worn away: while it burns, right before the eye, and wherever it stands between the eye and the traveller
- float t=dot(vRel,uSeeE.xyz),L=uSeeE.w,hide=L>0.&&t>0.&&t<L-.3?smoothstep(1.55+.9*t/L,.55+.9*t/L,length(vRel-uSeeE.xyz*t)):0.,cl=max(smoothstep(4.5,1.6,d),hide),dw=abs(vX.x),di=max(dw,cl),w=mix(n.b,m.b,.4)*1.5-.25-di*1.45+.16; if(di>.002&&w<0.) discard;
+ // worn away: while it burns, right before the eye, and wherever it stands between the eye and the traveller or the eye and the spark
+ float t=dot(vRel,uSeeE.xyz),L=uSeeE.w,hide=L>0.&&t>0.&&t<L-.3?smoothstep(1.55+.9*t/L,.55+.9*t/L,length(vRel-uSeeE.xyz*t)):0.,L1=length(uHeart.xyz),t1=dot(vRel,uHeart.xyz)/L1,h1=t1/L1; if(t1>0.&&h1<.95-1.2/L1) hide=max(hide,uSeeH*smoothstep(.45+.75*h1,.2+.45*h1,length(vRel-uHeart.xyz*h1))); float cl=max(smoothstep(4.5,1.6,d),hide),dw=abs(vX.x),di=max(dw,cl),w=mix(n.b,m.b,.4)*1.5-.25-di*1.45+.16; if(di>.002&&w<0.) discard;
  float rm=di>.002?smoothstep(.2,0.,w)*(1.-.75*step(dw,cl)):0.,rim=uCool<.5&&cl<=dw?rm:0.;
  float near=uFine*smoothstep(34.,12.,d),live=smoothstep(.38,.66,n.g+.3*(m.b-.5)),joint=exp(-abs(s)*1.5); vec3 al; float ro,me=1.,seam=0.,vein=0.,form=0.;
  if(k<3.5){
@@ -113,7 +113,7 @@ export class Crowns {
     z.draw = function (...a) { const r = d0.apply(this, a); me.draw(a[1], a[2]); return r; }; // other wardens may hang on the same hook: everything is passed on as it came
   }
   ready() { if (this.ok) return true; for (const p of [this.P, this.S]) if (!p.ready && !this.g.done(p)) return false; for (const p of [this.P, this.S]) if (!p.ready) this.g.finish(p); return (this.ok = true); }
-  // b: {uBQ turns, uBP places from the eye and sizes, uBX wear, cold light, length, burn, uSeeE, uHeart, uUpW, uCool, uDark, uFine}
+  // b: {uBQ turns, uBP places from the eye and sizes, uBX wear, cold light, length, burn, uSeeE, uHeart, uSeeH how far glass before the spark gives way, uUpW, uCool, uDark, uFine}
   add(b) { if (this.at !== this.fx.seen) { this.at = this.fx.seen; this.list.length = 0; } this.list.push(b); }
   draw(U, shadow) { if (!this.list.length || this.at !== this.fx.R.frame - 1 || !this.ready()) return; const { g } = this, gl = g.gl; if (!shadow) gl.enable(gl.CULL_FACE); for (const b of this.list) { g.use(shadow ? this.S : this.P, { ...U, ...b }); gl.bindVertexArray(this.v); gl.drawElements(gl.TRIANGLES, CROWN.ix.length, gl.UNSIGNED_SHORT, 0); } gl.bindVertexArray(null); if (!shadow) gl.disable(gl.CULL_FACE); }
 }
