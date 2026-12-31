@@ -9,7 +9,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
-| README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | paused: committed as `7773f08`, not pushed. Continues when the wardens are finished | 2026-12-31 12:28 | 2026-12-31-1216-claude-readme.md |
+| README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | paused: committed as `7773f08`, the owner pushes it. Continues when the wardens are finished | 2026-12-31 13:59 | 2026-12-31-1216-claude-readme.md |
 | Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | waiting for review, PR #1 | 2026-12-31 12:25 | 2026-12-31-1151-opencode-warden-ember.md |
 | Warden: glacial | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-glacial` | in progress: stages two and three, own attack (taken over after the usage limit) | 2026-12-31 13:35 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: archipelago | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-archipelago` | in progress: smoother column, then stages two and three, own attack (taken over after the usage limit) | 2026-12-31 13:35 | 2026-12-31-1214-opencode-five-wardens.md |
@@ -20,6 +20,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 **Waiting for the owner:** nothing. All six wardens can start, the second group after the first.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 13:59 · **Decided** · The README goes to GitHub now, pushed by the owner. The wardens follow as a second update once they are finished. · (owner, in Claude Code)
 - 2026-12-31 12:28 · **Decided** · The new wardens may be added to the README, after they are finished. · (owner, in Claude Code)
 - 2026-12-31 12:09 · **Decided** · The five wardens that are left (glacial, archipelago, dune, lumen, barren) are built all at once, started from one chat in T3. This replaces the two groups. · (owner, in Claude Code)
 - 2026-12-31 11:59 · **Decided** · `game.js` asks each warden how close the traveller can get, because barren and dune need it. Verdant and the common warden keep their distances exactly. · (owner, in T3 Code)
