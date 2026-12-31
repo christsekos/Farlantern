@@ -51,6 +51,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - Earlier technical decisions and their reasons: the table in `PROJECT_MEMORY.md`.
 
 ## 4. Open questions
+- 2026-12-31 21:36 · Are the details of `docs/FLAMES.md` right (each flame deepens one of the seven moves, flames given back in the last fight, the Quell was cold and not evil)? Recommended: yes to all. Nobody builds from it before the owner's yes. · asked by Claude Code
 - 2026-12-31 12:25 · May the ember warden get a bell sound of its own? The toll now uses the ordinary slam, because `audio.js` is shared by all wardens. Recommended: yes, after the wardens are joined, together with sounds the others may need. · asked by OpenCode
 - Ideas for later (proposals): giants such as the Kilnwalker called down in a beam at a lit lantern; short in-game tips for winning light back and beating the warden.
 
@@ -67,6 +68,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 21:36 · Claude Code (claude-opus-5-6) · Wrote the plan for the seven powers, the dark star and the ending at the owner's request: `docs/FLAMES.md`. Nothing built yet · `9c470ed`
 - 2026-12-31 21:30 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `91d8ace` (tips for new players), four files · `91d8ace`
 - 2026-12-31 21:27 · Claude Code (claude-opus-5-6) · Tips for new players are built: `game/js/tips.js`, new test `test-tips.mjs`, every test file passes, watched in the real game. The page needs the owner's yes · `91d8ace`
 - 2026-12-31 21:20 · Claude Code (claude-opus-5-6) · The owner chose the next step: first short tips at the moment a player needs them. Proposed after that, not decided yet: a power from each warden and an ending that needs all seven · no commit yet
