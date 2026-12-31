@@ -57,11 +57,11 @@ Ask the owner first, because other work happens there: `game.js`, `fauna.js`, `p
 - **Done** for one warden means: pictures of all three stages by day and night, a won fight, all tests passing, and no more frame time than the present warden on both graphics chips.
 
 ## Done
-Nothing yet.
+- Verdant, first stage (`ea61b73`): `game/js/wardens/verdant.js`. `wardens/tubes.js` holds bending limbs (instanced tubes) that later wardens can use too. `OWN` in `quell.js` lists the worlds with a warden of their own, chosen by `it.look`. Pictures: `node tools/quell-shots.mjs close day`.
 ## Half done
-Nothing yet.
+Verdant: stages two and three, the root attack, tests. `action.js` does not pass `look` yet, so the game itself still shows the old warden.
 ## Next steps
-Claim the row in **Now**, then start with verdant.
+Finish verdant: stage two is a vault of four legs, stage three an upturned crown of lashing roots; the attack `roots` runs lines through the ground.
 ## Watch out for
 - Read "Project rules" in `PROJECT_CONTEXT.md`, above all originality and the commit identity.
 - Nights on volcanic worlds are dark in front of the player: check that the ember warden can be seen.
