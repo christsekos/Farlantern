@@ -13,8 +13,8 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Flame: verdant, Rootlight | free. Own worktree, branch `feature/flame-verdant` from `build/farlantern`, files `game/js/flames/verdant.js` and `tools/test-flame-verdant.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
 | Flame: glacial, Stillness | free. Own worktree, branch `feature/flame-glacial` from `build/farlantern`, files `game/js/flames/glacial.js` and `tools/test-flame-glacial.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
 | Flame: archipelago, Clearwater | free. Own worktree, branch `feature/flame-archipelago` from `build/farlantern`, files `game/js/flames/archipelago.js` and `tools/test-flame-archipelago.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
-| Flame: dune, Undersand | free. Own worktree, branch `feature/flame-dune` from `build/farlantern`, files `game/js/flames/dune.js` and `tools/test-flame-dune.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
-| Flame: barren, Hollow step | free. Own worktree, branch `feature/flame-barren` from `build/farlantern`, files `game/js/flames/barren.js` and `tools/test-flame-barren.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
+| Flame: dune, Undersand | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/dune.js` and `tools/test-flame-dune.mjs` | in progress | 2026-12-31 22:57 | |
+| Flame: barren, Hollow step | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/barren.js` and `tools/test-flame-barren.mjs` | in progress | 2026-12-31 22:57 | |
 | Flame: ember, Toll | free. Own worktree, branch `feature/flame-ember` from `build/farlantern`, files `game/js/flames/ember.js` and `tools/test-flame-ember.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
 | Review of the plan `docs/FLAMES.md` | Gemini Neon High in Antigravity, a separate copy, local branch `review/flames`, writes only `docs/FLAMES_REVIEW.md` | done: the plan is in its second version, `49c26d9` | 2026-12-31 21:58 | |
 | Tips for new players | Claude Code (claude-opus-5-6), a separate copy, branch `feature/tips`, files `game/js/tips.js`, `game.js`, `action.js` | done: on `build/farlantern` at `91d8ace`, and on the owner's page | 2026-12-31 21:30 | |
@@ -29,9 +29,10 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | reviewed, ready to join, PR #2 | 2026-12-31 14:12 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | waiting for review, PR #5 | 2026-12-31 14:56 | 2026-12-31-1214-opencode-five-wardens.md |
 
-**Waiting for the owner:** whether the six remaining flames are built here in Claude Code, since T3 is not available for now.
+**Waiting for the owner:** nothing.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 22:57 · **Decided** · The remaining flames are built in Claude Code, two at a time, with pictures after each pair. Hollow step and Undersand first. · (owner, in Claude Code)
 - 2026-12-31 22:57 · **Decided** · No T3 for now: what was available there is used up. · (owner, in Claude Code)
 - 2026-12-31 22:53 · **Decided** · The creature behaviours join the main game, and building the seven flames starts with the shared base. · (owner, in Claude Code)
 - 2026-12-31 21:58 · **Decided** · The star chart gets a way back, and `docs/FLAMES.md` is changed as recommended after the review: every flame has a use outside fights, three flames are weaker, one last warden that shrinks, the lanterns help in act two, a dark hole in the sky from the start, the companion comes along at the end. Left out: powers that combine. · (owner, in Claude Code)
