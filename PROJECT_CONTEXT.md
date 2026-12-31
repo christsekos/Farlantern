@@ -9,6 +9,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
+| Review of the plan `docs/FLAMES.md` | Gemini Neon High in Antigravity, a separate copy, local branch `review/flames`, writes only `docs/FLAMES_REVIEW.md` | set up, not started yet | 2026-12-31 21:43 | |
 | Tips for new players | Claude Code (claude-opus-5-6), a separate copy, branch `feature/tips`, files `game/js/tips.js`, `game.js`, `action.js` | done: on `build/farlantern` at `91d8ace`, and on the owner's page | 2026-12-31 21:30 | |
 | Creatures with character: temperaments, thief, drama queen, copycat, pebbles | Claude Code (claude-opus-5-6), a separate copy, branch `feature/creature-character`, mainly `fauna.js` and `game.js` | built and tested, waits for the owner before merging | 2026-12-31 21:21 | `85ea485` |
 | Joining the seven wardens | Claude Code (claude-opus-5-6), a separate copy, later branch `feature/world-wardens` | done: merged into `build/farlantern` at `db5b930`, and on the owner's page | 2026-12-31 19:06 | 2026-12-31-1108-claude-wardens-parallel.md |
@@ -24,6 +25,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 **Waiting for the owner:** nothing. All six wardens can start, the second group after the first.
 
 ## 3. Decisions (newest first)
+- 2026-12-31 21:43 · **Decided** · Before anything is built from it, `docs/FLAMES.md` is reviewed by Gemini Neon High in Antigravity, which may suggest changes and new ideas. · (owner, in Claude Code)
 - 2026-12-31 21:21 · **Decided** · Rule for all odd, personal moments: they stay rare and the game never explains them. No tips, labels or messages that give them away. · (owner, in Claude Code)
 - 2026-12-31 21:21 · **Decided** · Build these five first: a temperament for every animal, the thief, the drama queen, the copycat, and a companion that collects pebbles. · (owner, in Claude Code)
 - 2026-12-31 21:19 · **Decided** · The game gets more personality: random things that are not standard, and probably unusual creature behaviour too. The list of ideas is still a proposal. · (owner, in Claude Code)
@@ -68,6 +70,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 21:43 · Claude Code (claude-opus-5-6) · Prepared a separate copy and a brief for the review of `docs/FLAMES.md`. The review has not started · no commit yet
 - 2026-12-31 23:41 · Claude Code (claude-opus-5-6) · Creatures with character are built on `feature/creature-character`: temperaments, the thief, the drama queen, the copycat, the pebble collector. New `quirks.js` and `test-quirks.mjs`, every test file passes, watched in the real game. Not merged and not on the page: that needs the owner's yes · `85ea485`
 - 2026-12-31 21:36 · Claude Code (claude-opus-5-6) · Wrote the plan for the seven powers, the dark star and the ending at the owner's request: `docs/FLAMES.md`. Nothing built yet · `9c470ed`
 - 2026-12-31 21:30 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `91d8ace` (tips for new players), four files · `91d8ace`
