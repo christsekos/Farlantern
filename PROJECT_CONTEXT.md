@@ -9,9 +9,9 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
-| Warden: ember | free, for T3 Code, branch `feature/warden-ember` | paused, waits for the plug-in point (first group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: glacial | free, for T3 Code, branch `feature/warden-glacial` | paused, waits for the plug-in point (first group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
-| Warden: archipelago | free, for T3 Code, branch `feature/warden-archipelago` | paused, waits for the plug-in point (first group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: ember | free, for T3 Code, branch `feature/warden-ember` | ready to start (first group) | 2026-12-31 11:48 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: glacial | free, for T3 Code, branch `feature/warden-glacial` | ready to start (first group) | 2026-12-31 11:48 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: archipelago | free, for T3 Code, branch `feature/warden-archipelago` | ready to start (first group) | 2026-12-31 11:48 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: dune | free, for T3 Code, branch `feature/warden-dune` | paused, waits for the plug-in point (second group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: lumen | free, for T3 Code, branch `feature/warden-lumen` | paused, waits for the plug-in point (second group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: barren | free, for T3 Code, branch `feature/warden-barren` | paused, waits for the plug-in point (second group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
@@ -50,6 +50,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 11:48 · Claude Code (claude-opus-5-6) · Checked the plug-in point: read how wardens plug in and ran every test file, all pass. Ember, glacial and archipelago can start. The full code review comes when the wardens are joined · `4e2e9df`
 - 2026-12-31 11:44 · OpenCode in T3 Code (claude-opus-5-6) · **plug-in point ready** on `feature/world-wardens`: one file per warden, six stand ready. Verdant and the common warden play exactly as before (whole fights compared slice by slice), all tests pass, not reviewed yet · `4e2e9df`
 - 2026-12-31 11:30 · OpenCode in T3 Code (claude-opus-5-6) · Verdant warden finished: three stages, its own attack, fight won three times with real buttons, every test passes, frame time level with the old warden on both chips · `a89559a`
 - 2026-12-31 11:08 · Claude Code (claude-opus-5-6) · Planned the parallel work on the other six wardens: a plug-in point first, then one branch per warden · `sessions/2026-12-31-1108-claude-wardens-parallel.md`
