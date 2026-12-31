@@ -9,7 +9,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 ## 2. Now
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
-| Warden: ember | free, for T3 Code, branch `feature/warden-ember` | ready to start (first group) | 2026-12-31 11:48 | 2026-12-31-1108-claude-wardens-parallel.md |
+| Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | in progress: first stage | 2026-12-31 11:51 | 2026-12-31-1151-opencode-warden-ember.md |
 | Warden: glacial | free, for T3 Code, branch `feature/warden-glacial` | ready to start (first group) | 2026-12-31 11:48 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: archipelago | free, for T3 Code, branch `feature/warden-archipelago` | ready to start (first group) | 2026-12-31 11:48 | 2026-12-31-1108-claude-wardens-parallel.md |
 | Warden: dune | free, for T3 Code, branch `feature/warden-dune` | paused, waits for the plug-in point (second group) | 2026-12-31 11:08 | 2026-12-31-1108-claude-wardens-parallel.md |
