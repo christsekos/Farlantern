@@ -1,0 +1,61 @@
+# World wardens · brief by Claude Code · claude-opus-5-6
+**State:** paused, not started. Free to take once the owner says yes.
+**Branch / PR:** `feature/world-wardens`, cut from `build/farlantern`. Open a pull request at the end and do not merge it yourself.
+
+## The goal
+Today every world has the same warden, and up close it looks like slabs. Give each kind of world **its own giant guardian**, with its own shape, its own way of moving and one attack nobody else has. Landing on a new world should make the player wonder what is guarding the last lantern.
+
+The tokens for this run out on **3 January 2027**. Build one warden at a time, finished, tested and pushed, so the work is worth having wherever it stops.
+
+## Starting ideas (proposals, better ones are welcome)
+Every warden is still the Quell: black glass, smoke and one cold spark. The silhouette alone must tell them apart from 100 m.
+
+| World | Shape | Its own attack |
+| --- | --- | --- |
+| `verdant` (first, most players meet this one) | A walking arch of braided, thorned roots, the spark hanging inside it | Roots run through the ground in lines and burst up |
+| `ember` | A cracked bell on four short legs, dark smoke pouring from its rim | It tolls: rings roll outward and must be jumped |
+| `glacial` | A hanging crown of long black blades that never touches the ground | Blades drop one after another in a spiral |
+| `dune` | A tall spiral fin that sinks into the sand and comes up elsewhere | The fin circles under the sand, then breaches |
+| `archipelago` | A column of black water with slow glass arms | An arm falls along one long line, then drags back |
+| `lumen` | A ring of dark petals that open and close | Petals turn a beam of darkness slowly round it |
+| `barren` | Broken stones circling an empty centre | The stones close in, leaving one gap to stand in |
+
+## Order of work
+1. **Verdant**, complete. It sets the quality for the rest. Show the owner pictures before going on.
+2. Ember and glacial. 3. Dune and archipelago. 4. Lumen and barren.
+
+A world without its own warden yet keeps the present one.
+
+## Where the code is
+- `game/js/quell.js`: the look. `SIZE`, `SHARDS`, `QuellLook.make / pose / warden`. `pose()` places 128 shards for the three stages. Put each new warden in its own file, for example `game/js/wardens/verdant.js`, and choose by the world's kind. Shards alone may not be enough: `game/js/creatures/` can turn soft bodies into real meshes.
+- `game/js/action.js`: the rules. `WARDEN`, `BODY.warden`, `Action.warden()` (states circle, wind, lunge, rest, stun, shed), `shed()`, `stepZones()`. Moves today are `slam`, `low` and `rain`.
+- `docs/GAME.md`: what the fight should feel like.
+
+## What must stay the same
+- Three shells, then it burns. Between attacks it takes 40% damage, and full damage for about 1.7 s after one.
+- A well-timed right click turns a blow back and stuns it for 3 s.
+- Every attack is announced on the ground at least 0.75 s before it lands, and can be avoided on foot.
+- Danger set to Light or Off still works. The fight can be won with 150 light.
+- Saves from before must still load.
+
+## Files
+Yours: `game/js/quell.js`, `game/js/action.js`, new files in `game/js/wardens/`, their tests and tools.
+Ask the owner first, because other work happens there: `game.js`, `fauna.js`, `player.js`, `renderer.js`, `shaders.js`, `ui.js`.
+
+## How to check
+- `node tools/quell-shots.mjs warden night` (also `day`, `wardenSide`, `wardenActs`): pictures. `node tools/quell-shots.mjs perf`: cost of a full fight.
+- `node tools/fight.mjs 4`: the whole warden fight with real buttons.
+- `node tools/test-action.mjs`: the rules, 117 checks today. Add checks for every new attack.
+- Then every other `tools/test-*.mjs`. They need Node and Chrome, nothing to install.
+- **Done** for one warden means: pictures of all three stages by day and night, a won fight, all tests passing, and no more frame time than the present warden on both graphics chips.
+
+## Done
+Nothing yet.
+## Half done
+Nothing yet.
+## Next steps
+Get the owner's yes, claim the row in **Now**, then start with verdant.
+## Watch out for
+- Read "Project rules" in `PROJECT_CONTEXT.md`, above all originality and the commit identity.
+- Nights on volcanic worlds are dark in front of the player: check that the ember warden can be seen.
+- The warden can hide the player for half a second when it changes stage. Do not make that worse.

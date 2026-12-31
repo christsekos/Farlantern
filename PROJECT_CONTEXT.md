@@ -1,0 +1,48 @@
+# Farlantern: shared project context
+
+## 1. What this project is
+An original space-exploration game that runs in the browser. You fly from orbit to the ground without a loading screen, befriend and ride creatures, and relight five lanterns on every world while living darkness (the Quell) tries to stop you.
+- **What matters most:** breathtaking 3D visuals, then smooth play, then real action. It must not be only discovery.
+- **How it is built:** own WebGL2 engine, plain ES modules, no libraries, no build step. Models, textures and sound are all made in code.
+- **Where things are:** the game is in `game/`, test and picture tools in `tools/`, design in `docs/GAME.md`, the technical record in `PROJECT_MEMORY.md`, all on `build/farlantern`, the main code branch.
+
+## 2. Now
+| Task | Agent and place | State | Updated (UTC) | Session file |
+| --- | --- | --- | --- | --- |
+| World wardens (proposal) | free, meant for Claude in T3 Code, branch `feature/world-wardens` | paused, ready to be taken | 2026-12-31 10:45 | 2026-12-31-1045-claude-world-wardens.md |
+
+**Waiting for the owner:** a yes to World wardens, or another pick from section 4.
+
+## 3. Decisions (newest first)
+- 2026-12-31 · **Decided** · Agents share this memory, following `AGENT_WORKFLOW.md`. Use the Claude tokens that expire on 3 January 2027 in T3 for a Farlantern task. · (owner, in Claude Code)
+- 2026-12-31 · **Decided** · Update the private page with level flight, named lanterns, ribbons and the travel companion. · (owner, in Claude Code)
+- 2026-12-30 · **Decided** · Build level flight, named lanterns with their own flames, and ribbons of light between lit lanterns. The travelling companion was the owner's idea too. · (owner, in Claude Code)
+- 2026-12-29 · **Declined** · Multiplayer, not now. · (owner, in Claude Code)
+- 2026-12-29 · **Decided** · Movement must feel as smooth as possible, and the picture must never look blurry: do not trade sharpness for speed. · (owner, in Claude Code)
+- 2026-12 · **Decided** · The repository stays public for now, and nothing that should not be public may be in it. · (owner, in Claude Code)
+- 2026-12 · **Decided** · More action, not only discovery: the Quell, lantern fights, a warden on every world. · (owner, in Claude Code)
+- 2026-12 · **Decided** · Creatures are a headline feature. The first one is named Pæonixum (file id `hollowcrest`). · (owner, in Claude Code)
+- 2026-12 · **Decided** · Commits carry only the owner's identity, with no co-author line. · (owner, in Claude Code)
+- Earlier technical decisions and their reasons: the table in `PROJECT_MEMORY.md`.
+
+## 4. Open questions
+- 2026-12-31 · What should the T3 agent build? Recommended: **World wardens**, because it is the biggest visible gain that touches few shared files. Other choices: giants (such as the Kilnwalker) called down in a beam at a lit lantern; short in-game tips for winning light back and beating the warden. · asked by Claude Code
+
+## 5. Project rules
+- **Original only.** No names, characters, creatures, art, levels, music or text from any existing game, film or book, and no close variations of them.
+- **Commit identity.** Commit only as the owner, with their GitHub noreply address, and no co-author or "generated with" line. A fresh clone may fall back to another address, so check `git config user.email` in every clone, `.memory/` included, before the first commit. It must end in `@users.noreply.github.com`.
+- **The repo is public, this branch too.** No real names, emails, computer paths, private links or the owner's pictures.
+- **The private page.** A friend plays there. Only the owner's Claude Code desktop session updates it, and only after the owner says yes each time.
+- **Pictures.** Show the owner pictures when a stage is ready. `shots/` is ignored by Git, so put them there.
+- **Effort.** Extra high for visual work, high for code.
+- **Tests before "done".** Run every `tools/test-*.mjs`, and `test-fauna.mjs` once more with `--real`. Look at real pictures as well: tests cannot see ugliness.
+- **Speed.** The game must stay playable on a slow built-in graphics chip (about 30 ms a frame) as well as on a fast one. `--gpu=low` in the tools picks the slow chip.
+- **One browser at a time when measuring speed**, and at most two for pictures. `tools/browser.mjs` keeps the queue.
+- An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
+
+## 6. Actions (newest first)
+- 2026-12-31 10:45 · Claude Code (claude-opus-5-6) · Set up this shared memory and wrote the brief for World wardens · branch `memory`
+- 2026-12-31 10:28 · Claude Code (claude-opus-5-6) · Updated the private page, and checked that all 11 changed files match the repo · code commit `1ce5c84`
+- 2026-12-30 · Claude Code (claude-opus-5-6) · Built the travel companion and finished the ribbons, all tests pass · `1ce5c84`
+- 2026-12-30 · Claude Code (claude-opus-5-6) · Built level flight, named lanterns with their own flames, and the ribbons · `9bc69b5`
+- Everything before that: the log in `PROJECT_MEMORY.md`.
