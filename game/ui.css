@@ -178,7 +178,8 @@
 .fl .arrow path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .fl .arrow .ha { stroke: rgba(8, 12, 24, .6); stroke-width: 4.6; } .fl .arrow .ln { stroke: var(--ivory); stroke-width: 1.9; }
 .fl .mk.off .arrow { opacity: 1; }
 .fl .mk.off .gl { transform: scale(.74); }
-.fl .ml { position: absolute; top: calc(16 * var(--u)); left: 0; width: max-content; transform: translateX(-50%); padding: 0 calc(5 * var(--u)); border-radius: calc(9 * var(--u)); background: rgba(8, 12, 24, .52); box-shadow: 0 0 calc(6 * var(--u)) calc(1 * var(--u)) rgba(8, 12, 24, .5); display: flex; flex-direction: column; align-items: center; line-height: 1.22; font-size: var(--s); transition: opacity .25s; text-shadow: 0 0 calc(3 * var(--u)) rgba(6, 9, 18, .8); }
+/* No blurred shadow on the labels: they change their width all the time, and Chrome made a blur for it in mid-fight. */
+.fl .ml { position: absolute; top: calc(16 * var(--u)); left: 0; width: max-content; transform: translateX(-50%); padding: 0 calc(5 * var(--u)); border-radius: calc(9 * var(--u)); background: rgba(8, 12, 24, .52); box-shadow: 0 0 0 calc(1.5 * var(--u)) rgba(8, 12, 24, .3), 0 0 0 calc(3.5 * var(--u)) rgba(8, 12, 24, .16); display: flex; flex-direction: column; align-items: center; line-height: 1.22; font-size: var(--s); transition: opacity .25s; text-shadow: 0 0 calc(3 * var(--u)) rgba(6, 9, 18, .8); }
 .fl .mn { display: none; font-weight: 600; } .fl .named .mn, .fl .k-lantern .mn { display: block; }
 .fl .md { color: var(--ivory); }
 .fl .mk.mute .ml { opacity: 0; }
