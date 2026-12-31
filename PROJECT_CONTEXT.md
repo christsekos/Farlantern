@@ -29,7 +29,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | reviewed, ready to join, PR #2 | 2026-12-31 14:12 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | waiting for review, PR #5 | 2026-12-31 14:56 | 2026-12-31-1214-opencode-five-wardens.md |
 
-**Waiting for the owner:** whether to update the page with Hollow step and Undersand, or go on with Stillness and Clearwater first.
+**Waiting for the owner:** whether to start Stillness and Clearwater.
 
 ## 3. Decisions (newest first)
 - 2026-12-31 22:57 · **Decided** · The remaining flames are built in Claude Code, two at a time, with pictures after each pair. Hollow step and Undersand first. · (owner, in Claude Code)
@@ -80,6 +80,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 23:23 · Claude Code (claude-opus-5-6) · Updated the owner's page with Hollow step and Undersand (`3de1e59`), at the owner's word.
 - 2026-12-31 23:16 · Claude Code (claude-opus-5-6) · Built Hollow step and Undersand (`3de1e59` on `build/farlantern`). All tests pass, last fights on barren and dune won in the real game, no measurable cost. Not on the page yet.
 - 2026-12-31 22:57 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `6b3b657` (Driftlight and the base for the flames), 14 files. `planet.js` and `flesh.js` on the page differ from git in line endings only · `6b3b657`
 - 2026-12-31 22:53 · Claude Code (claude-opus-5-6) · The base for the seven flames (step 1 of `docs/FLAMES.md`) with Driftlight on it: hooks in `action.js`, `player.js`, `game.js`, `save.js`, `tips.js`, one file per flame in `game/js/flames/`, `flame-kit.mjs` for the tests. Every test file passes; a whole guardian fight was won in the real game and left its flame. The other six flames are free to be built side by side · `6b3b657`
