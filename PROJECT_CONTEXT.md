@@ -10,7 +10,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
 | README with pictures | Claude Code (claude-opus-5-6), owner's working copy, files `README.md` and `docs/media/` only | waiting for review: finished, not committed | 2026-12-31 12:16 | 2026-12-31-1216-claude-readme.md |
-| Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | in progress: real fight, all tests, pull request | 2026-12-31 12:16 | 2026-12-31-1151-opencode-warden-ember.md |
+| Warden: ember | OpenCode in T3 Code (claude-opus-5-6), own worktree, branch `feature/warden-ember` | waiting for review, PR #1 | 2026-12-31 12:25 | 2026-12-31-1151-opencode-warden-ember.md |
 | Warden: glacial | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-glacial` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: archipelago | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-archipelago` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: dune | OpenCode in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-dune` | in progress: first stage | 2026-12-31 12:14 | 2026-12-31-1214-opencode-five-wardens.md |
@@ -37,6 +37,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - Earlier technical decisions and their reasons: the table in `PROJECT_MEMORY.md`.
 
 ## 4. Open questions
+- 2026-12-31 12:25 · May the ember warden get a bell sound of its own? The toll now uses the ordinary slam, because `audio.js` is shared by all wardens. Recommended: yes, after the wardens are joined, together with sounds the others may need. · asked by OpenCode
 - Ideas for later (proposals): giants such as the Kilnwalker called down in a beam at a lit lantern; short in-game tips for winning light back and beating the warden.
 
 ## 5. Project rules
@@ -52,6 +53,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2026-12-31 12:25 · OpenCode in T3 Code (claude-opus-5-6) · Ember warden finished: three stages by day and night, the toll, two real fights won (63 s and 70 s), every test file passes (ember has 31 checks). Speed not measured, as the parallel plan says; not reviewed yet · PR #1, `578dfa8`
 - 2026-12-31 12:16 · OpenCode in T3 Code (claude-opus-5-6) · Started five subagents at once, one per warden (glacial, archipelago, dune, lumen, barren), each in its own worktree on its own pushed branch; each has a reserved outline so that no two look alike · `sessions/2026-12-31-1214-opencode-five-wardens.md`
 - 2026-12-31 12:16 · Claude Code (claude-opus-5-6) · New README with a banner, three moving clips, pictures of the seven worlds and twelve creatures, controls and how to run it. Rendered through GitHub's own Markdown service, every link and picture found, run command tried · not committed yet
 - 2026-12-31 12:16 · OpenCode in T3 Code (claude-opus-5-6) · Ember warden: stages two and three and its own attack, the toll (rings that roll out and must be jumped, 1, 2 and 3 of them); 31 warden checks pass, real fight not played yet, speed not measured · `5efe878`
