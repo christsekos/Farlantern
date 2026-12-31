@@ -115,7 +115,7 @@ class Dune {
 // Its own attack: it screws itself into the sand, circles the traveller under it while a furrow shows where it is, and breaks out where the ground was marked.
 // legs: how often at each stage. down: seconds to go under, the first time and later, up: to come out; stay: how long it stands before it goes under again. mark: how long before it breaks out the ground is marked, the first time and later; again: from one time to the next.
 // r: the ring. round: how far from the traveller it circles, v: how fast. clear: how far it keeps from the lantern. hail: at the last stage, how many splinters come down after it.
-const DIVE = { legs: [1, 2, 2], down: [0.7, 0.6], up: 0.3, stay: 0.35, mark: [1.15, 1], again: 1.75, r: 5.2, dmg: 13, round: 10.5, v: 13, clear: 10, long: 2.5, hail: 3 };
+const DIVE = { legs: [1, 2, 2], down: [0.7, 0.55], up: 0.28, stay: 0.32, mark: [1.15, 1], again: 1.6, r: 5.2, dmg: 13, round: 10.5, v: 13, clear: 10, long: 2.3, hail: 3 };
 // The marked ground. It keeps the time: when it is up, the warden is there.
 const MARK = { step(A, z, h) {
   z.t += h; if (z.t < z.T) return false; const e = z.by, m = A.me, v = sub(m.foot, z.p), y = dot(v, m.up); e.pos = [...z.p]; e.up = A.W.dir(A.body, z.p); e.alt = A.W.surface(A.body, e.up); e.deep = Math.min(e.deep, 0.79); if (e.dive) { e.dive.up = true; e.dive.t = 0; } A.say('slam', { pos: [...z.p], r: z.r }); A.fell(z.p, 8.5);
@@ -130,7 +130,7 @@ const dive = (A, e, h) => {
   if (!d.z && d.T - d.t <= DIVE.mark[d.leg ? 1 : 0] * A.tune.wind) A.zones.push((d.z = { ...MARK, p: aim(A, e), r: DIVE.r, t: 0, T: d.T - d.t + h, by: e, n: DIVE.dmg }));
 };
 const breach = {
-  wind: 3.2, strike: DIVE.long, over: 0.8, hint: 'Watch the furrow, and get out of the ring before it breaks out',
+  wind: 3.1, strike: DIVE.long, over: 0.8, hint: 'Watch the furrow, and get out of the ring before it breaks out',
   start(A, e) { e.dive = { t: 0, T: e.windT, leg: 0, legs: DIVE.legs[e.stage], side: A.r() < 0.5 ? 1 : -1, up: false, over: false, z: null, v: [0, 0, 0] }; },
   during(A, e, h) { dive(A, e, h); }, run(A, e, h) { dive(A, e, h); if (!e.dive || e.dive.over) e.t = DIVE.long + 1; }
 };
