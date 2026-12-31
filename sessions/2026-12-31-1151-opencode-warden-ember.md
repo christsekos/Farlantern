@@ -6,8 +6,9 @@ The brief: `2026-12-31-1045-claude-world-wardens.md`. The rules for working side
 
 ## Done
 - Claimed the task, own worktree and branch.
+- First stage (`a217f44`): `ember.js` (look and rules), `ember-bell.js` (the mesh, its shader, and how it joins the renderer without changing it).
 ## Half done
-Nothing in code yet.
+Stages two and three can be seen but are rough: the burst is too tame, the legs of the last shape look like gateposts. The toll is animated, its rules are missing.
 ## Next steps
 1. First stage: a cracked bell on four short legs, dark smoke pouring from its rim. Pictures for the owner.
 2. Stages two and three.
