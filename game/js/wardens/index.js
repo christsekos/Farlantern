@@ -20,6 +20,8 @@
 //   move(A, e, h, want, to, l) its own way of moving: returns the speed it wants, given the common one
 //   away(e)                    true while nothing can strike it, for example under the sand
 //   size(e)                    {r, h}: how wide and tall it is for the traveller's light
+//   skirt(e)                   how close the traveller can get: metres from its middle, asked every frame, so it may change with stage, move and state.
+//                              0: nothing stands in the way. When it grows round somebody it pushes them out gently, 3 m a second
 //   eye(e)                     {r, h}: room the camera keeps from it, {aim, top}: heights it looks at, mark: height of its sign
 //
 // A blow is A.land(e, damage): it handles light, dodging and turning back. After it, e.state may no longer be 'lunge'.
