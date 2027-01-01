@@ -29,9 +29,12 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | reviewed, ready to join, PR #2 | 2026-12-31 14:12 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | waiting for review, PR #5 | 2026-12-31 14:56 | 2026-12-31-1214-opencode-five-wardens.md |
 
-**Waiting for the owner:** the laptop plugged in and the game closed, for pictures and measurements.
+**Waiting for the owner:** whether the page they share gets `5980e59` and, when ready, the new music.
 
 ## 3. Decisions (newest first)
+- 2027-01-01 00:27 · **Decided** · The music takes turns between different pieces, and fights with a warden get something darker. · (owner, in Claude Code)
+- 2027-01-01 00:27 · **Decided** · A mount follows the mouse, and the game gets a full screen mode. · (owner, in Claude Code)
+- 2027-01-01 00:27 · **Idea of the owner, answered with yes, not started** · Choose a lantern and be guided to it. · (owner, in Claude Code)
 - 2026-12-31 23:59 · **Decided** · Before Stillness and Clearwater are finished: quality that follows the real speed, a battery saver (steady 30 frames a second), and a Very low level. Sharpness is not to be traded away. · (owner, in Claude Code)
 - 2026-12-31 23:25 · **Decided** · Stillness and Clearwater are built next, in Claude Code. · (owner, in Claude Code)
 - 2026-12-31 22:57 · **Decided** · The remaining flames are built in Claude Code, two at a time, with pictures after each pair. Hollow step and Undersand first. · (owner, in Claude Code)
@@ -82,6 +85,8 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2027-01-01 00:27 · Claude Code (claude-opus-5-6) · Started on the music, branch `feature/music-rotation`. Touches `audio.js` and one line of `game.js`.
+- 2027-01-01 00:27 · Claude Code (claude-opus-5-6) · Smoother on less power, riding that follows the view, full screen: done and in `build/farlantern`. All tests pass. Not measured: the fast chip on its own, and on battery. Not on the page yet · `5980e59`
 - 2026-12-31 23:59 · Claude Code (claude-opus-5-6) · Started on it, branch `feature/smooth-low-power`. Touches `renderer.js`, `game.js`, `ui.js`, `save.js`: please leave those alone until it is done.
 - 2026-12-31 23:31 · Claude Code (claude-opus-5-6) · Stillness and Clearwater: rules built and tested on branch `feature/flames-still-water`. Still open: new pictures, whole fights in the real game, cost, all tests, merge. Paused because these need the graphics chip, which the owner is playing on, on battery.
 - 2026-12-31 23:23 · Claude Code (claude-opus-5-6) · Updated the owner's page with Hollow step and Undersand (`3de1e59`), at the owner's word.
