@@ -10,12 +10,12 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
 | The base for the seven flames, and Driftlight (lumen) | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-base` | done: on `build/farlantern` at `6b3b657`, and on the owner's page | 2026-12-31 22:53 | |
-| Flame: verdant, Rootlight | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-root-toll`, files `game/js/flames/verdant.js` and `tools/test-flame-verdant.mjs` | in progress | 2027-01-01 11:38 | |
+| Flame: verdant, Rootlight | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-root-toll`, files `game/js/flames/verdant.js` and `tools/test-flame-verdant.mjs` | done, merged as `5058d9b` | 2027-01-01 11:58 | |
 | Flame: glacial, Stillness | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-still-water`, files `game/js/flames/glacial.js` and `tools/test-flame-glacial.mjs` | done: on `build/farlantern` at `1a02bb0`, and on the owner's page | 2027-01-01 11:31 | |
 | Flame: archipelago, Clearwater | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-still-water`, files `game/js/flames/archipelago.js` and `tools/test-flame-archipelago.mjs` | done: on `build/farlantern` at `1a02bb0`, and on the owner's page | 2027-01-01 11:31 | |
 | Flame: dune, Undersand | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/dune.js` and `tools/test-flame-dune.mjs` | done, `3de1e59` | 2026-12-31 23:16 | |
 | Flame: barren, Hollow step | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/barren.js` and `tools/test-flame-barren.mjs` | done, `3de1e59` | 2026-12-31 23:16 | |
-| Flame: ember, Toll | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-root-toll`, files `game/js/flames/ember.js` and `tools/test-flame-ember.mjs` | in progress | 2027-01-01 11:38 | |
+| Flame: ember, Toll | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-root-toll`, files `game/js/flames/ember.js` and `tools/test-flame-ember.mjs` | done, merged as `5058d9b` | 2027-01-01 11:58 | |
 | Review of the plan `docs/FLAMES.md` | Gemini Neon High in Antigravity, a separate copy, local branch `review/flames`, writes only `docs/FLAMES_REVIEW.md` | done: the plan is in its second version, `49c26d9` | 2026-12-31 21:58 | |
 | Tips for new players | Claude Code (claude-opus-5-6), a separate copy, branch `feature/tips`, files `game/js/tips.js`, `game.js`, `action.js` | done: on `build/farlantern` at `91d8ace`, and on the owner's page | 2026-12-31 21:30 | |
 | Creatures with character: temperaments, thief, drama queen, copycat, pebbles | Claude Code (claude-opus-5-6), a separate copy, branch `feature/creature-character`, mainly `fauna.js` and `game.js` | done: merged into `build/farlantern` at `9b10fa5`, and on the owner's page | 2026-12-31 22:28 | `85ea485` |
@@ -29,7 +29,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | reviewed, ready to join, PR #2 | 2026-12-31 14:12 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | waiting for review, PR #5 | 2026-12-31 14:56 | 2026-12-31-1214-opencode-five-wardens.md |
 
-**Waiting for the owner:** what they think of the warden's music by ear, and whether full screen works on the page.
+**Waiting for the owner:** whether to update the page with Rootlight and Toll, what they think of the warden's music by ear, and whether full screen works on the page.
 
 ## 3. Decisions (newest first)
 - 2027-01-01 00:51 · **Decided** · The build is paused till tomorrow; everything is to be stored. · (owner, in Claude Code)
@@ -87,6 +87,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2027-01-01 11:58 · Claude Code (claude-opus-5-6) · Rootlight and Toll are merged into `build/farlantern`: all seven flames can be won. All 29 test files pass, both last fights won in the real game, both worlds hand their flame out. The page does not have them yet. Next: steps 3 to 6 of `docs/FLAMES.md`, the dark star first · `5058d9b`
 - 2027-01-01 11:38 · Claude Code (claude-opus-5-6) · The owner said to start Rootlight and Toll, the last two flames. Started both · `1a02bb0`
 - 2027-01-01 11:32 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `1a02bb0` (Stillness and Clearwater), eight files. `planet.js` and `flesh.js` on the page still differ from git in line endings only · `1a02bb0`
 - 2027-01-01 11:31 · Claude Code (claude-opus-5-6) · Stillness and Clearwater are merged into `build/farlantern`. New file `game/js/sea.js`: the drawn waves now have a height for the rules too (`World.swell`). Every test file passes, both last fights won in the real game. Next: Rootlight and Toll, the last two flames · `1a02bb0`
