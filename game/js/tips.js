@@ -47,7 +47,7 @@ export function roamTips(o, T) {
     { id: 'walk', text: 'W A S D to walk, mouse to look around', on: foot, done: foot && o.speed > 1 && o.clock > 8 },
     { id: 'tip.draw', text: 'Hold [Click] near a lit lantern, then let go: each time you draw a little light', on: foot && o.lamp < 40 && o.light >= REKINDLE && o.light < WARP, done: !!T.draw, long: 12 },
     { id: 'tip.guide', text: 'G leads you to a lantern of your choice', on: !!T.lantern && !o.goal && !o.gas && o.clock > 20 && !(o.dark < 60) && !o.awake, done: !!T.guide, long: 10 },
-    { id: 'tip.climb', text: 'Climb first. The higher you fly, the faster the ship: a far lantern is a minute away', on: ship && !!o.far && o.alt < 9000, done: !!o.far && ship && o.alt > 15000, long: 12 },
+    { id: 'tip.climb', text: 'Climb first. The higher you fly, the faster the ship goes', on: ship && !!o.far && o.alt < 9000, done: !!o.far && ship && o.alt > 15000, long: 12 },
     { id: 'tip.near', text: 'The lantern you chose is close. F lands the ship', on: ship && !!o.near, long: 9 },
     { id: 'tip.gas', text: o.port ? `There is no ground here, only cloud. Climb into space and fly to ${o.port}, the nearest world to land on` : 'There is no ground here, only cloud. M opens the star chart', on: ship && !!o.gas && o.alt < 60000, long: 14 },
     { id: 'tip.jump', text: 'You have light enough to reach another star. M opens the star chart', on: o.light >= WARP && (o.awake || o.light >= 180) && (out || !!T.fly), done: o.visited > 1, long: 14 },

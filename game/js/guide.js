@@ -65,11 +65,11 @@ export class Guide {
   along(w, pos) { let k = 0, m = Infinity; for (let i = 0; i < w.pts.length; i++) { const d = dist(w.pts[i].p, pos); if (d < m) { m = d; k = i; } } w.s = k * STEP; w.off = m; }
   // An avenue of small flames on both sides of the way, and a pulse that runs along it towards the goal. In single file they would hide behind the traveller and each other.
   draw(R, cam, t, night) {
-    const K = this.glow || 1, GAP = 5, WIDE = 2.1;
+    const GAP = 5, WIDE = 2.1;
     for (const w of this.ways) {
-      const a0 = ss(0, 1, w.a), P = w.pts, n = P.length - 1, far = Math.min(w.len, w.s + 88), c = w.col.map(v => v ** 1.6), pale = c.map(x => 0.4 + 0.6 * x), v = 26 - 16 * sat(night);
+      const a0 = ss(0, 1, w.a), P = w.pts, n = P.length - 1, far = Math.min(w.len, w.s + 88), snow = w.b && (w.b.kind === 'glacial' || w.b.kind === 'barren') ? 1 - sat(night) : 0, c = w.col.map(v => v ** (1.6 + 1.6 * snow)), pale = c.map(x => 0.4 + 0.6 * x), v = (26 - 16 * sat(night)) * (1 + 1.2 * snow); // on white ground by day: deeper colour, more light
       for (let s = Math.ceil((w.s - 2) / GAP) * GAP; s < far; s += GAP) {
-        const i = Math.min(n - 1, Math.floor(s / STEP)), q = P[i], u = q.d, f = flat(sub(P[Math.min(n, i + 2)].p, P[Math.max(0, i - 1)].p), u), r = cross(f, u), run = 0.5 + 0.5 * Math.cos((s - t * 13) * TAU / 42), k = K * a0 * ss(w.s - 2, w.s + 2, s) * (1 - ss(far - 24, far, s) * (far < w.len ? 1 : 0.3)) * (0.42 + 0.9 * run ** 4); if (k < 0.02) continue;
+        const i = Math.min(n - 1, Math.floor(s / STEP)), q = P[i], u = q.d, f = flat(sub(P[Math.min(n, i + 2)].p, P[Math.max(0, i - 1)].p), u), r = cross(f, u), run = 0.5 + 0.5 * Math.cos((s - t * 13) * TAU / 42), k = a0 * ss(w.s - 2, w.s + 2, s) * (1 - ss(far - 24, far, s) * (far < w.len ? 1 : 0.3)) * (0.42 + 0.9 * run ** 4); if (k < 0.02) continue;
         for (const side of [-1, 1]) { const h = mad(mad(q.p, r, side * WIDE), u, 0.62 + 0.07 * Math.sin(t * 1.7 + s + side)), d = dist(h, cam.pos), z = Math.max(1, d / 24), fl = 0.88 + 0.12 * Math.sin(t * 9 + s * 2 + side * 3);
           R.beams.push({ a: h, b: mad(h, u, (0.5 + 0.25 * run) * z * fl), w: [0.2 * z, 0.08 * z], c: [...c, k * v * fl], m: 0 }, { a: h, b: mad(h, u, -0.24 * z), w: [0.2 * z, 0.13 * z], c: [...c, k * v * fl], m: 0 }); if (d < 30) R.beams.push({ a: mad(h, u, -0.02), b: mad(h, u, 0.2), w: [0.08, 0.05], c: [...pale, k * v * 1.1], m: 0 }); }
       }
