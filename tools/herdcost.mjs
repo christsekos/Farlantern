@@ -1,0 +1,6 @@
+// What the animals cost, part by part: node tools/herdcost.mjs <chip> <level>
+import { play } from './play-kit.mjs'; const b = await play({ size: [1440, 810], q: process.argv[3] || 'lowest', gpu: process.argv[2] || 'low' });
+await b.eval("FL.G.pace=()=>{};FL.R.dyn=1;FL.G.hideHud=true;1"); await b.sleep(4000);
+console.log(JSON.stringify(await b.eval(`(async()=>{const R=FL.R,Z=R.zoo,put=Z.put.bind(Z),wait=ms=>new Promise(r=>setTimeout(r,ms)),out={};let seen={};const m=async n=>{await wait(500);const a=[];for(let i=0;i<3;i++){const p=await R.g.profile(12);a.push([p.creatures,p.shadow])}a.sort((x,y)=>x[0]-y[0]);const t={};for(const b of Z.batches.values())if(b.n)t[b.sp.def.id+b.l]=b.n+'@'+b.near.toFixed(0)+'m x'+(b.sp.lods[b.l].n/3|0);out[n]=[a[1],n==='all'?t:0]};
+ const eye=FL.G.cam,ahead=a=>{const d=a.pos.map((v,i)=>v-eye.pos[i]);return d[0]*eye.f.f[0]+d[1]*eye.f.f[1]+d[2]*eye.f.f[2]};
+ await m('all');Z.put=(a,c,d)=>ahead(a)>-3?put(a,c,d):false;await m('ahead only');Z.put=(a,c,d)=>d<60?put(a,c,d):false;await m('within 60 m');const me=Z.mesh.bind(Z);Z.put=put;Z.mesh=(s,l)=>me(s,l<2?2:l);await m('no fine shapes');Z.mesh=(s,l)=>me(s,3);await m('only far shapes');Z.mesh=me;Z.put=()=>false;await m('none');return out})()`), null, 0).replace(/],"/g, '],\n"')); await b.end();

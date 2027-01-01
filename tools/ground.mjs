@@ -1,0 +1,3 @@
+// scratch: how the ground of a world comes in after a jump there. node tools/ground.mjs <tag> <world>
+import { play } from './play-kit.mjs'; const [, , tag, world = 'barren'] = process.argv, b = await play();
+try { await b.eval(`FL.K.go('${world}')`); const T = Date.now(), o = []; for (const s of [4, 7, 11, 16]) { await b.sleep(Math.max(0, s * 1000 - (Date.now() - T))); o.push(s + 's queue ' + await b.eval('FL.G.R.surf.stats.queue+" nodes "+FL.G.R.surf.nodes.length')); await b.shot(`shots/play/ground-${tag}-${s}.jpg`); } console.log(tag, o.join(' | '), await b.eval('FL.error||"no error"')); } catch (e) { console.log('FAILED', String(e.stack || e).slice(0, 300)); } await b.end();

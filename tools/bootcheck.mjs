@@ -1,0 +1,2 @@
+// scratch: does the loading finish, how long does it take, and were the fight effects ready before play began?
+import { play } from './play-kit.mjs'; const T = Date.now(), b = await play({ start: false }); console.log('loaded after', ((Date.now() - T) / 1000).toFixed(1), 's', await b.eval(`JSON.stringify({err:FL.error||null,act:!!FL.G.action.trial,fx:!!FL.G.action.quell?.fx.ok,quell:!!FL.G.action.quell,light:!!FL.G.action.light,list:FL.G.action.list.length,over:document.querySelectorAll('.fl').length,mode:FL.G.mode})`)); await b.shot('shots/play/boot.jpg'); await b.end();
