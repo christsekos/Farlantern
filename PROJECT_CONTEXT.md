@@ -88,6 +88,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2027-01-01 20:28 · Claude Code (claude-opus-5-6) · At the owner's word: merged `feature/chart-worlds` (what each kind of world is and how its guardian stands, on the star chart) into `build/farlantern` and updated the playable page with its four files. All 29 test files pass on the merged version · `a3b7fa4`
 - 2027-01-01 20:25 · Claude Code (claude-opus-5-6) · The owner said to go on with the next parts of `docs/FLAMES.md`. Started step 3, the dark star: the hole in the sky and on the chart, the ground, the ring and the course of the last fight; steps 4 to 6 follow in the same copy · `5058d9b`
 - 2027-01-01 20:25 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `5058d9b` (Rootlight and Toll), seven files, all compared by fingerprint. `planet.js` and `flesh.js` on the page still differ from git in line endings only · `5058d9b`
 - 2027-01-01 11:59 · Claude Code (claude-opus-5-6) · Built at the owner's word: the star chart says under each kind of world what it is and whether its guardian is beaten. Branch `feature/chart-worlds`, every test file passes, seen in the real game. Not merged and not on the page: that needs the owner's yes · `a681630`
