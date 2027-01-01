@@ -36,7 +36,7 @@ export function fightTips(A, T) {
   ];
 }
 
-// The rest of the time. o: {mode, clock, light, speed, jet, night, alt, shipAlt, pulse, awake, ever (lanterns lit so far), litHere, lamp (metres to the nearest lit lantern), dark (metres to the nearest dark one), last (only one is dark), visited, fallen}
+// The rest of the time. o: {mode, clock, light, speed, jet, night, alt, shipAlt, pulse, awake, ever (lanterns lit so far), litHere, lamp (metres to the nearest lit lantern), dark (metres to the nearest dark one), last (only one is dark), visited, fallen, gas (over a giant without ground), port (name of the nearest world to land on)}
 export function roamTips(o, T) {
   const foot = o.mode === 'foot', out = o.mode !== 'ship', ship = !out;
   return [
@@ -46,6 +46,7 @@ export function roamTips(o, T) {
     { id: 'tip.guarded', text: 'A warden guards the last lantern of a world. Come with plenty of light', on: out && o.last && o.dark < 150, long: 8 },
     { id: 'walk', text: 'W A S D to walk, mouse to look around', on: foot, done: foot && o.speed > 1 && o.clock > 8 },
     { id: 'tip.draw', text: 'Hold [Click] near a lit lantern, then let go: each time you draw a little light', on: foot && o.lamp < 40 && o.light >= REKINDLE && o.light < WARP, done: !!T.draw, long: 12 },
+    { id: 'tip.gas', text: o.port ? `There is no ground here, only cloud. Climb into space and fly to ${o.port}, the nearest world to land on` : 'There is no ground here, only cloud. M opens the star chart', on: ship && !!o.gas && o.alt < 60000, long: 14 },
     { id: 'tip.jump', text: 'You have light enough to reach another star. M opens the star chart', on: o.light >= WARP && (o.awake || o.light >= 180) && (out || !!T.fly), done: o.visited > 1, long: 14 },
     { id: 'scan', text: 'Q sends out a scan. It names whatever lives nearby', on: out },
     { id: 'jet', text: 'Hold Space in the air to climb. Add W A S D to fly level', on: foot, done: o.jet },
