@@ -29,7 +29,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | reviewed, ready to join, PR #2 | 2026-12-31 14:12 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | waiting for review, PR #5 | 2026-12-31 14:56 | 2026-12-31-1214-opencode-five-wardens.md |
 
-**Waiting for the owner:** whether the page they share gets `5980e59` and, when ready, the new music.
+**Waiting for the owner:** whether the page they share gets `9a06a45` (smoothness, riding, full screen, music), and what they think of the warden's music by ear.
 
 ## 3. Decisions (newest first)
 - 2027-01-01 00:27 · **Decided** · The music takes turns between different pieces, and fights with a warden get something darker. · (owner, in Claude Code)
@@ -85,6 +85,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2027-01-01 00:34 · Claude Code (claude-opus-5-6) · Music: three pieces per place that take turns, and a dark three-part score for the wardens. All sound tests pass, checked in a real fight. In `build/farlantern`, not on the page yet. Next: guidance to a chosen lantern, then Stillness and Clearwater · `9a06a45`
 - 2027-01-01 00:27 · Claude Code (claude-opus-5-6) · Started on the music, branch `feature/music-rotation`. Touches `audio.js` and one line of `game.js`.
 - 2027-01-01 00:27 · Claude Code (claude-opus-5-6) · Smoother on less power, riding that follows the view, full screen: done and in `build/farlantern`. All tests pass. Not measured: the fast chip on its own, and on battery. Not on the page yet · `5980e59`
 - 2026-12-31 23:59 · Claude Code (claude-opus-5-6) · Started on it, branch `feature/smooth-low-power`. Touches `renderer.js`, `game.js`, `ui.js`, `save.js`: please leave those alone until it is done.
