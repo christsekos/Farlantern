@@ -11,8 +11,8 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | --- | --- | --- | --- | --- |
 | The base for the seven flames, and Driftlight (lumen) | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-base` | done: on `build/farlantern` at `6b3b657`, and on the owner's page | 2026-12-31 22:53 | |
 | Flame: verdant, Rootlight | free. Own worktree, branch `feature/flame-verdant` from `build/farlantern`, files `game/js/flames/verdant.js` and `tools/test-flame-verdant.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
-| Flame: glacial, Stillness | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-still-water`, files `game/js/flames/glacial.js` and `tools/test-flame-glacial.mjs` | in progress | 2026-12-31 23:25 | |
-| Flame: archipelago, Clearwater | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-still-water`, files `game/js/flames/archipelago.js` and `tools/test-flame-archipelago.mjs` | in progress | 2026-12-31 23:25 | |
+| Flame: glacial, Stillness | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-still-water`, files `game/js/flames/glacial.js` and `tools/test-flame-glacial.mjs` | done: on `build/farlantern` at `1a02bb0`, not on the owner's page yet | 2027-01-01 11:31 | |
+| Flame: archipelago, Clearwater | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-still-water`, files `game/js/flames/archipelago.js` and `tools/test-flame-archipelago.mjs` | done: on `build/farlantern` at `1a02bb0`, not on the owner's page yet | 2027-01-01 11:31 | |
 | Flame: dune, Undersand | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/dune.js` and `tools/test-flame-dune.mjs` | done, `3de1e59` | 2026-12-31 23:16 | |
 | Flame: barren, Hollow step | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/barren.js` and `tools/test-flame-barren.mjs` | done, `3de1e59` | 2026-12-31 23:16 | |
 | Flame: ember, Toll | free. Own worktree, branch `feature/flame-ember` from `build/farlantern`, files `game/js/flames/ember.js` and `tools/test-flame-ember.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
@@ -29,7 +29,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | reviewed, ready to join, PR #2 | 2026-12-31 14:12 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | waiting for review, PR #5 | 2026-12-31 14:56 | 2026-12-31-1214-opencode-five-wardens.md |
 
-**Waiting for the owner:** what they think of the warden's music by ear, and whether full screen works on the page.
+**Waiting for the owner:** whether to update the page to `1a02bb0` (Stillness and Clearwater). Also what they think of the warden's music by ear, and whether full screen works on the page.
 
 ## 3. Decisions (newest first)
 - 2027-01-01 00:51 · **Decided** · The build is paused till tomorrow; everything is to be stored. · (owner, in Claude Code)
@@ -87,6 +87,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2027-01-01 11:31 · Claude Code (claude-opus-5-6) · Stillness and Clearwater are merged into `build/farlantern`. New file `game/js/sea.js`: the drawn waves now have a height for the rules too (`World.swell`). Every test file passes, both last fights won in the real game. Next: Rootlight and Toll, the last two flames · `1a02bb0`
 - 2027-01-01 11:13 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `20ec039` (guidance to a chosen lantern), six files. `planet.js` and `flesh.js` on the page still differ from git in line endings only · `20ec039`
 - 2027-01-01 10:21 · Claude Code (claude-opus-5-6) · Guidance to a chosen lantern is merged into `build/farlantern`: a trip played in parts from choice to lit lantern, the trail seen on all seven kinds of worlds, all 25 test files pass. Next: Stillness and Clearwater · `20ec039`
 - 2027-01-01 10:08 · Claude Code (claude-opus-5-6) · The owner said to go on. Back on `feature/lantern-guide`: a whole trip, other worlds, then the merge.
