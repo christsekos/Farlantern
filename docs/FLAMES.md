@@ -83,7 +83,7 @@ Each flame gets a file of its own, plugged in the way the wardens are, so severa
 |---|---|---|---|
 | 0 | **The way back on the star chart.** Done | | |
 | 1 | **Foundation.** Done, see below: `flames/index.js`, the hooks below, the save, the flame left by a warden, the lights on the pack, older saves, a test kit. One flame proves it: Driftlight | one agent | nothing |
-| 2 | **Six flames** (done: `barren.js`, `dune.js`), one file and one test each: `flames/verdant.js`, `glacial.js`, `archipelago.js`, `dune.js`, `barren.js`, `ember.js` | up to six agents at once | 1 |
+| 2 | **Six flames** (done: `barren.js`, `dune.js`, `glacial.js`, `archipelago.js`), one file and one test each: `flames/verdant.js`, `glacial.js`, `archipelago.js`, `dune.js`, `barren.js`, `ember.js` | up to six agents at once | 1 |
 | 3 | **The place:** `darkstar.js` with the hole in every sky and on the chart, the ground, the ring, and the course of the fight | one agent, may run beside step 2 | 1 |
 | 4 | **The last warden**, `wardens/last.js`: its look, its shrinking, the seven borrowed blows, the help from the lanterns | one agent | 2 and 3 |
 | 5 | **The ending**, `ending.js`, its music, the companion, the new star in every sky | one agent | 3 |

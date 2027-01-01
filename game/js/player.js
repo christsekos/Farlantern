@@ -167,7 +167,7 @@ export class Player {
     if (this.powers.skim > 0 && this.mode === 'swim' && under < 1.7) this.want = 0.1; // up out of the water
     if (water && !this.grounded && this.lock <= 0 && under > 1 && this.depth > 1.1 || (this.mode === 'swim' && this.depth > 1.1 && under > 0.9)) { // ---- swimming
       if (this.mode !== 'swim') { this.mode = 'swim'; this.armed = false; this.jetT = 0; } const sp = push * (i.run ? M.swimRun : M.swim); vh = mix3(vh, mul(wish, sp), damp(2.6, h)); const goal = Math.max(i.down > 0.1 ? -2.6 : M.float, ground); vz += (30 * (goal - alt) - 9 * vz) * h; if (Math.abs(vz) > 6) vz = mix(vz, 6 * Math.sign(vz), damp(8, h)); this.fuel = Math.min(1, this.fuel + h / 7); this.sliding = false;
-      if (this.want > 0 && under < 1.7) { vz = M.jump * 1.05; this.want = 0; this.mode = 'air'; this.air = 0; this.lock = 0.35; this.armed = false; this.events.push('jump'); }
+      if (this.want > 0 && under < 1.7) { vz = M.jump * 1.05 + (this.powers.skim > 0 ? 1.5 * Math.max(0, w.swell(b, d)) : 0); /* onto the wave, however high it is */ this.want = 0; this.mode = 'air'; this.air = 0; this.lock = 0.35; this.armed = false; this.events.push('jump'); }
     } else if (this.grounded) { // ---- on foot
       this.air = 0; const n = this.n, cs = dot(n, up); this.slope = Math.acos(clamp(cs, -1, 1)) * 180 / PI; if (cs < M.steep) this.sliding = true; else if (cs > M.firm) this.sliding = false; this.fuel = Math.min(1, this.fuel + h / M.refill);
       const nh = mad(n, up, -cs), wade = 1 - 0.55 * sat(this.depth / M.wade);
@@ -193,7 +193,7 @@ export class Player {
     const run = len(mad(vel, up, -dot(vel, up))) * h;
     if (b.sea === 2 && !this.onPane && alt <= fl + 0.05 && w.height(b, d) < -0.05) { this.scorch(b, d, w); return; } // lava throws you back up, towards land
     if (this.grounded) {
-      if (fl < was - (this.sliding ? run * 3.5 + 0.12 : run * 1.75 + 0.03)) { this.grounded = false; this.mode = 'air'; } // stepped off an edge
+      if (fl < was - (this.sliding ? run * 3.5 + 0.12 : run * 1.75 + (this.onPane ? 0.1 : 0.03))) { this.grounded = false; this.mode = 'air'; } // stepped off an edge
       else if (water && fl < -M.wade) { this.grounded = false; this.mode = 'swim'; p = w.at(b, d, Math.max(fl, Math.min(alt, fl + 0.02))); this.splash(vel, up); }
       else { p = w.at(b, d, fl); alt = fl; this.n = this.normal(b, d); }
     } else if (this.mode === 'swim') { if (alt < fl) { p = w.at(b, d, fl); alt = fl; } if (-fl < 1.12 && alt <= fl + 0.25) { this.grounded = true; this.mode = 'walk'; this.n = this.normal(b, d); p = w.at(b, d, fl); } }
@@ -216,7 +216,7 @@ export class Player {
   hop(g) { this.jumped = Math.sqrt(9 * g); this.stepped = true; this.want = 0; this.lock = 0.05; this.air = 0; this.armed = false; this.mode = 'air'; this.events.push('hop'); }
   // What holds the traveller up here: the ground, or whatever a flame lays under the feet. See flames/index.js.
   floor(b, d, alt) {
-    const w = this.world, Q = this.powers; let h = footing(w, b, d); this.onPane = false; if (Q.skim > 0 && b.sea === 1 && h < 0 && alt > -0.5) { h = 0; this.onPane = true; }
+    const w = this.world, Q = this.powers; let h = footing(w, b, d); this.onPane = false; if (Q.skim > 0 && b.sea === 1 && h < 0) { const y = w.swell(b, d); if (y > h && alt > y - 0.6) { h = y; this.onPane = true; } } // up and down over the waves
     if (Q.panes) for (const q of Q.panes) { const y = altitude(b, q.p); if (y <= h || alt < y - 0.4) continue; const v = sub(w.at(b, d, y), q.p); if (dot(v, v) < q.r * q.r) { h = y; this.onPane = true; } } return h;
   }
   leap(vz) { this.jumped = MOVE.jump + 0.6 * Math.max(0, vz); this.want = 0; this.coyote = 0; this.lock = 0.12; this.grounded = false; this.mode = 'air'; this.air = 0; this.armed = false; this.sliding = false; this.events.push('jump'); }

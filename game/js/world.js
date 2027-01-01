@@ -1,10 +1,11 @@
 // The simulated world: which system we are in, the sun, planetshine, and where things stand.
+import { swell } from './sea.js';
 import { makeSystem, lampNames, FLAMES } from './universe.js';
 import { rng, hash, norm, sub, add, mul, mad, dot, cross, len, flat, rotAxis, anyPerp, clamp, ss, mix, TAU } from './math.js';
 
 export const DAY = 2400; // seconds for one full day
 export class World {
-  constructor(renderer) { this.R = renderer; this.t = 0; this.sys = null; }
+  constructor(renderer) { this.R = renderer; this.t = 0; this.seaT = 0; this.sys = null; }
   load(seed) {
     this.sys = makeSystem(seed); this.R.setSystem(this.sys); this.star = this.sys.star; this.sunCol = mul(this.star.col, 20);
     this.axis = norm([0.25, 1, 0.12]); this.s0 = norm(cross(this.axis, [0, 0, 1])); this.t = DAY * 0.1; for (const b of this.sys.bodies) this.placeLanterns(b); return this.sys;
@@ -18,6 +19,8 @@ export class World {
   height(b, d) { return b.terrain.height(d); }
   // Solid (or floating) surface height under a direction.
   surface(b, d) { const h = b.gas ? 0 : b.terrain.height(d); return b.sea ? Math.max(h, 0) : h; }
+  // Where the surface of open water is right now, waves and all. seaT is the clock the waves are drawn with. Finding the depth is the dear part, so hand it over if it is known.
+  swell(b, d, deep = -b.terrain.height(d)) { return b.sea === 1 ? swell(mul(d, b.R), this.seaT, b.wind || 0, deep) : 0; }
   at(b, d, h) { return mad(b.pos, d, b.R + h); }
   normal(b, d, e = 1.2) { const t = anyPerp(d), s = cross(d, t), k = e / b.R, h = b.terrain.height(d), a = b.terrain.height(norm(mad(d, t, k))), c = b.terrain.height(norm(mad(d, s, k))); return norm(mad(mad(d, t, -(a - h) / e), s, -(c - h) / e)); }
   placeLanterns(b) {

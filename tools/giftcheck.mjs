@@ -1,0 +1,5 @@
+// Does an awake world hold out its flame, and can it be taken? node tools/giftcheck.mjs kind...
+import { play } from './play-kit.mjs'; const b = await play({ size: [1200, 675], q: 'low', gpu: 'high' });
+for (const k of process.argv.slice(2)) { await b.eval(`FL.K.go('${k}')`); await b.sleep(900); await b.eval(`(()=>{const G=FL.G;G.s.flames=[];for(const L of G.body.lanterns){L.lit=true;G.s.lit[L.id]=1}G.action.list.length=0;return 1})()`); await b.sleep(1500);
+  const g = await b.eval(`(()=>{const G=FL.G,g=G.action.gift,M=FL.K.M,P=G.player;if(!g)return 'no gift';const v=M.norm(M.flat(M.sub(g.p,P.pos),P.up));P.place(G.body,M.norm(M.sub(M.mad(g.p,v,-3),G.body.pos)),v);return g.kind})()`); await b.sleep(500); await b.eval(`FL.K.hold('KeyE',true)`); await b.sleep(1600); await b.eval(`FL.K.hold('KeyE',false)`); await b.sleep(900); await b.shot(`shots/flames/won-${k}.jpg`); console.log(k, 'gift', g, 'now carried', await b.eval('JSON.stringify(FL.G.s.flames)'), 'error', await b.eval('String(FL.error||"none")')); }
+await b.end();

@@ -45,8 +45,8 @@ function still(fx, o, night) {
 // Blades of clear ice closed round a foe that stands still.
 function cage(fx, o, night) {
   const e = o.f, u = e.up, x = anyPerp(u), y = cross(u, x), k = ss(0, 0.12, o.t) * ss(STILL.hold, STILL.hold - 0.35, o.t), D = mix(1.2, 0.62, night) * k, c = sub(e.kind === 'wisp' ? mad(e.pos, u, -o.hh) : e.pos, fx.c), R = o.r * 1.15 + 0.15, H = o.hh * 2 + 0.3;
-  for (let i = 0; i < 6; i++) { const a = o.ph + i / 6 * TAU, w = i % 2 ? 1 : 0.72, at = (r, h) => mad(mad(mad(c, x, Math.cos(a) * r), y, Math.sin(a) * r), u, h); const P = [0, 0.2, 0.45, 0.72, 1].map(v => at(R * (1.12 - 0.5 * v), 0.04 + H * 0.78 * w * v)); strand(fx, P, v => 0.015 + 0.17 * Math.sin(Math.PI * Math.min(1, 0.18 + 0.82 * v)) ** 1.5, 0.3 * D, i * 2.3 + o.ph, ICE); strand(fx, P, v => 0.03 * (1 - v) + 0.006, D, i * 1.9 + o.ph, ICE); }
-  halo(fx, mad(c, u, H * 0.45), R * 1.5, COL, 0.16 * D);
+  for (let i = 0; i < 6; i++) { const a = o.ph + i / 6 * TAU, w = i % 2 ? 1 : 0.72, at = (r, h) => mad(mad(mad(c, x, Math.cos(a) * r), y, Math.sin(a) * r), u, h); const P = [0, 0.2, 0.45, 0.72, 1].map(v => at(R * (1.12 - 0.5 * v), 0.04 + H * 0.78 * w * v)); strand(fx, P, v => 0.012 + 0.1 * Math.sin(Math.PI * Math.min(1, 0.18 + 0.82 * v)) ** 1.5, 0.12 * D, i * 2.3 + o.ph, ICE); strand(fx, P, v => 0.03 * (1 - v) + 0.006, D, i * 1.9 + o.ph, ICE); }
+  halo(fx, mad(c, u, H * 0.45), R * 1.5, COL, 0.07 * D * night); // by day a wide glow would only turn the snow grey
 }
 // The step: a snow crystal, round, that grows from its middle and thins out before it goes.
 function crystal(fx, o, night, last) {

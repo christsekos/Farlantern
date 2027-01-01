@@ -1,3 +1,4 @@
+import { WAVES } from './sea.js';
 import { SKINLIGHT } from './creatures/skin.js';
 // All GLSL. World space here is always camera-relative, in metres.
 export const RIB = 320; // pieces of one ribbon of light
@@ -443,8 +444,6 @@ void main(){ Pl p=getP(uI); ivec2 fp=ivec2(gl_FragCoord.xy)*2+ivec2(int(uFrame)&
  if(any(isnan(L))||any(isinf(L))){ L=vec3(0); T=vec3(1); } oL=vec4(L,1); oT=vec4(T,log2(clamp(tE,.01,1e9))); }`;
 
 /* ---------- water, aerial perspective, cloud composite ---------- */
-// Fixed set of sea waves, worked out here so the shader only sees numbers: swell to chop, all sharing one wind.
-const WAVES = Array.from({ length: 16 }, (_, i) => { const f = x => x - Math.floor(x), h = [1.7, 5.3, 9.1].map(k => f(Math.sin((i + 1) * 12.9898 * k + k * 78.233) * 43758.5453) * 2 - 1), W = [0.62, 0.28, -0.733].map((v, j) => v * (i % 4 === 3 ? -0.35 : 1.25) + h[j]), n = 13 * 1.43 ** i / Math.hypot(...W), k = W.map(v => (Math.floor(v * n + 0.5) || 1) * 2 * Math.PI / 1024), l = Math.hypot(...k); return { k, l, s: i < 7 ? 0.034 + 0.0045 * i : i < 11 ? 0.082 : 0.115, w: Math.sqrt(9.8 * l) * (0.8 + 0.2 * h[0]), p: i * 1.7 }; });
 const F5 = v => { const t = v.toPrecision(6); return /[.e]/.test(t) ? t : t + '.'; };
 const waveCode = (n, full) => WAVES.slice(0, n).map((w, i) => `x=dot(${i > 7 ? 'pq' : 'pw'},vec3(${w.k.map(F5)}))+uTime*${F5(w.w)}+${F5(w.p)}; e=exp(sin(x)-1.); ft=t*${F5(0.0042 * w.l)}; at=1./(1.+ft*ft); ${full ? `g.xyz+=vec3(${w.k.map(v => F5(v / w.l * w.s * 2.4))})*(e*cos(x)*at); vr+=${F5(w.s * w.s)}*(1.-at); ` : ''}g.w+=(e-.466)*${F5(2.4 * w.s / w.l)}*at;`).join('\n ');
 // Two versions: dry pixels (air and clouds only), then a second draw that redoes just the pixels covered by a sea.
