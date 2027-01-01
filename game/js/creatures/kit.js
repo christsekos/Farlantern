@@ -12,7 +12,7 @@ const SKIN = { a: [0.5, 0.45, 0.4], b: [0.2, 0.18, 0.16], c: [0.8, 0.76, 0.7], r
 const PUPIL = 0.62;
 
 export class Kit {
-  constructor(seed, pal, o = {}) { this.r = rng(seed); this.pal = pal; this.lod = o.lod || 0; this.dry = !!o.dry; this.bones = []; this.flesh = new Flesh(); this.res = 0.03; this.skins = Array.from({ length: 8 }, () => ({ ...SKIN })); this.legs = []; this.chains = []; this.x = { p: [], n: [], a: [], bi: [], bw: [], t: [], u: [], i: [] }; this.reliefFn = null; this.info = {}; }
+  constructor(seed, pal, o = {}) { this.r = rng(seed); this.pal = pal; this.lod = Math.min(2, o.lod || 0); this.far = o.lod === 3; /* the far shape: level 2, thinned out (see thin) */ this.dry = !!o.dry; this.bones = []; this.flesh = new Flesh(); this.res = 0.03; this.skins = Array.from({ length: 8 }, () => ({ ...SKIN })); this.legs = []; this.chains = []; this.x = { p: [], n: [], a: [], bi: [], bw: [], t: [], u: [], i: [] }; this.reliefFn = null; this.info = {}; }
   bone(name, parent, at) { const p = parent == null ? -1 : typeof parent === 'string' ? this.id(parent) : parent; this.bones.push({ name, parent: p, at: [...at] }); if (this.bones.length > 64) throw new Error('more than 64 bones'); return this.bones.length - 1; }
   id(n) { if (typeof n === 'number') return n; const i = this.bones.findIndex(b => b.name === n); if (i < 0) throw new Error('no bone called ' + n); return i; }
   at(n) { return this.bones[this.id(n)].at; }
@@ -62,11 +62,20 @@ export class Kit {
     const put = (i, p, q, nr, nq, ao, bi, bw, bq, t, tq, uv, uq) => { const o = i * 36; for (let a = 0; a < 3; a++) { if (!Number.isFinite(p[q + a]) || !Number.isFinite(nr[nq + a])) bad++; f[o / 4 + a] = p[q + a]; s[o / 2 + 6 + a] = clamp(nr[nq + a], -1, 1) * 32767; } s[o / 2 + 9] = clamp(ao, 0, 1) * 32767; let sum = 0; for (let a = 0; a < 4; a++) { u[o + 20 + a] = bi[bq + a]; const w = a < 3 ? Math.round(bw[bq + a] * 255) : 0; u[o + 24 + a] = w; sum += w; } const top = u[o + 24]; u[o + 24] = clamp(top + 255 - sum, 0, 255); if (sum - top + u[o + 24] !== 255) u[o + 25] = 255 - u[o + 24] - u[o + 26]; u[o + 28] = t[tq]; for (let a = 1; a < 4; a++) u[o + 28 + a] = clamp(t[tq + a], 0, 1) * 255; u[o + 32] = clamp(t[tq + 4], 0, 1) * 255; if (uv) for (let a = 0; a < 3; a++) u[o + 33 + a] = clamp(uv[uq + a], 0, 1) * 255; else u[o + 35] = 128; };
     for (let i = 0; i < n0; i++) put(i, F.pos, i * 3, F.nor, i * 3, F.ao[i], F.bi, F.bw, i * 4, F.at, i * 5, null, 0); for (let i = 0; i < n1; i++) put(n0 + i, x.p, i * 3, x.n, i * 3, x.a[i], x.bi, x.bw, i * 4, x.t, i * 5, x.u, i * 3);
     const m = (F ? F.idx.length : 0) + x.i.length, idx = n > 65535 ? new Uint32Array(m) : new Uint16Array(m); if (F) idx.set(F.idx, 0); for (let i = 0, o = F ? F.idx.length : 0; i < x.i.length; i++) idx[o + i] = x.i[i] + n0; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) { const q = f[i * 9 + a]; if (q < lo[a]) lo[a] = q; if (q > hi[a]) hi[a] = q; }
-    return { vtx: buf, idx, n: m, verts: n, bad, lo, hi };
+    const M = { vtx: buf, idx, n: m, verts: n, bad, lo, hi }; return this.far ? thin(M) : M;
   }
   // Skin settings as one uniform block: 8 regions x 7 vec4.
   uniforms() { const o = new Float32Array(8 * 28); this.skins.forEach((k, i) => o.set([...k.a, k.rough, ...k.b, k.metal, ...k.c, k.thin, k.pattern, k.scale, k.sharp, k.dorsal, ...k.glow, k.glowAmt, k.pulse, k.pulseSpeed, i === R.EYE ? k.pupil ?? PUPIL : k.pulseFreq, k.irid, k.bump, k.bumpScale, k.bumpAmt, k.counter], i * 28)); return o; }
 }
 export { mix, mix3, clamp, ss, sat, norm, sub, add, mul, mad, cross, dot, len, hex, TAU, anyPerp };
+// A shape for animals a few dozen pixels tall: points close together become one. Points that face different ways stay apart, so legs and sails keep both their sides.
+function thin(M, parts = 22) {
+  const f = new Float32Array(M.vtx), s = new Int16Array(M.vtx), u = new Uint8Array(M.vtx), c = Math.max(...M.hi.map((v, a) => v - M.lo[a])) / parts, at = new Map(), to = new Uint32Array(M.verts), keep = [], out = [], seen = new Set(), at3 = i => [f[i * 9], f[i * 9 + 1], f[i * 9 + 2]], face = (a, b, d) => cross(sub(at3(b), at3(a)), sub(at3(d), at3(a)));
+  for (let i = 0; i < M.verts; i++) { let k = 0; for (let a = 0; a < 3; a++) k = k * 64 + Math.floor((f[i * 9 + a] - M.lo[a]) / c); for (let a = 0; a < 3; a++) k = k * 2 + (s[i * 18 + 6 + a] < 0 ? 1 : 0); let q = at.get(k); if (q === undefined) { at.set(k, (q = keep.length)); keep.push(i); } to[i] = q; }
+  for (let i = 0; i < M.n; i += 3) { const a = to[M.idx[i]], b = to[M.idx[i + 1]], d = to[M.idx[i + 2]]; if (a === b || b === d || a === d) continue; const lo = Math.min(a, b, d), hi = Math.max(a, b, d), k = (lo * 65536 + (a + b + d - lo - hi)) * 65536 + hi; if (seen.has(k)) continue; seen.add(k);
+    if (dot(face(keep[a], keep[b], keep[d]), face(M.idx[i], M.idx[i + 1], M.idx[i + 2])) <= 0) continue; // turned inside out by the joining
+    out.push(a, b, d); }
+  const vtx = new ArrayBuffer(keep.length * 36), w = new Uint8Array(vtx); keep.forEach((i, j) => w.set(u.subarray(i * 36, i * 36 + 36), j * 36)); return { ...M, vtx, idx: new Uint16Array(out), n: out.length, verts: keep.length };
+}
 // Build one species at one level of detail.
 export function buildSpecies(def, seed, pal, lod = 0, dry = false) { const k = new Kit(seed, pal, { lod, dry }); def.build(k, k.r, pal); return k; }

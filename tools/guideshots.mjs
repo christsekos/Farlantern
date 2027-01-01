@@ -1,0 +1,9 @@
+// The guide in the real game: node tools/guideshots.mjs [chip] [quality]
+import { play } from './play-kit.mjs';
+const b = await play({ size: [1440, 810], q: process.argv[3] || 'medium', gpu: process.argv[2] || 'low' }), E = x => b.eval(x), key = async (c, k, v) => { await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code: c, windowsVirtualKeyCode: v }); await b.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: c, windowsVirtualKeyCode: v }); };
+const say = async n => console.log(n.padEnd(18), await E("(()=>{const G=FL.G,w=G.guide.ways.find(q=>!q.out),g=G.goal();return JSON.stringify({mode:G.mode,goal:G.s.goal,via:G.via?.id,trail:w?[w.len,w.s,+w.off.toFixed(1),w.whole]:null,beams:G.R.beams.length,ui:G.ui.open||null})})()"));
+await b.sleep(1500); await key('KeyG', 'g', 71); await b.sleep(1100); await b.shot('shots/guide/1-menu.jpg'); await say('menu'); await key('Enter', 'Enter', 13); await b.sleep(2200); await b.shot('shots/guide/2-near.jpg'); await say('near lantern');
+await E("FL.K.hold('KeyW',true);FL.K.hold('ShiftLeft',true);1"); await b.sleep(3000); await b.shot('shots/guide/3-walk.jpg'); await say('walking'); await E("FL.K.hold('KeyW',false);FL.K.hold('ShiftLeft',false);1");
+await E("(()=>{const G=FL.G;G.lead(G.body.lanterns[2].id);return 1})()"); await b.sleep(2600); await b.shot('shots/guide/4-far.jpg'); await say('far lantern');
+await E("(()=>{const G=FL.G;FL.turn=1;const v=FL.K.M.norm(FL.K.M.flat(FL.K.M.sub(G.ship.pos,G.player.pos),G.player.up));G.player.head=G.player.f=v;return 1})()"); await b.sleep(900); await b.shot('shots/guide/5-ship-trail.jpg'); await say('to the ship');
+await E("(()=>{const G=FL.G;G.board();return 1})()"); await b.sleep(1200); await E("FL.K.hold('Space',true);FL.K.hold('KeyW',true);1"); await b.sleep(5000); await E("FL.K.hold('Space',false);1"); await b.shot('shots/guide/6-flying.jpg'); await say('flying'); await b.end();

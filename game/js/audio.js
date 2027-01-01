@@ -4,7 +4,8 @@ import { rng, hash, clamp, sat, mix, ss, TAU } from './math.js';
 
 export const SCALES = {
   ionian: [0, 2, 4, 5, 7, 9, 11], lydian: [0, 2, 4, 6, 7, 9, 11], dorian: [0, 2, 3, 5, 7, 9, 10], aeolian: [0, 2, 3, 5, 7, 8, 10],
-  phrygian: [0, 1, 3, 5, 7, 8, 10], acoustic: [0, 2, 4, 6, 7, 9, 10]
+  phrygian: [0, 1, 3, 5, 7, 8, 10], acoustic: [0, 2, 4, 6, 7, 9, 10],
+  harmonic: [0, 2, 3, 5, 7, 8, 11], hijaz: [0, 1, 4, 5, 7, 8, 10]
 };
 // The score of each place. root: midi note of the key. beats: length of one chord. moves: how chord roots like to travel (scale steps).
 // colours: chord shapes as scale steps above the chord root. reg: range of the melody. rest: how much silence the melody keeps.
@@ -19,6 +20,23 @@ export const SCENES = {
   giant: { root: 46, scale: 'lydian', bpm: 42, beats: 8, moves: [1, 4, -2, 1], colours: [[0, 4, 8, 9], [0, 2, 4, 8]], pad: 'warm', cut: 1150, choir: 'ah', lead: 'bowed', alt: 'glass', night: 'glass', reg: [53, 72], padReg: [46, 66], rest: 0.5, arp: 'glass', lv: 0.84 },
   space: { root: 48, scale: 'lydian', bpm: 40, beats: 8, moves: [4, 1, -2, 1, 2], colours: [[0, 4, 8, 9], [0, 2, 4, 8], [0, 4, 6, 8]], pad: 'warm', cut: 1250, choir: 'oo', lead: 'felt', alt: 'glass', night: 'felt', reg: [60, 79], padReg: [48, 69], rest: 0.55, arp: 'glass', stars: 0.55, lv: 0.96 }
 };
+// Two more pieces for every place: another key, pace and choice of instruments. They take turns, with a breath of quiet in between.
+const more = (k, a, b) => { SCENES[k + '2'] = { ...SCENES[k], roll: 0, choir: '', ...a }; SCENES[k + '3'] = { ...SCENES[k], roll: 0, choir: '', ...b }; };
+more('verdant', { root: 45, scale: 'dorian', bpm: 66, moves: [3, -1, 2, -3], pad: 'bowed', cut: 1300, lead: 'wood', alt: 'breath', night: 'felt', roll: 1, lv: 1.0 }, { root: 55, scale: 'ionian', bpm: 46, moves: [3, 1, -2, 4], choir: 'oo', lead: 'breath', alt: 'felt', night: 'felt', reg: [59, 78], rest: 0.4, arp: 'glass' });
+more('archipelago', { root: 50, scale: 'dorian', bpm: 60, beats: 8, lead: 'lute', alt: 'glass', night: 'lute', reg: [57, 76], arp: 'lute', rest: 0.32 }, { root: 56, scale: 'lydian', bpm: 50, beats: 10, choir: 'ah', lead: 'felt', alt: 'wood', night: 'glass', rest: 0.35, arp: 'glass' });
+more('dune', { root: 45, scale: 'hijaz', bpm: 63, moves: [3, 1, -1, 5], lead: 'lute', alt: 'breath', night: 'breath', roll: 1, rest: 0.35 }, { root: 55, scale: 'aeolian', bpm: 42, pad: 'warm', choir: 'oo', lead: 'bowed', alt: 'glass', night: 'glass', reg: [52, 71], arp: 'felt', lv: 1.0 });
+more('glacial', { root: 54, scale: 'dorian', bpm: 56, beats: 8, lead: 'felt', alt: 'glass', night: 'felt', reg: [62, 81], roll: 1 }, { root: 49, scale: 'lydian', bpm: 40, beats: 7, choir: 'ah', lead: 'bowed', alt: 'glass', night: 'bowed', reg: [55, 74], padReg: [52, 71], rest: 0.45, lv: 1.0 });
+more('ember', { root: 50, scale: 'harmonic', bpm: 52, beats: 8, moves: [3, 1, -1, 5], lead: 'breath', alt: 'lute', night: 'breath', reg: [55, 73], arp: 'lute', rest: 0.38 }, { root: 46, scale: 'aeolian', bpm: 38, heart: 0, choir: 'oo', lead: 'felt', alt: 'bell', night: 'felt', reg: [53, 72], rest: 0.5 });
+more('lumen', { root: 49, scale: 'ionian', bpm: 66, beats: 8, lead: 'wood', alt: 'glass', night: 'glass', roll: 1 }, { root: 52, scale: 'lydian', bpm: 46, beats: 10, choir: 'ah', lead: 'breath', alt: 'glass', night: 'felt', reg: [60, 79], rest: 0.38, arp: 'glass' });
+more('barren', { root: 51, scale: 'dorian', bpm: 44, lead: 'glass', alt: 'felt', night: 'glass', reg: [66, 85], choir: 'oo', rest: 0.55 }, { root: 47, scale: 'phrygian', bpm: 36, pad: 'bowed', lead: 'bowed', alt: 'felt', night: 'bowed', reg: [48, 66], padReg: [47, 66], rest: 0.6, lv: 1.05 });
+more('giant', { root: 53, scale: 'aeolian', bpm: 48, lead: 'glass', alt: 'felt', night: 'felt', reg: [62, 81], choir: 'oo' }, { root: 49, scale: 'acoustic', bpm: 42, pad: 'bowed', lead: 'breath', alt: 'glass', night: 'glass', reg: [57, 76], choir: 'ah' });
+more('space', { root: 52, scale: 'ionian', bpm: 46, lead: 'glass', alt: 'felt', night: 'glass', reg: [64, 84], rest: 0.5 }, { root: 45, scale: 'acoustic', bpm: 46, pad: 'bowed', cut: 1000, lead: 'bowed', alt: 'glass', night: 'bowed', reg: [52, 70], padReg: [47, 67], choir: 'ah', rest: 0.5 });
+export const placeOf = k => String(k).replace(/[23]$/, '');
+// The warden's score: one part for each of its three shapes, every one faster and heavier. war: the drums (eighth notes, 0 silent to 9 loud), the low strings and the great drum.
+const WAR = { beats: 8, colours: [[0, 4, 7, 9], [0, 2, 4, 7], [0, 4, 7, 8]], pad: 'bowed', cut: 820, choir: 'ah', lead: 'bowed', alt: 'bowed', night: 'bowed', reg: [45, 64], padReg: [45, 73], rest: 0.12, arp: 'felt', lv: 1.05 };
+SCENES.warden = { ...WAR, root: 38, scale: 'phrygian', bpm: 84, moves: [1, -1, 5, -2], war: { tom: '9000600080060050', str: '7040500070405020', boom: '9000000000000000' } };
+SCENES.warden2 = { ...WAR, root: 40, scale: 'harmonic', bpm: 96, moves: [3, 1, -1, 5], war: { tom: '9006008090060765', str: '7454745474547465', boom: '9000000060000000' } };
+SCENES.warden3 = { ...WAR, root: 41, scale: 'hijaz', bpm: 108, moves: [1, -1, 3, -3], cut: 1000, war: { tom: '9507507095075878', str: '8565856585658675', boom: '9000007000900000' } };
 // What the air sounds like: wind amount, foliage, night insects, night chimes, lava, colour of the wind (Hz), least wind (a gas giant is never still, whatever its body says).
 const AIR = {
   verdant: { wind: 1, leaf: 1, bugs: 1, chime: 0, tone: 480 }, archipelago: { wind: 1, leaf: 0.8, bugs: 0.6, chime: 0, tone: 560 }, dune: { wind: 1.1, leaf: 0.1, bugs: 0.3, chime: 0, tone: 700 },
@@ -30,7 +48,7 @@ const ALIAS = { 'pulse-on': 'pulseOn', 'pulse-off': 'pulseOff', uiMove: 'ui-move
 export const EFFECTS = ['step', 'jump', 'land', 'jet', 'splash', 'scan', 'discover', 'crystal', 'lantern', 'awaken', 'takeoff', 'touchdown', 'boost', 'pulseOn', 'pulseOff', 'warp', 'ui-move', 'ui-open', 'ui-select', 'mount', 'share', 'scrape', 'scorch', 'sweep', 'gather', 'wave', 'turn', 'burst', 'dodge', 'parry', 'burn', 'hurt', 'foes', 'warden', 'slam', 'fall', 'wake'];
 export const VOICES = ['flute', 'bell', 'horn', 'chirp', 'choir', 'click'];
 export const SURFACES = ['grass', 'soil', 'sand', 'rock', 'snow', 'ice', 'water', 'ash', 'crystal', 'metal'];
-export const LIMITS = { music: 44, fx: 18, voice: 7, amb: 12, ui: 4 };
+export const LIMITS = { music: 54, fx: 18, voice: 7, amb: 12, ui: 4 };
 
 const own = (o, k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 const num = (x, d = 0) => (x === true ? 1 : typeof x === 'number' && x === x && Math.abs(x) < 1e12 ? x : d);
@@ -64,7 +82,7 @@ export function voicing(pcs, reg, prev, n = 4) {
 // Composes one chord at a time: { beats, root, pcs, pads, bass, notes:[{b, i:instrument, m, d, v, role}] }.
 export class Composer {
   constructor(key, seed = 1) {
-    this.key = SCENES[key] ? key : 'space'; this.sc = SCENES[this.key]; const r = this.r = rng(hash(seed, 7331, Object.keys(SCENES).indexOf(this.key))), sc = this.sc, S = SCALES[sc.scale];
+    this.key = SCENES[key] ? key : 'space'; this.sc = SCENES[this.key]; if (this.sc.war) this.sc = { ...this.sc, root: this.sc.root + mod(seed, 5) - 2 }; /* every world's warden in its own key */ const r = this.r = rng(hash(seed, 7331, Object.keys(SCENES).indexOf(this.key))), sc = this.sc, S = SCALES[sc.scale];
     // Roots whose fifth is not perfect sound unstable for a long chord, so they are left out.
     this.ok = [0, 1, 2, 3, 4, 5, 6].filter(d => mod(S[(d + 4) % 7] - S[d], 12) === 7);
     const walk = from => { const o = [from]; while (o.length < 4) { let d = o[o.length - 1], k = 0; do d = mod(o[o.length - 1] + r.pick(sc.moves), 7); while ((!this.ok.includes(d) || d === o[o.length - 1] || (o.length === 3 && d === 0)) && k++ < 30); o.push(this.ok.includes(d) ? d : 0); } return o; };
@@ -80,7 +98,7 @@ export class Composer {
   scaleNear(m, held) { const S = SCALES[this.sc.scale]; let b = m, s = 99; for (let q = m - 5; q <= m + 5; q++) if (S.includes(mod(q - this.sc.root, 12)) && !clash(q, held) && Math.abs(q - m) < s) { s = Math.abs(q - m); b = q; } return b; }
   next(o = {}) {
     const { r, sc } = this, night = sat(num(o.night)), awake = sat(num(o.awake)), lit = sat(num(o.lit) / 5), danger = sat(num(o.danger)), k = this.i % 4;
-    if (k === 0) { if (!this.fresh) { const p = this.sect++ % 6; this.cyc = [0, 1, 0, 2, 0, 1][p]; this.kind = p === 4 ? 'still' : r() < 0.3 + awake * 0.4 + lit * 0.2 ? 'full' : r() < sc.rest * 0.5 ? 'still' : 'tell'; } this.fresh = false; }
+    if (k === 0) { if (!this.fresh) { const p = this.sect++ % 6; this.cyc = [0, 1, 0, 2, 0, 1][p]; this.kind = p === 4 ? 'still' : r() < 0.3 + awake * 0.4 + lit * 0.2 ? 'full' : r() < sc.rest * 0.5 ? 'still' : 'tell'; } this.fresh = false; if (sc.war) this.kind = this.sect % 3 ? 'full' : 'tell'; }
     const C = this.cycles[this.cyc], root = C[k], col = this.col[this.cyc][k], pcs = this.pcs(root, col), nx = this.pcs(C[(k + 1) % 4], this.col[this.cyc][(k + 1) % 4]), B = sc.beats, notes = [];
     let bass = degree(sc, root); while (bass > 47) bass -= 12; while (bass < 36) bass += 12; const pads = this.pads = voicing(pcs, [Math.max(sc.padReg[0], bass + 7), sc.padReg[1]], this.pads); const held = [...pads, bass];
     const add = (b, i, m, d, v, role) => notes.push({ b, i, m, d, v, role });
@@ -93,7 +111,7 @@ export class Composer {
       for (let i = 0; i < cut; i++) {
         const last = i === cut - 1, l = (last ? 3 : mot[i].l) * stretch; let m = degree(sc, d0 + mot[i].s * inv); while (m > reg[1]) m -= 12; while (m < reg[0]) m += 12;
         if (last) { const both = pcs.filter(x => nx.includes(x)); m = this.near(m, both.length ? both : pcs, reg[0], reg[1]); } else if (l >= 1.5 || i === 0) m = this.near(m, pcs, reg[0], reg[1]); if (clash(m, held)) m = this.scaleNear(m, held);
-        if (Math.abs(m - prev) > 9) m = this.near(prev + Math.sign(m - prev) * 5, pcs, reg[0], reg[1]); if (clash(m, held)) m = this.near(m, pcs, reg[0], reg[1]);
+        if (Math.abs(m - prev) > 9) m = this.near(prev + Math.sign(m - prev) * 5, pcs, reg[0], reg[1]); if (clash(m, held)) m = this.near(m, pcs, reg[0], reg[1]); if (clash(m, held) || m > reg[1]) { let to = m, far = 99; for (let q = reg[0]; q <= reg[1]; q++) if (pcs.includes(mod(q, 12)) && !clash(q, held) && Math.abs(q - m) < far) { far = Math.abs(q - m); to = q; } m = to; }
         if (b < B - 0.4) { add(b, inst, m, l + (last ? 1 : 0.35), (0.62 + 0.3 * Math.sin((i + 0.6) / cut * Math.PI)) * r.range(0.9, 1.06), 'lead'); prev = m; if (last && r() < 0.4 && inst !== 'breath' && inst !== 'bowed') { const h = this.near(m - 5, pcs, reg[0] - 7, m - 3); if (h < m - 2 && !clash(h, held)) add(b + 0.04, inst, h, l, 0.42, 'lead'); } } b += l; end = b;
       } this.lastM = mix(prev, (reg[0] + reg[1]) / 2, 0.3);
       // A distant answer: the tail of the phrase, an octave up, in another colour.
@@ -102,7 +120,7 @@ export class Composer {
     // Soft moving figure: always on rolling seas, elsewhere once a world is awake (or half lit).
     const fig = Math.max(awake, lit * 0.6, sc.roll ? 0.5 : 0) * (1 - danger * 0.6); if (fig > 0.15 && (this.kind !== 'still' || awake > 0.5)) { const step = sc.roll ? 1 : 0.5, pool = []; for (let m = sc.padReg[0] + 7; m <= sc.padReg[1] + 12; m++) if (pcs.includes(mod(m, 12)) && !clash(m, held)) pool.push(m); for (let j = 0; j * step < B - 0.01 && pool.length; j++) { const a = this.arp[j % 8]; if (a < 0 || r() < 0.12) continue; add(j * step, sc.arp, pool[Math.min(pool.length - 1, a + (j % 16 > 7 ? 1 : 0))], 1.4, (0.2 + 0.16 * fig) * (j % 4 ? 0.8 : 1), 'arp'); } }
     // Little far lights: high single notes at night, in space and over an awake world.
-    const st = Math.max(sc.stars || 0, night * 0.6, awake * 0.5); for (let j = 0; j < 4; j++) if (r() < st * 0.45) { const m = this.near(r.int(82, 95), pcs, 80, 96); if (!clash(m, held)) add(r.range(0, B - 0.5), 'glass', m, 2, r.range(0.1, 0.2), 'star'); }
+    const st = sc.war ? 0 : Math.max(sc.stars || 0, night * 0.6, awake * 0.5); for (let j = 0; j < 4; j++) if (r() < st * 0.45) { const m = this.near(r.int(82, 95), pcs, 80, 96); if (!clash(m, held)) add(r.range(0, B - 0.5), 'glass', m, 2, r.range(0.1, 0.2), 'star'); }
     if (sc.heart) for (const b of [0, 0.75, B / 2 + 0.5]) add(b, 'drum', 36, 1, b === 0.75 ? 0.3 : 0.5, 'heart');
     const choir = sc.choir || awake > 0.5 || (this.kind === 'full' && night > 0.5) ? (this.kind === 'full' ? 0.85 : awake > 0.5 ? 0.7 : 0.45) : 0, res = { beats: B, root, pcs, pads, bass, notes, kind: this.kind, choir, bassOn: this.kind !== 'still' || k % 2 === 0, index: this.i }; this.i++; return res;
   }
@@ -179,12 +197,12 @@ class Note {
 /* ---------- the score, sounding ---------- */
 class Score {
   constructor(S, key, seed, t) {
-    this.S = S; this.key = key; this.sc = SCENES[key]; this.C = new Composer(key, seed); this.next = t + (S.own ? 0.6 : 0.12); this.q = []; const c = S.ctx, sc = this.sc; this.nodes = [];
-    const gain = v => { const g = two(c.createGain()); g.gain.value = v; this.nodes.push(g); return g; }; this.out = gain(0); this.wet = gain(0); this.duck = gain(1); this.duckW = gain(1); this.out.connect(this.duck).connect(S.bus.music); this.wet.connect(this.duckW).connect(S.bus.musicSend); this.level(1, t, 2.2);
+    this.S = S; this.key = key; this.C = new Composer(key, seed); this.sc = this.C.sc; this.len = 4 * Math.max(3, Math.round(165 / (4 * this.sc.beats * 60 / this.sc.bpm))); /* chords until the next piece, a little under three minutes */ this.next = t + (S.own ? 0.6 : 0.12); this.q = []; const c = S.ctx, sc = this.sc; this.nodes = [];
+    const gain = v => { const g = two(c.createGain()); g.gain.value = v; this.nodes.push(g); return g; }; this.out = gain(0); this.wet = gain(0); this.duck = gain(1); this.duckW = gain(1); this.out.connect(this.duck).connect(S.bus.music); this.wet.connect(this.duckW).connect(S.bus.musicSend); this.level(1, t, sc.war ? 0.25 : 2.2);
     // Strips: [level, reverb, echo]. The echo is a slow stereo ping-pong tied to the beat.
     const beat = 60 / sc.bpm; this.beat = beat; this.echo = gain(1); const dl = c.createDelay(2.5), dr = c.createDelay(2.5), fb = gain(0.34), lp = c.createBiquadFilter(), pl = c.createStereoPanner(), pr = c.createStereoPanner(), hp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700; hp.type = 'highpass'; hp.frequency.value = 260; dl.delayTime.value = Math.min(2.4, beat * 0.75); dr.delayTime.value = Math.min(2.4, beat * 0.75); pl.pan.value = -0.7; pr.pan.value = 0.7;
     this.echo.connect(hp).connect(lp).connect(dl); dl.connect(pl); dl.connect(dr); dr.connect(pr); dr.connect(fb).connect(dl); const er = gain(0.5); pl.connect(er); pr.connect(er); er.connect(this.out); er.connect(this.wet); this.nodes.push(dl, dr, lp, hp, pl, pr);
-    this.strip = {}; for (const [k, l, w, e] of [['pad', 1, 0.55, 0], ['choir', 0.8, 1.1, 0], ['bass', 1, 0.12, 0], ['bowed', 0.8, 0.8, 0.1], ['breath', 0.75, 0.9, 0.15], ['felt', 1, 0.6, 0.16], ['glass', 0.8, 0.95, 0.3], ['wood', 0.95, 0.55, 0.28], ['lute', 0.9, 0.6, 0.25], ['drum', 1, 0.6, 0], ['tom', 1, 0.5, 0], ['spic', 1, 0.5, 0.1], ['star', 0.5, 1.2, 0.3]]) { const i = gain(1), d = gain(l), v = gain(w); i.connect(d).connect(this.out); i.connect(v).connect(this.wet); if (e) { const x = gain(e); i.connect(x).connect(this.echo); } this.strip[k] = i; }
+    this.strip = {}; for (const [k, l, w, e] of [['pad', 1, 0.55, 0], ['choir', 0.8, 1.1, 0], ['bass', 1, 0.12, 0], ['bowed', 0.8, 0.8, 0.1], ['breath', 0.75, 0.9, 0.15], ['felt', 1, 0.6, 0.16], ['glass', 0.8, 0.95, 0.3], ['wood', 0.95, 0.55, 0.28], ['lute', 0.9, 0.6, 0.25], ['drum', 1, 0.6, 0], ['tom', 1, 0.5, 0], ['boom', 1, 0.55, 0], ['bell', 0.7, 1, 0.2], ['swell', 1, 0.6, 0], ['spic', 1, 0.5, 0.1], ['star', 0.5, 1.2, 0.3]]) { const i = gain(1), d = gain(l), v = gain(w); i.connect(d).connect(this.out); i.connect(v).connect(this.wet); if (e) { const x = gain(e); i.connect(x).connect(this.echo); } this.strip[k] = i; }
   }
   level(v, t, tau) { const g = v * this.sc.lv; this.out.gain.setTargetAtTime(g, t, tau); this.wet.gain.setTargetAtTime(g, t, tau); }
   // Ducks may overlap (the fifth lantern and the awakening come together): the deeper and the longer one wins.
@@ -200,6 +218,7 @@ class Score {
   }
   // A fight cannot wait for the next chord. A low pulse and a short bowed figure, on the beat of the piece, start and stop within half a second.
   drive(now, st) {
+    if (this.sc.war) return this.war(now, st);
     const S = this.S, d = st.danger, n = Math.max(2, Math.round(this.beat / 0.34)), gap = this.beat / n; if (d < 0.2 || this.t0 === undefined) { this.dt = 0; return; }
     if (!(this.dt > now - 0.02)) { this.di = Math.ceil((now + 0.08 - this.t0) / gap); this.dt = this.t0 + this.di * gap; }
     while (this.dt < now + 0.42) {
@@ -208,13 +227,24 @@ class Score {
       if (o && d > 0.45 && (hit || this.C.arp[i % 8] >= 0)) { const m = this.C.near(o.bass + (i === n + 1 ? 19 : 12), o.pcs, o.bass + 9, o.bass + 21); this.note(t, { i: 'spic', m, d: 0.1, v: (0.45 + 0.35 * hit) * d, role: 'drive' }, st); }
     }
   }
+  // The warden's drums and low strings. They keep to the beat of the piece from its first note to its last.
+  war(now, st) {
+    const S = this.S, W = this.sc.war, gap = this.beat / 2, d = Math.max(st.warden ? 0.8 : 0, st.danger); if (d < 0.2 || this.t0 === undefined) { this.dt = 0; return; }
+    if (!(this.dt > now - 0.02)) { this.di = Math.max(0, Math.ceil((now + 0.06 - this.t0) / gap)); this.dt = this.t0 + this.di * gap; }
+    while (this.dt < now + 0.42) {
+      if (Math.abs(this.dt - this.t0) < gap / 2) { this.dt = this.t0; this.di = 0; } const t = Math.max(this.dt, now + 0.004), i = mod(this.di, 16), o = this.at(t), [a, b, c] = [W.tom, W.str, W.boom].map(x => +x[i] / 9); this.di++; this.dt += gap; if (S.dipped(this, t)) continue;
+      if (a) this.note(t, { i: 'tom', m: 41, d: 1, v: a * (0.5 + 0.5 * d), role: 'drive' }, st); if (c) this.note(t, { i: 'boom', m: 31, d: 1, v: c * (0.6 + 0.4 * d), role: 'drive' }, st);
+      if (o && b) { const up = i % 8 === 6 ? 15 : i % 8 === 3 ? 12 : 7; this.note(t, { i: 'spic', m: i % 2 || i % 8 === 6 ? this.C.near(o.bass + up, o.pcs, o.bass + 5, o.bass + 17) : o.bass, d: 0.1, v: b * 0.95 * d, role: 'drive' }, st); }
+    }
+  }
   chord(t, L, o, st) {
     const S = this.S, c = S.ctx, sc = this.sc, dark = 1 - 0.38 * st.night - 0.25 * st.danger + 0.2 * st.awake, cut = sc.cut * dark, a = Math.min(3.4, L * 0.36), rel = 1.5; if (S.trace) { o.pads.forEach(m => S.trace.push({ t, i: 'pad', m, d: L, v: 0.3, role: 'pad' })); if (o.bassOn) S.trace.push({ t, i: 'bass', m: o.bass, d: L, v: 0.3, role: 'bass' }); }
     // Pads: each voice is two slightly detuned oscillators, one leaning left and one right, through a slowly breathing filter.
     const P = new Note(S, 'music', t, { dest: this.strip.pad, pri: 5 }), sides = [-0.62, 0.62].map((x, i) => { const f = c.createBiquadFilter(), p = c.createStereoPanner(); f.type = 'lowpass'; f.Q.value = 0.3; slow(f.frequency); f.frequency.setValueAtTime(S.fr(cut * 0.45), t); f.frequency.linearRampToValueAtTime(S.fr(cut * (i ? 1.05 : 0.95)), t + L * 0.55); f.frequency.linearRampToValueAtTime(S.fr(cut * 0.55), t + L + 3); p.pan.value = x; f.connect(p).connect(P.out); P.nodes.push(f, p); return f; });
     o.pads.forEach((m, i) => { const g = 0.0145 * (i === 0 ? 1.05 : 1 - i * 0.07) * (sc.pad === 'bowed' ? 1.05 : 1), at = t + i * 0.13; for (const k of [0, 1]) P.osc(at, { f: hz(m), wave: sc.pad === 'bowed' ? 'string' : 'warm', det: (k ? 1 : -1) * (m < 57 ? 3 : 5) + S.r() * 2 - 1, a, h: L - a, r: rel, g, vib: sc.pad === 'bowed' ? 5 : 0, vr: 4.3 + S.r() * 1, vd: 1, into: sides[k] }); }); P.done();
     if (o.bassOn) { const b = new Note(S, 'music', t, { dest: this.strip.bass, pri: 5 }); b.osc(t, { f: hz(o.bass), wave: 'round', a: 0.9, h: L - 1.2, r: 0.9, g: 0.027, lp: 420 }); b.done(); }
-    if (o.choir > 0) this.sing(t + 0.3, L, o.pads.slice(1), 0.0125 * o.choir * (sc.choir === 'ah' ? 0.9 : 1) * (1 + 0.25 * st.awake), sc.choir || 'oo', this.strip.choir);
+    if (o.choir > 0) this.sing(t + 0.3, L, o.pads.slice(1), 0.0125 * o.choir * (sc.choir === 'ah' ? 0.9 : 1) * (1 + 0.25 * st.awake), sc.choir || 'oo', this.strip.choir); if (sc.war) this.sing(t + 0.3, L, o.pads.slice(1, 3).map(m => m + 12), 0.011, 'ah', this.strip.choir);
+    if (sc.war) { const w = new Note(S, 'music', t, { dest: this.strip.swell, pri: 4 }); for (const m of [o.bass, o.bass + 7, o.bass + 12]) for (const q of [-6, 6]) w.osc(t, { f: hz(m), wave: 'string', det: q, a: L * 0.55, h: L * 0.2, r: 0.35, g: 0.021, lp: 160, lpTo: 1900, sweep: L * 0.75 }); w.done(); } // low horns that grow towards the next chord
     if (st.danger > 0.25) { const d = new Note(S, 'music', t, { dest: this.strip.bass, pri: 4 }); for (const q of [0, 0.7]) d.osc(t, { f: hz(o.bass) + q, a: 2, h: L - 2, r: 0.8, g: 0.017 * st.danger }); d.done(); }
   }
   // Distant voices: rich waves through three vowel resonances that drift from one vowel towards another.
@@ -224,13 +254,14 @@ class Score {
     for (const m of ms) for (const d of [-7, 6]) N.osc(t + S.r() * 0.25, { f: hz(m), wave: 'voice', det: d + S.r() * 3, a, h: Math.max(0.05, L - a), r: 1.3, g, vib: 9, vr: 4.6 + S.r() * 0.9, vd: 0.6 + S.r() * 0.4, into: mixer }); N.done(); return N;
   }
   note(t, n, st) {
-    const S = this.S, sc = this.sc, d = n.d * this.beat, v = n.v; if (S.trace) S.trace.push({ t, i: n.i, m: n.m, d, v, role: n.role }); const star = n.role === 'star', dest = this.strip[star ? 'star' : n.i] || this.strip.felt, pan = n.role === 'lead' ? (S.r() - 0.5) * 0.3 : n.role === 'heart' || n.i === 'tom' ? 0 : (S.r() - 0.5) * 1.3, N = new Note(S, 'music', t, { dest, pan, gain: pan ? 0.71 : 1, pri: n.role === 'lead' ? 3 : n.role === 'heart' || n.role === 'drive' ? 2 : 1 });
+    const S = this.S, sc = this.sc, d = n.d * this.beat, v = n.v; if (S.trace) S.trace.push({ t, i: n.i, m: n.m, d, v, role: n.role }); const star = n.role === 'star', dest = this.strip[star ? 'star' : n.i] || this.strip.felt, pan = n.role === 'lead' ? (S.r() - 0.5) * 0.3 : n.role === 'heart' || n.i === 'tom' || n.i === 'boom' ? 0 : (S.r() - 0.5) * 1.3, N = new Note(S, 'music', t, { dest, pan, gain: pan ? 0.71 : 1, pri: n.role === 'lead' ? 3 : n.role === 'heart' || n.role === 'drive' ? 2 : 1 });
     if (n.i === 'breath') { N.osc(t, { f: hz(n.m), wave: 'reed', a: 0.16, dec: 0.5, s: 0.8, h: d, r: 0.22, g: 0.105 * v, vib: 11, vr: 4.7, vd: 0.45, lp: 2200 }); N.noise(t, { n: 'pink', bp: hz(n.m) * 2, q: 3, a: 0.09, dec: 0.2, s: 0.5, h: d * 0.9, r: 0.16, g: 0.07 * v }); }
-    else if (n.i === 'bowed') { for (const q of [-4, 4]) N.osc(t, { f: hz(n.m), wave: 'string', det: q, a: 0.45, h: d, r: 0.5, g: 0.075 * v, vib: 9, vr: 4.9 + q * 0.03, vd: 0.7, lp: 700, lpTo: 1500, sweep: 0.9 }); }
-    else if (n.i === 'spic') { for (const q of [-5, 5]) N.osc(t, { f: hz(n.m), wave: 'string', det: q, a: 0.022, h: 0.07, r: 0.075, g: 0.075 * v, lp: 600 + 900 * v }); }
+    else if (n.i === 'bowed') { for (const q of [-4, 4]) N.osc(t, { f: hz(n.m), wave: 'string', det: q, a: 0.45, h: d, r: 0.5, g: 0.075 * v, vib: 9, vr: 4.9 + q * 0.03, vd: 0.7, lp: 700, lpTo: sc.war ? 3200 : 1500, sweep: 0.9 }); if (sc.war) N.osc(t, { f: hz(n.m + 12), wave: 'string', det: 2, a: 0.5, h: d, r: 0.5, g: 0.034 * v, vib: 10, vr: 5.1, vd: 0.5, lp: 2600 }); }
+    else if (n.i === 'spic') { for (const q of [-5, 5]) N.osc(t, { f: hz(n.m), wave: 'string', det: q, a: 0.022, h: 0.07, r: 0.075, g: (sc.war ? 0.1 : 0.075) * v, lp: sc.war ? 1000 + 3200 * v : 600 + 900 * v }); if (sc.war && v > 0.6) N.noise(t, { n: 'pink', bp: 2100, q: 0.9, a: 0.004, r: 0.025, g: 0.035 * v }); /* the bite of the bow, which small speakers need */ }
     else if (n.i === 'tom') { N.osc(t, { f: 158, to: 84, glide: 0.09, a: 0.007, r: 0.1, g: 0.11 * v }); N.osc(t, { f: 78, to: 54, glide: 0.12, a: 0.01, r: 0.1, g: 0.07 * v }); N.noise(t, { n: 'pink', bp: 420, q: 0.7, a: 0.006, r: 0.03, g: 0.2 * v }); }
+    else if (n.i === 'boom') { N.osc(t, { f: 96, to: 41, glide: 0.2, a: 0.006, r: 0.42, g: 0.24 * v }); N.noise(t, { n: 'brown', lp: 190, a: 0.005, r: 0.16, g: 0.3 * v }); N.noise(t, { n: 'pink', bp: 900, q: 0.6, a: 0.003, r: 0.02, g: 0.1 * v }); }
     else if (n.i === 'drum') { N.osc(t, { f: 86, to: 52, glide: 0.16, a: 0.012, r: 0.18, g: 0.21 * v }); N.noise(t, { n: 'brown', lp: 260, a: 0.008, r: 0.05, g: 0.12 * v }); }
-    else N.tine(t, n.i, n.m, v * ({ felt: 0.27, glass: 0.23, wood: 0.3, lute: 0.32 }[n.i] || 0.2) * (n.m < 55 ? 1.15 : 1), { lp: 1400 + 6500 * v * (1 - 0.35 * st.night) });
+    else N.tine(t, n.i, n.m, v * ({ felt: 0.27, glass: 0.23, wood: 0.3, lute: 0.32, bell: 0.2 }[n.i] || 0.2) * (n.m < 55 ? 1.15 : 1), { lp: 1400 + 6500 * v * (1 - 0.35 * st.night) });
     N.done();
   }
   // Leave: fade, then take the whole strip apart.
@@ -245,7 +276,7 @@ export class Sound {
   // o: {ctx} to use a given (for example offline) context, {seed} for repeatable sound, {trace: []} to record every note of the score.
   constructor(o = {}) {
     this.ctx = o.ctx || null; this.own = !o.ctx; this.r = rng(num(o.seed, 20260)); this.trace = o.trace || null; this.vol = { master: 0.9, music: 0.8, effects: 0.9 }; this.ready = false; this.paused = false; this.hiddenPause = false; this.live = { music: [], fx: [], voice: [], amb: [], ui: [] }; this.stats = { stolen: 0, dropped: 0 }; this.tines = new Map(); this.waves = new Map(); this.score = null; this.old = []; this.last = {}; this.jetHold = false; this.jetT = -1; this.lastSet = -1; this.gust = 0.4; this.gustTo = 0.5; this.gustT = 0; this.nextWave = 0; this.nextChime = 0; this.nextPop = 0; this.nextCreak = 0; this.want = null; this.wantT = 0; this.build = [];
-    this.st = { mode: 'foot', speed: 0, throttle: 0, boost: 0, pulse: 0, alt: 0, night: 0, wind: 0, biome: null, water: 0, space: 0, danger: 0, awake: 0, third: 0, lit: 0, jet: 0, under: 0, menu: 0, landed: 0, seed: 0 };
+    this.st = { mode: 'foot', speed: 0, throttle: 0, boost: 0, pulse: 0, alt: 0, night: 0, wind: 0, biome: null, water: 0, space: 0, danger: 0, awake: 0, third: 0, lit: 0, jet: 0, under: 0, menu: 0, landed: 0, seed: 0, warden: 0 }; this.turn = new Map();
   }
   fr(f) { const x = num(f, 440); return clamp(x, 16, this.ctx.sampleRate * 0.44); }
   wave(k) { let w = this.waves.get(k); if (!w) { const N = 40, im = new Float32Array(N), re = new Float32Array(N); let s = 0; for (let n = 1; n < N; n++) { im[n] = WAVES[k](n) * (n % 4 > 1 ? -1 : 1); s += im[n] * im[n]; } s = 1 / Math.sqrt(s); for (let n = 1; n < N; n++) im[n] *= s; w = this.ctx.createPeriodicWave(re, im, { disableNormalization: true }); this.waves.set(k, w); } return w; }
@@ -301,7 +332,7 @@ export class Sound {
   /* ---- state, once a frame ---- */
   set(s) {
     const z = this.st; if (s && typeof s === 'object') {
-      z.mode = typeof s.mode === 'string' ? s.mode : z.mode; for (const k of KNOBS) z[k] = sat(num(s[k])); z.throttle = Math.min(1, Math.abs(num(s.throttle))); z.wind = clamp(num(s.wind), 0, 2); z.lit = clamp(num(s.lit), 0, 5); z.speed = Math.min(1e9, Math.abs(num(s.speed))); z.alt = clamp(num(s.alt), 0, 1e9); if (s.seed !== undefined) z.seed = num(s.seed) >>> 0; const b = sceneOf(s.biome); if (b) z.biome = b; else if (s.biome === null || s.biome === undefined) z.biome = z.biome || null;
+      z.mode = typeof s.mode === 'string' ? s.mode : z.mode; for (const k of KNOBS) z[k] = sat(num(s[k])); z.throttle = Math.min(1, Math.abs(num(s.throttle))); z.wind = clamp(num(s.wind), 0, 2); z.lit = clamp(num(s.lit), 0, 5); z.warden = Math.floor(clamp(num(s.warden), 0, 3)); z.speed = Math.min(1e9, Math.abs(num(s.speed))); z.alt = clamp(num(s.alt), 0, 1e9); if (s.seed !== undefined) z.seed = num(s.seed) >>> 0; const b = sceneOf(s.biome); if (b) z.biome = b; else if (s.biome === null || s.biome === undefined) z.biome = z.biome || null;
     } if (this.ready) { this.framed = true; this.tick(true); if (this.own) this.ahead(1); }
   }
   tick(framed) {
@@ -322,11 +353,17 @@ export class Sound {
       const J = this.job, q = J.g.next(); if (q.done) { J.g = { next: () => q }; this.tine(J.kind, J.m); }
     }
   }
-  key() { return this.st.space > 0.5 ? 'space' : this.st.biome || 'space'; }
-  scene(key, seed, t) { if (this.score) { this.score.leave(t); this.old.push(this.score); } this.score = new Score(this, key, seed || hash(key.length, 40), t); this.score.seed = seed; const sc = SCENES[key], S = new Set(), want = (k, a, b) => { if (own(TINES, k)) for (let m = Math.round(a / 4) * 4; m <= Math.round(b / 4) * 4; m += 4) S.add(k + '|' + m); }; want(sc.arp, sc.padReg[0] + 7, sc.padReg[1] + 12); for (const k of [sc.night, sc.alt, sc.lead]) want(k, sc.reg[0], sc.reg[1]); for (const k of ['felt|64', 'felt|68', 'wood|68', 'wood|72', 'lute|52', 'lute|56', 'lute|60']) { S.delete(k); S.add(k); } S.forEach(k => { if (/^(glass|bell)/.test(k)) S.delete(k); }); want('glass', 60, 100); want('bell', 56, 88); this.build = [...S].map(x => { const [k, m] = x.split('|'); return [k, +m]; }); }
+  key() { if (this.st.warden) return 'warden' + (this.st.warden > 1 ? this.st.warden : ''); return this.st.space > 0.5 ? 'space' : this.st.biome || 'space'; }
+  // place: a place or a part of the warden's score. A place goes on with its next piece whenever one comes back to it. rest: seconds of quiet first.
+  scene(place, seed, t, rest = 0) {
+    const war = SCENES[place].war, n = war ? 0 : this.turn.get(place) || 0, key = n ? place + (n + 1) : place; if (!war && SCENES[place + '2']) this.turn.set(place, (n + 1) % 3); const was = this.score;
+    if (was) { was.leave(t, war ? 0.5 : was.sc.war ? 2.2 : 1.8); this.old.push(was); } this.score = new Score(this, key, seed || hash(key.length, 40), t + rest); this.score.seed = seed; this.score.place = place; const sc = SCENES[key], S = new Set(), want = (k, a, b) => { if (own(TINES, k)) for (let m = Math.round(a / 4) * 4; m <= Math.round(b / 4) * 4; m += 4) S.add(k + '|' + m); }; want(sc.arp, sc.padReg[0] + 7, sc.padReg[1] + 12); for (const k of [sc.night, sc.alt, sc.lead]) want(k, sc.reg[0], sc.reg[1]); for (const k of ['felt|64', 'felt|68', 'wood|68', 'wood|72', 'lute|52', 'lute|56', 'lute|60']) { S.delete(k); S.add(k); } S.forEach(k => { if (/^(glass|bell)/.test(k)) S.delete(k); }); want('glass', 60, 100); want('bell', 56, 88); this.build = [...S].map(x => { const [k, m] = x.split('|'); return [k, +m]; }); }
   music(now) {
-    const z = this.st, key = this.key(), id = key + (key === 'space' ? '' : z.seed); if (id !== this.want) { this.want = id; this.wantT = now; }
-    const have = this.score.key + (this.score.key === 'space' ? '' : this.score.seed || 0); if (id !== have && now - this.wantT >= (this.firstScene ? 2.5 : 0)) { this.scene(key, key === 'space' ? 0 : z.seed, now); } if (this.framed) this.firstScene = true;
+    const z = this.st, key = this.key(), id = key + (key === 'space' ? '' : z.seed), P = this.score, war = P.sc.war; if (id !== this.want) { this.want = id; this.wantT = now; }
+    const have = P.place + (P.place === 'space' ? '' : P.seed || 0); if (id !== have && now - this.wantT >= (z.warden ? 0.25 : war ? 1.2 : this.firstScene ? 2.5 : 0)) { this.scene(key, key === 'space' ? 0 : z.seed, now, war && !z.warden ? 3.5 : 0); }
+    else if (id === have && !war && SCENES[key + '2'] && P.C.i >= P.len && P.C.i % 4 === 0 && P.next < now + 1.1 && z.danger < 0.1 && !(P.dipEnd > now)) this.scene(key, P.seed, now, 4 + this.r() * 5); // the piece is over: a breath, then another
+    else if (z.danger > 0.2 && this.score.t0 === undefined && this.score.next > now + 0.7) { this.score.next = now + 0.1; this.score.level(1, now, 0.4); } // no quiet when a fight begins
+    if (this.framed) this.firstScene = true;
     for (let i = this.old.length - 1; i >= 0; i--) if (this.old[i].gone < now) { this.old[i].free(); this.old.splice(i, 1); } this.score.tick(now, z); const cut = z.menu > 0.5 ? 1400 : 16000; if (cut !== this.musCut) { this.musCut = cut; this.musLp.frequency.setTargetAtTime(this.fr(cut), now, 0.25); } const mf = z.under > 0.5 ? 420 : z.menu > 0.5 ? 1200 : 20000; if (mf !== this.mufCut) { this.mufCut = mf; this.muffle.frequency.setTargetAtTime(this.fr(mf), now, 0.12); }
   }
   // Notes of the present harmony, so that effects and creatures always fit the music.

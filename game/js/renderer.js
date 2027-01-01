@@ -8,6 +8,7 @@ import { hex, rng, hash, norm, dot, cross, sub, mul, mad, len, anyPerp, clamp, s
 const DARK = [0, 0, 0];
 
 export const QUALITY = {
+  lowest: { scale: 0.9, fauna: 0.22, K: 1.25, shadow: 1024, clouds: [12, 2, 0.28], atmos: 6, contact: 0, ssr: 0, vol: 0, ao: 0, grass: 1900, grassFar: 56, treeR: 800, lod: 0.44, layers: 800, rest: 1 },
   low: { scale: 0.9, floor: 0.74, fauna: 0.4, K: 1.7, shadow: 1024, clouds: [18, 3, 0.34], atmos: 8, contact: 5, ssr: 0, vol: 0, ao: 0, grass: 3200, grassFar: 76, treeR: 1100, lod: 0.6, layers: 800 },
   medium: { scale: 0.92, floor: 0.74, fauna: 0.7, K: 2, shadow: 1536, clouds: [28, 4, 0.42], atmos: 11, contact: 8, ssr: 1, vol: 1, ao: 1, grass: 2200, grassFar: 68, treeR: 1600, lod: 0.85, layers: 1000 },
   high: { scale: 1, K: 2.45, shadow: 2048, clouds: [40, 5, 0.5], atmos: 14, contact: 12, ssr: 1, vol: 1, ao: 1, grass: 4096, grassFar: 92, treeR: 2100, lod: 1.15, layers: 1400 },
@@ -35,7 +36,7 @@ export class Renderer {
     this.det = g.tex('arr', 'rgba8', 512, 512, { d: 5, rep: 1, mips: 1, aniso: 4 }); tick(this.det, 512, 512, 5, this.P.detail, i => ({ uL: i })); gl.bindTexture(this.det.tg, this.det.t); gl.generateMipmap(this.det.tg);
     this.leaf = g.tex('arr', 'rgba8', 512, 512, { d: 8, mips: 1, aniso: 4 }); tick(this.leaf, 512, 512, 8, this.P.leaves, i => ({ uL: i })); gl.bindTexture(this.leaf.tg, this.leaf.t); gl.generateMipmap(this.leaf.tg); g.common.uLeaf = this.leaf;
     this.lutT = g.tex('arr', 'rgba16f', 256, 64, { d: 9 }); this.lutM = g.tex('arr', 'rgba16f', 32, 32, { d: 9 }); this.lutE = g.tex('arr', 'rgba16f', 64, 16, { d: 9 });
-    const sm = this.q.shadow; this.smTex = g.tex('arr', 'd24', sm, sm, { d: 4, cmp: 1 }); this.smF = [0, 1, 2, 3].map(i => g.fbo([], { tex: this.smTex, layer: i }));
+    this.maps();
     this.expT = [0, 1].map(() => g.tex('2d', 'rgba32f', 1, 1, { near: 1 })); this.expF = this.expT.map(t => g.fbo([t]));
     // grass blade clump: three blades of three segments
     const v = [], ix = []; for (let b = 0; b < 3; b++) { const o = v.length / 3; for (const y of [0, 0.36, 0.7]) v.push(-1, y, b, 1, y, b); v.push(0, 1, b); ix.push(o, o + 1, o + 3, o, o + 3, o + 2, o + 2, o + 3, o + 5, o + 2, o + 5, o + 4, o + 4, o + 5, o + 6); }
@@ -44,13 +45,16 @@ export class Renderer {
     const r = rng(4242), st = []; for (let i = 0; i < 9000; i++) { const d = r.dir(), b = Math.pow(r(), 7), t = r(), m = 0.05 + b * 5; st.push(...d, m, ...(t < 0.3 ? [1, 0.72, 0.5] : t < 0.7 ? [1, 0.95, 0.88] : [0.68, 0.8, 1]), r()); }
     this.stVao = gl.createVertexArray(); gl.bindVertexArray(this.stVao); g.buf(new Float32Array(st)); for (const l of [0, 1]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, l * 16); } gl.bindVertexArray(null); this.stN = st.length / 8;
   }
+  maps() { const { g } = this, sm = this.q.shadow; if (this.smTex) { g.gl.deleteTexture(this.smTex.t); for (const f of this.smF) g.gl.deleteFramebuffer(f); } this.smTex = g.tex('arr', 'd24', sm, sm, { d: 4, cmp: 1 }); this.smF = [0, 1, 2, 3].map(i => g.fbo([], { tex: this.smTex, layer: i })); this.cas = []; }
+  // Another quality level while playing. The picture buffers follow by themselves, one a frame (see resize).
+  level(name) { const Q = QUALITY[name], o = this.q; if (!Q || name === this.qName) return; this.q = { ...Q, layers: o.layers }; this.qName = name; this.surf.K = Q.K; this.surf.treeR = Q.treeR; if (Q.shadow !== o.shadow) this.maps(); }
   resize(force) {
     const { canvas: c } = this, dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = Math.max(320, Math.round(c.clientWidth * dpr)), H = Math.max(200, Math.round(c.clientHeight * dpr)); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; force = true; }
     const cap = Math.min(1, Math.sqrt((this.q.scale > 1 ? 5.2e6 : 3e6) / (W * H * this.q.scale * this.q.scale))), s = this.q.scale * this.dyn * cap, w = Math.round(W * s) & ~1, h = Math.round(H * s) & ~1;
-    if (force || !this.T) { this.drop(this.next); this.next = null; const n = { w, h, T: [], F: [] }; for (const _ of this.targets(n, true)); this.swap(n); this.reset = 2; return; }
+    if (force || !this.T) { this.drop(this.next); this.next = null; const n = { w, h, cs: this.q.clouds[2], T: [], F: [] }; for (const _ of this.targets(n, true)); this.swap(n); this.reset = 2; return; }
     // A new render size while playing: making every picture buffer at once stops the game for 70 to 90 ms. So one is made per frame (the work is done by the graphics process, script time does not show it), and the size changes once all are there.
-    if (this.next && (this.next.w !== w || this.next.h !== h)) { this.drop(this.next); this.next = null; } if (w === this.w && h === this.h) return;
-    const n = this.next || (this.next = { w, h, T: [], F: [] }); n.job = n.job || this.targets(n, false); if (n.job.next().done) { this.next = null; this.carry(n); this.swap(n); }
+    if (this.next && (this.next.w !== w || this.next.h !== h)) { this.drop(this.next); this.next = null; } const cs = this.q.clouds[2]; if (w === this.w && h === this.h && cs === this.cs) { this.drop(this.next); this.next = null; return; } if (this.next && this.next.cs !== cs) { this.drop(this.next); this.next = null; }
+    const n = this.next || (this.next = { w, h, cs, T: [], F: [] }); n.job = n.job || this.targets(n, false); if (n.job.next().done) { this.next = null; this.carry(n); this.swap(n); }
   }
   drop(n) { const gl = this.g.gl; if (!n || !n.T) return; for (const t of n.T) gl.deleteTexture(t.t); for (const f of n.F) gl.deleteFramebuffer(f); }
   swap(n) { this.drop(this); delete n.job; Object.assign(this, n); }
@@ -67,13 +71,13 @@ export class Renderer {
     o.g0 = t('rgba8', w, h, N); yield; o.g1 = t('rgb10', w, h, N); yield; o.g2 = t('rgba8', w, h, N); yield; o.dep = t('d32', w, h, N); yield; o.gF = f([o.g0, o.g1, o.g2], o.dep); yield;
     o.lit = t('rgba16f'); o.litF = f([o.lit]); yield; o.hdr = t('rgba16f'); yield; o.zT = t('r32f', w, h, N); yield; o.hdrF = f([o.hdr, o.zT]); yield; o.hdrOnly = f([o.hdr]); yield;
     o.aw = w >> 1; o.ah = h >> 1; o.ao = t('r8', o.aw, o.ah); o.aoF = f([o.ao]); yield; o.airL = t('rgba16f', o.aw, o.ah, N); yield; o.airT = t('rgba16f', o.aw, o.ah, N); o.airF = f([o.airL, o.airT]); yield;
-    const cs = this.q.clouds[2]; o.cw = Math.round(w * cs); o.ch = Math.round(h * cs); o.cT = []; o.cD = []; o.cF = []; o.taaT = []; o.taaF = []; o.bl = [];
+    const cs = o.cs; o.cw = Math.round(w * cs); o.ch = Math.round(h * cs); o.cT = []; o.cD = []; o.cF = []; o.taaT = []; o.taaF = []; o.bl = [];
     for (const i of [0, 1]) { o.cT[i] = t('rgba16f', o.cw, o.ch); yield; o.cD[i] = t('rg32f', o.cw, o.ch, N); o.cF[i] = f([o.cT[i], o.cD[i]]); yield; o.taaT[i] = t('rgba16f'); o.taaF[i] = f([o.taaT[i]]); yield; }
     let a = w >> 1, b = h >> 1; for (let i = 0; i < 7 && a > 8 && b > 8; i++) { const x = t('rgba16f', a, b); o.bl.push({ t: x, f: f([x]), w: a, h: b }); a >>= 1; b >>= 1; yield; } o.loT = t('rgba16f', 64, 36); o.loF = f([o.loT]);
   }
   setSystem(sys) {
     const { g } = this, gl = g.gl; this.sys = sys; this.surf.setSystem(sys); this.reset = 2;
-    if (this.sky) gl.deleteTexture(this.sky.t); const S = { low: 512, medium: 768 }[this.qName] || 1024; this.sky = g.tex('cube', 'rgba16f', S, S, { mips: 1 }); const r = rng(hash(sys.seed, 3));
+    if (this.sky) gl.deleteTexture(this.sky.t); const S = { lowest: 512, low: 512, medium: 768 }[this.qName] || 1024; this.sky = g.tex('cube', 'rgba16f', S, S, { mips: 1 }); const r = rng(hash(sys.seed, 3));
     this.eachFace(this.sky, S, this.P.sky, { uSeed: r() * 40, uN0: sys.neb[0], uN1: norm(cross(sys.neb[0], sys.neb[1])), uC0: sys.nebCol[0], uC1: sys.nebCol[1], uN3: this.n3 }); gl.bindTexture(this.sky.tg, this.sky.t); gl.generateMipmap(this.sky.tg);
     if (this.models) for (const m of this.models) for (const s of m) for (const l of s || []) g.free(l); if (this.cubes) for (const c of this.cubes) if (c) gl.deleteTexture(c.t);
     this.cubes = sys.bodies.map(b => { if (!b.cloud) return null; const c = g.tex('cube', 'rgba8', 512, 512); this.eachFace(c, 512, this.P.cloudMap, { uN3: this.n3, uSeed: b.cloud.seed, uCov: b.cloud.cov - 0.27 }); return c; }); if (!this.noCube) { this.noCube = g.tex('cube', 'rgba8', 1, 1); }
@@ -114,7 +118,7 @@ export class Renderer {
     const moon = S.night > 0.5 && S.shine[3] > 0, lamp = moon ? S.shine.slice(0, 3) : sun; if (moon !== this.moon) { this.moon = moon; this.cas = []; }
     const pc = sub(act.pos, cam.pos), low = alt < 60000, X = anyPerp(lamp), Y = cross(lamp, X), ks = clamp(alt / 90, 1, 9), SM = q.shadow, sm = [], sr = []; gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.clearDepth(1); gl.disable(gl.CULL_FACE);
     for (let i = 0; i < 4; i++) {
-      let c = this.cas[i]; const due = !c || this.reset > 0 || (q.fauna < 0.5 ? i < 1 || (i === 1 ? this.frame % 2 === 1 : this.frame % 4 === (i - 2) * 2) /* low: one more map a frame, in turn */ : i < 2 || this.frame % (i === 2 ? 2 : 4) === i - 2), r = BASE[i] * ks; if (due) { const o = mad(cam.pos, F.f, r * 0.62), tx = 2 * r / SM; c = this.cas[i] = { X, Y, L: lamp, a: Math.round(dot(o, X) / tx) * tx, b: Math.round(dot(o, Y) / tx) * tx, d: dot(o, lamp), r, z: Math.max(r * 3.2, 160 + r) }; }
+      let c = this.cas[i]; const due = !c || this.reset > 0 || (q.rest ? i < 1 || (i === 1 ? this.frame % 4 === 1 : this.frame % 8 === i * 4 - 5) /* lowest: the far maps rest longer */ : q.fauna < 0.5 ? i < 1 || (i === 1 ? this.frame % 2 === 1 : this.frame % 4 === (i - 2) * 2) /* low: one more map a frame, in turn */ : i < 2 || this.frame % (i === 2 ? 2 : 4) === i - 2), r = BASE[i] * ks; if (due) { const o = mad(cam.pos, F.f, r * 0.62), tx = 2 * r / SM; c = this.cas[i] = { X, Y, L: lamp, a: Math.round(dot(o, X) / tx) * tx, b: Math.round(dot(o, Y) / tx) * tx, d: dot(o, lamp), r, z: Math.max(r * 3.2, 160 + r) }; }
       const tr = [(dot(cam.pos, c.X) - c.a) / c.r, (dot(cam.pos, c.Y) - c.b) / c.r, -(dot(cam.pos, c.L) - c.d) / c.z], col = (sx, sy, sz, ox, oy, oz) => [0, 1, 2].flatMap(k => [c.X[k] / c.r * sx, c.Y[k] / c.r * sy, -c.L[k] / c.z * sz, 0]).concat([tr[0] * sx + ox, tr[1] * sy + oy, tr[2] * sz + oz, 1]); sm.push(...col(0.5, 0.5, 0.5, 0.5, 0.5, 0.5)); sr.push(2 * c.r / SM);
       if (!due) continue; const U = { uSMat: g.z01 ? col(1, 1, 0.5, 0, 0, 0.5) : col(1, 1, 1, 0, 0, 0), uPC: pc }; g.bind(this.smF[i], SM, SM); gl.clear(gl.DEPTH_BUFFER_BIT); if (!low && i > 1) continue;
       if (low) { const L = lists[act.id].filter(t => { const p = [t.x, t.y, t.z], cr = [c.a - dot(cam.pos, c.X), c.b - dot(cam.pos, c.Y)]; return Math.abs(dot(p, c.X) - cr[0]) < c.r + t.n.r && Math.abs(dot(p, c.Y) - cr[1]) < c.r + t.n.r; }); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); g.use(P.terrainS, { ...U, uPos: surf.pos, uMorph: 0.75, uStep: i > 1 ? 2 : 1 }); surf.draw(surf.fill(L, surf.K * surf.ease), i > 1); gl.disable(gl.POLYGON_OFFSET_FILL); }
