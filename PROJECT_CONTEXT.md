@@ -85,6 +85,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2027-01-01 00:37 · Claude Code (claude-opus-5-6) · With the owner's yes, merged `feature/gas-giant-tip` into `build/farlantern` and updated the page they share to `5511915`, two files (`game.js`, `tips.js`). All 24 test files pass · `5511915`
 - 2027-01-01 00:36 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `9a06a45` (smoother on less power, riding, full screen, music), twelve files. `planet.js` and `flesh.js` on the page still differ from git in line endings only · `9a06a45`
 - 2027-01-01 00:34 · Claude Code (claude-opus-5-6) · Built at the owner's word: gas giants show "no ground" under their name, and a tip on the first visit names the nearest world to land on. Branch `feature/gas-giant-tip`, every test file passes, seen in the real game. Not merged and not on the page: that needs the owner's yes · `b3afade`
 - 2027-01-01 00:34 · Claude Code (claude-opus-5-6) · Music: three pieces per place that take turns, and a dark three-part score for the wardens. All sound tests pass, checked in a real fight. In `build/farlantern`, not on the page yet. Next: guidance to a chosen lantern, then Stillness and Clearwater · `9a06a45`
