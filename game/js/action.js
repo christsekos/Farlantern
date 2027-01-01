@@ -75,7 +75,7 @@ export class Action {
   scanned(p) { if (this.body && this.seen && !this.down) this.each('scan', p); }
   stun(e, s) { if (!e || e.kind === 'warden' || !live(e) || e.state === 'rise') return false; e.stunT = Math.max(s, e.state === 'stun' ? num(e.stunT, 0.6) - e.t : 0); e.state = 'stun'; e.t = 0; e.wind = e.strike = 0; return true; }
   drag(e, k, s) { if (e && live(e)) { e.slowK = clamp(num(k, 1), 0.3, 1); e.slowT = s; } }
-  ring(o) { const m = this.me; this.waves.push({ pos: [...(o.pos || m.foot)], up: o.up || m.up, r: 0.5, R: num(o.R, 8), power: num(o.power, 0.5), k: num(o.k, 1), wait: num(o.wait), hit: new Set() }); }
+  ring(o) { const m = this.me; this.waves.push({ pos: [...(o.pos || m.foot)], up: o.up || m.up, r: 0.5, R: num(o.R, 8), power: num(o.power, 0.5), k: num(o.k, 1), wait: num(o.wait), look: num(o.look, num(o.power, 0.5)), hit: new Set() }); }
   drop(o) { if (this.motes.length > 11) this.motes.shift(); this.motes.push({ t: 0, T: 6, r: 1.4, light: 0, col: [1, 0.8, 0.5], ph: this.r() * TAU, ...o, p: [...o.p] }); }
   stepFlames(h) {
     const m = this.me; this.limbs = {}; this.each('tick', h); const s = this.slide; if (s) { s.t -= h; if (s.t <= 0 || m.mode !== 'foot' || this.down) { this.slide = null; this.each('slid', s); } else this.dodgeT = Math.max(this.dodgeT, h * 1.5); }
@@ -515,7 +515,7 @@ export class Action {
     if (L && L.zone) this.outline(L);
     const E = this.flame ? null : this.ember, F = this.flame, glow = (p, k, tall) => { const up = this.W.dir(this.body, p), fl = 0.85 + 0.15 * Math.sin(this.time * 9); if (B) { B.push({ a: p, b: mad(p, up, 0.9 * k + 0.2), w: [0.16, 0.05], c: [1, 0.6, 0.24, 7 * k * fl], m: 1 }); if (tall) B.push({ a: p, b: mad(p, up, 160), w: [0.5, 2], c: [1, 0.62, 0.26, 0.7], m: 0 }); } if (U) U.push({ p: mad(p, up, 0.6), r: 16, c: [7 * k * fl, 4 * k * fl, 1.5 * k * fl] }); }; if (E) glow(mad(E.p, this.W.dir(this.body, E.p), 0.5), 1, true); if (F) glow(mad(mad(m.pos, m.up, 1.35), m.f, 0.45), 0.35 + 0.65 * sat(F.life), false);
     if (!L) return; try {
-      const S = TOOL.sweep, hand = mad(m.pos, m.up, 1.1); for (const c of this.cuts) L.sweep({ pos: hand, f: c.dir, up: m.up, k: sat(c.t / S.show), power: S.power[c.i], side: c.side }); for (const w of this.waves) if (!(w.wait > 0)) L.wave({ pos: w.pos, up: w.up, r: w.r, k: sat(w.r / w.R), power: w.power });
+      const S = TOOL.sweep, hand = mad(m.pos, m.up, 1.1); for (const c of this.cuts) L.sweep({ pos: hand, f: c.dir, up: m.up, k: sat(c.t / S.show), power: S.power[c.i], side: c.side }); for (const w of this.waves) if (!(w.wait > 0)) L.wave({ pos: w.pos, up: w.up, r: w.r, k: sat(w.r / w.R), power: w.look ?? w.power });
       if (this.pulling) for (const s of this.sources) L.gather({ from: s.p, to: this.palms || hand, k: this.pull }); if (this.pulling && !this.sources.length) L.gather({ from: mad(mad(m.pos, m.f, 2.4), m.up, 0.2), to: this.palms || hand, k: this.pull }); for (const s of this.shows) if (s.kind === 'turn') L.turn({ pos: hand, dir: s.dir, k: sat(s.t / s.T) }); else L.burst({ pos: m.pos, up: m.up, k: sat(s.t / s.T) }); L.draw(cam, dt); this.glint(L, cam, dt);
     } catch (e) { console.error('light look', e); this.light = null; }
   }

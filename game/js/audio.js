@@ -45,7 +45,7 @@ const AIR = {
 };
 const LABEL = { tidal: 'archipelago', arid: 'dune', volcanic: 'ember', luminous: 'lumen', gas: 'giant', 'gas giant': 'giant', ice: 'glacial', moon: 'barren' };
 const ALIAS = { 'pulse-on': 'pulseOn', 'pulse-off': 'pulseOff', uiMove: 'ui-move', uiOpen: 'ui-open', uiSelect: 'ui-select', 'land-ship': 'touchdown' };
-export const EFFECTS = ['step', 'jump', 'land', 'jet', 'splash', 'scan', 'discover', 'crystal', 'lantern', 'awaken', 'takeoff', 'touchdown', 'boost', 'pulseOn', 'pulseOff', 'warp', 'ui-move', 'ui-open', 'ui-select', 'mount', 'share', 'scrape', 'scorch', 'sweep', 'gather', 'wave', 'turn', 'burst', 'dodge', 'parry', 'burn', 'hurt', 'foes', 'warden', 'slam', 'fall', 'wake'];
+export const EFFECTS = ['step', 'jump', 'land', 'jet', 'splash', 'scan', 'discover', 'crystal', 'lantern', 'awaken', 'takeoff', 'touchdown', 'boost', 'pulseOn', 'pulseOff', 'warp', 'ui-move', 'ui-open', 'ui-select', 'mount', 'share', 'scrape', 'scorch', 'sweep', 'gather', 'wave', 'turn', 'burst', 'dodge', 'parry', 'burn', 'hurt', 'foes', 'warden', 'slam', 'fall', 'wake', 'root', 'toll', 'answer'];
 export const VOICES = ['flute', 'bell', 'horn', 'chirp', 'choir', 'click'];
 export const SURFACES = ['grass', 'soil', 'sand', 'rock', 'snow', 'ice', 'water', 'ash', 'crystal', 'metal'];
 export const LIMITS = { music: 54, fx: 18, voice: 7, amb: 12, ui: 4 };
@@ -416,7 +416,7 @@ export class Sound {
 }
 
 /* ---------- the effects themselves: f(sound, time, options, gain, pan) ---------- */
-const TRIM = { discover: 0.6, lantern: 0.5, awaken: 0.5, takeoff: 0.6, warp: 0.55, pulseOn: 0.6, pulseOff: 0.7, mount: 0.5, share: 0.5, scan: 0.7, crystal: 0.7, land: 0.7, touchdown: 0.7, boost: 0.65, splash: 0.85, jump: 0.8, wave: 0.7, hurt: 0.75, warden: 0.7, slam: 0.75 };
+const TRIM = { discover: 0.6, lantern: 0.5, awaken: 0.5, takeoff: 0.6, warp: 0.55, pulseOn: 0.6, pulseOff: 0.7, mount: 0.5, share: 0.5, scan: 0.7, crystal: 0.7, land: 0.7, touchdown: 0.7, boost: 0.65, splash: 0.85, jump: 0.8, wave: 0.7, hurt: 0.75, warden: 0.7, slam: 0.75, root: 0.8, toll: 0.7, answer: 0.8 };
 const N_ = (S, t, o) => new Note(S, 'fx', t, o);
 const STEP = {
   // body thump [Hz, level], scuff [noise, band Hz, width, level, length], grit count, reverb
@@ -483,6 +483,12 @@ const FX = {
   hurt: { gap: 0.12, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.2, pri: 3 }); n.osc(t, { f: 118, to: 44, glide: 0.16, a: 0.005, h: 0.02, r: 0.1, g: 0.34 }); n.noise(t, { n: 'brown', lp: 900, lpTo: 240, sweep: 0.25, a: 0.006, h: 0.04, r: 0.12, g: 0.36 }); n.osc(t + 0.02, { f: 233, to: 220, glide: 0.4, wave: 'warm', a: 0.03, h: 0.1, r: 0.18, g: 0.06, lp: 900 }); n.done(); } },
   foes: { gap: 1, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.7, pri: 2 }); n.noise(t, { n: 'brown', bp: 180, bpTo: 420, sweep: 1.4, q: 1.2, a: 0.8, h: 0.3, r: 0.4, g: 0.4 }); [98, 104].forEach(q => n.osc(t + 0.2, { f: q, to: q * 0.94, glide: 1.6, wave: 'warm', a: 0.6, h: 0.5, r: 0.5, g: 0.1, lp: 700 })); n.done(); } },
   warden: { gap: 1, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.8, pri: 5 }); [55, 58.3, 82].forEach((q, i) => n.osc(t + i * 0.18, { f: q * 1.12, to: q, glide: 1.2, wave: 'warm', a: 0.35, h: 1.1, r: 0.6, g: 0.14, lp: 600 })); n.noise(t, { n: 'brown', lp: 200, lpTo: 700, sweep: 1.1, a: 0.6, h: 0.4, r: 0.5, g: 0.36 }); for (let i = 0; i < 5; i++) n.tine(t + 0.3 + i * 0.16, 'wood', 40 + S.r.int(0, 7), 0.12); n.done(); } },
+  // Rootlight: wood that stretches, and small dry knocks running outward.
+  root: { gap: 0.6, f(S, t, o, g, pan) { const P = S.chordTones(48, 76), n = N_(S, t, { gain: g, pan, wet: 0.45, pri: 3 }); n.osc(t, { f: 62, to: 104, glide: 0.5, wave: 'warm', a: 0.05, h: 0.25, r: 0.4, g: 0.16, lp: 500 }); n.noise(t, { n: 'brown', bp: 180, bpTo: 900, sweep: 0.55, q: 2.2, a: 0.04, h: 0.25, r: 0.3, g: 0.34 }); for (let i = 0; i < 7; i++) n.tine(t + 0.03 + i * 0.06 + 0.02 * S.r(), 'wood', P[Math.min(P.length - 1, i)], 0.15 - 0.012 * i); n.done(); } },
+  // Toll: one deep bell struck three times, each softer. The times are those of flames/ember.js.
+  toll: { gap: 0.3, f(S, t, o, g, pan) { const P = S.chordTones(43, 62), m = P[0], n = N_(S, t, { gain: g, pan, wet: 0.8, pri: 4 }); [1, 0.5, 0.26].forEach((k, i) => { const at = t + [0, 0.4, 0.82][i]; n.tine(at, 'bell', m, 0.3 * k, { damp: 3.2 }); n.tine(at + 0.01, 'bell', m + 12, 0.14 * k, { damp: 2.4 }); n.osc(at, { f: hz(m - 12), a: 0.008, h: 0.05, r: 0.5, g: 0.16 * k }); }); n.done(); } },
+  // A dark lantern answers the toll: the same bell, small and far away.
+  answer: { gap: 0.2, f(S, t, o, g, pan) { const P = S.chordTones(67, 91), m = P[Math.min(P.length - 1, Math.max(0, Math.round(num(o.n))))], n = N_(S, t, { gain: g, pan, wet: 1, pri: 3 }); [1, 0.5, 0.25].forEach((k, i) => { n.tine(t + i * 0.56, 'bell', m, 0.09 * k); n.tine(t + i * 0.56 + 0.02, 'glass', m + 12, 0.03 * k); }); n.done(); } },
   slam: { gap: 0.1, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.35, pri: 3 }); n.osc(t, { f: 92, to: 34, glide: 0.2, a: 0.006, h: 0.04, r: 0.16, g: 0.42 }); n.noise(t, { n: 'brown', lp: 1400, lpTo: 160, sweep: 0.35, a: 0.006, h: 0.05, r: 0.16, g: 0.46 }); n.done(); } },
   fall: { gap: 2, f(S, t, o, g, pan) { const P = S.chordTones(52, 76), n = N_(S, t, { gain: g, pan, wet: 0.8, pri: 6 }); [4, 3, 1, 0].forEach((k, i) => n.tine(t + i * 0.26, 'felt', P[Math.min(P.length - 1, k)], 0.2 - 0.02 * i)); n.noise(t, { n: 'pink', bp: 1500, bpTo: 200, sweep: 1.4, q: 0.8, a: 0.1, h: 0.3, r: 0.4, g: 0.16 }); n.done(); } },
   wake: { gap: 2, f(S, t, o, g, pan) { const P = S.chordTones(60, 86), n = N_(S, t, { gain: g, pan, wet: 0.8, pri: 4 }); [0, 2, 3].forEach((k, i) => n.tine(t + 0.1 + i * 0.3, 'glass', P[Math.min(P.length - 1, k)], 0.12)); n.osc(t, { f: hz(P[0] - 12), wave: 'warm', a: 0.7, h: 0.6, r: 0.6, g: 0.08, lp: 900 }); n.done(); } }

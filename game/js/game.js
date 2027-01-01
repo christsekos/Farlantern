@@ -187,6 +187,7 @@ class Game {
       if (e.type === 'hit') { const q = sub(e.from, pos); ui.hit(Math.atan2(dot(q, cam.f.r), dot(q, cam.f.f)), e.k); if (e.ship) S.shake = Math.max(S.shake, 0.2 + 0.5 * e.k); }
       else if (e.type === 'act' && e.kind === 'burst' && mode === 'ride' && this.rideA) this.rideA.speed += 5;
       else if (e.type === 'clear') this.relight(e.lantern);
+      else if (e.type === 'sound') sound.play(e.name, { gain: e.gain ?? 1, n: e.n, pan: e.dir ? clamp(dot(e.dir, cam.f.r), -1, 1) * 0.8 : 0 });
       else if (e.type === 'mote') sound.play('crystal', { gain: 0.6 });
       else if (e.type === 'won') { const F = FLAMES[e.flame]; if (!s.flames.includes(e.flame)) s.flames.push(e.flame); ui.discover({ title: F.name, sub: F.won, kind: 'Flame', reward: 0 }); sound.play('awaken', { gain: 0.7 }); this.save(); }
       else if (e.type === 'warden' && !e.stage) ui.discover({ title: 'The warden', sub: 'It holds the last flame of this world', kind: 'Warden', reward: 0 });
