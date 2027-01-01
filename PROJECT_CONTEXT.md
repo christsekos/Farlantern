@@ -32,6 +32,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 **Waiting for the owner:** what they think of the warden's music by ear, and whether full screen is offered on the page.
 
 ## 3. Decisions (newest first)
+- 2027-01-01 00:40 · **Decided** · Guidance to a chosen lantern is built next, before Stillness and Clearwater are finished. · (owner, in Claude Code)
 - 2027-01-01 00:27 · **Decided** · The music takes turns between different pieces, and fights with a warden get something darker. · (owner, in Claude Code)
 - 2027-01-01 00:27 · **Decided** · A mount follows the mouse, and the game gets a full screen mode. · (owner, in Claude Code)
 - 2027-01-01 00:27 · **Idea of the owner, answered with yes, not started** · Choose a lantern and be guided to it. · (owner, in Claude Code)
@@ -85,6 +86,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2027-01-01 00:40 · Claude Code (claude-opus-5-6) · Started on guidance to a chosen lantern, branch `feature/lantern-guide`. Touches `game.js` and `ui.js`, adds `guide.js`.
 - 2027-01-01 00:37 · Claude Code (claude-opus-5-6) · With the owner's yes, merged `feature/gas-giant-tip` into `build/farlantern` and updated the page they share to `5511915`, two files (`game.js`, `tips.js`). All 24 test files pass · `5511915`
 - 2027-01-01 00:36 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `9a06a45` (smoother on less power, riding, full screen, music), twelve files. `planet.js` and `flesh.js` on the page still differ from git in line endings only · `9a06a45`
 - 2027-01-01 00:34 · Claude Code (claude-opus-5-6) · Built at the owner's word: gas giants show "no ground" under their name, and a tip on the first visit names the nearest world to land on. Branch `feature/gas-giant-tip`, every test file passes, seen in the real game. Not merged and not on the page: that needs the owner's yes · `b3afade`
