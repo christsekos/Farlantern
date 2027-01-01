@@ -1,6 +1,6 @@
 // The last fight played with real keys in the real game, with frame times: node tools/last-play.mjs <high|low|auto> [low|fast gpu] [flames already given]
 import { play } from './play-kit.mjs';
-const [, , q = 'high', gpu = 'low', g = '4'] = process.argv, b = await play({ size: [1280, 720], q, gpu });
+const [, , q = 'high', gpu = 'low', g = '4'] = process.argv, b = await play({ size: [1280, 720], q, gpu: gpu === 'fast' ? 'high' : gpu });
 await b.eval(`(()=>{const G=FL.G,M=FL.K.M; FL.K.flames('all'); ['1:1/0','1:1/1','1:1/2','1:1/3','1:1/4'].forEach(k=>{G.s.lit[k]=1;G.s.order.push(k)}); G.s.light=200; G.enter(7770777); const o=G.startAt; G.ship.place(o.b,M.norm(M.mad(o.d,o.f,-40/o.b.R)),o.f,true); G.player.place(o.b,o.d,o.f); FL.R.reset=2; return 1})()`); await b.sleep(4000);
 await b.eval(`(()=>{const G=FL.G,A=G.action,K=FL.K,M=K.M,P=G.player,T=FL.T={fr:[],slow:[],log:[],e:{}}; let last=performance.now(),was='',on=false; const Z=A.course; for(const L of Z.b.seven.slice(0,${g})){L.lit=true;Z.given.add(L.kind);}
 const loop=()=>{const n=performance.now(),d=n-last;last=n;T.fr.push(d);const c=Z.mode+' '+(Z.e?.state||'')+' '+(Z.e?.move||'')+' given '+Z.given.size+(G.end?' end '+G.end.t.toFixed(1):'');if(d>50)T.slow.push([d|0,c]);const s=Z.mode+Z.given.size+(A.down?'down':'')+(G.end?'end':'');if(s!==was){was=s;T.log.push([((n-T.t0)/1000).toFixed(0)+'s',s,Math.round(G.s.light)]);}requestAnimationFrame(loop)};T.t0=last;requestAnimationFrame(loop);

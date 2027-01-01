@@ -20,9 +20,6 @@ export const SCENES = {
   giant: { root: 46, scale: 'lydian', bpm: 42, beats: 8, moves: [1, 4, -2, 1], colours: [[0, 4, 8, 9], [0, 2, 4, 8]], pad: 'warm', cut: 1150, choir: 'ah', lead: 'bowed', alt: 'glass', night: 'glass', reg: [53, 72], padReg: [46, 66], rest: 0.5, arp: 'glass', lv: 0.84 },
   space: { root: 48, scale: 'lydian', bpm: 40, beats: 8, moves: [4, 1, -2, 1, 2], colours: [[0, 4, 8, 9], [0, 2, 4, 8], [0, 4, 6, 8]], pad: 'warm', cut: 1250, choir: 'oo', lead: 'felt', alt: 'glass', night: 'felt', reg: [60, 79], padReg: [48, 69], rest: 0.55, arp: 'glass', stars: 0.55, lv: 0.96 }
 };
-// The dark star: almost nothing, low and slow. And the piece for the first sunrise there.
-SCENES.dark = { root: 41, scale: 'aeolian', bpm: 34, beats: 9, moves: [-2, 3, -1, 2], colours: [[0, 4, 8], [0, 4, 7, 8]], pad: 'bowed', cut: 520, lead: 'glass', alt: 'felt', night: 'glass', reg: [62, 79], padReg: [41, 60], rest: 0.75, lv: 0.95 };
-SCENES.dawn = { root: 48, scale: 'ionian', bpm: 54, beats: 8, moves: [3, 1, -2, 4, 1], colours: [[0, 4, 8, 9], [0, 2, 4, 8], [0, 4, 7, 9]], pad: 'warm', cut: 1900, choir: 'ah', lead: 'felt', alt: 'breath', night: 'felt', reg: [60, 84], padReg: [48, 72], rest: 0.16, arp: 'glass', stars: 0.6, roll: 1, lv: 1.2 };
 // Two more pieces for every place: another key, pace and choice of instruments. They take turns, with a breath of quiet in between.
 const more = (k, a, b) => { SCENES[k + '2'] = { ...SCENES[k], roll: 0, choir: '', ...a }; SCENES[k + '3'] = { ...SCENES[k], roll: 0, choir: '', ...b }; };
 more('verdant', { root: 45, scale: 'dorian', bpm: 66, moves: [3, -1, 2, -3], pad: 'bowed', cut: 1300, lead: 'wood', alt: 'breath', night: 'felt', roll: 1, lv: 1.0 }, { root: 55, scale: 'ionian', bpm: 46, moves: [3, 1, -2, 4], choir: 'oo', lead: 'breath', alt: 'felt', night: 'felt', reg: [59, 78], rest: 0.4, arp: 'glass' });
@@ -40,6 +37,9 @@ const WAR = { beats: 8, colours: [[0, 4, 7, 9], [0, 2, 4, 7], [0, 4, 7, 8]], pad
 SCENES.warden = { ...WAR, root: 38, scale: 'phrygian', bpm: 84, moves: [1, -1, 5, -2], war: { tom: '9000600080060050', str: '7040500070405020', boom: '9000000000000000' } };
 SCENES.warden2 = { ...WAR, root: 40, scale: 'harmonic', bpm: 96, moves: [3, 1, -1, 5], war: { tom: '9006008090060765', str: '7454745474547465', boom: '9000000060000000' } };
 SCENES.warden3 = { ...WAR, root: 41, scale: 'hijaz', bpm: 108, moves: [1, -1, 3, -3], cut: 1000, war: { tom: '9507507095075878', str: '8565856585658675', boom: '9000007000900000' } };
+// The dark star: almost nothing, low and slow. And the piece for the first sunrise there. Last in the list: a piece's place in it is part of its seed.
+SCENES.dark = { root: 41, scale: 'aeolian', bpm: 34, beats: 9, moves: [-2, 3, -1, 2], colours: [[0, 4, 7, 8], [0, 2, 4, 8]], pad: 'bowed', cut: 520, lead: 'glass', alt: 'felt', night: 'glass', reg: [62, 79], padReg: [46, 66], rest: 0.75, arp: 'felt', lv: 0.95 };
+SCENES.dawn = { root: 48, scale: 'ionian', bpm: 54, beats: 8, moves: [3, 1, -2, 4, 1], colours: [[0, 4, 8, 9], [0, 2, 4, 8], [0, 4, 7, 9]], pad: 'warm', cut: 1900, choir: 'ah', lead: 'felt', alt: 'breath', night: 'felt', reg: [60, 84], padReg: [48, 72], rest: 0.16, arp: 'glass', stars: 0.6, roll: 1, lv: 1.2 };
 // What the air sounds like: wind amount, foliage, night insects, night chimes, lava, colour of the wind (Hz), least wind (a gas giant is never still, whatever its body says).
 const AIR = {
   verdant: { wind: 1, leaf: 1, bugs: 1, chime: 0, tone: 480 }, archipelago: { wind: 1, leaf: 0.8, bugs: 0.6, chime: 0, tone: 560 }, dune: { wind: 1.1, leaf: 0.1, bugs: 0.3, chime: 0, tone: 700 },
