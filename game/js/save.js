@@ -2,7 +2,7 @@ import { known } from './flames/index.js';
 // Progress lives in this browser only. Everything is wrapped: storage may be missing or refuse.
 const KEY = 'farlantern-1';
 export const fresh = () => ({ v: 1, seed: 1, light: 40, lit: {}, seen: {}, friends: {}, pals: [], landed: {}, visited: { 1: 1 }, place: null, t: null, played: 0, taught: {}, flames: [], order: [], ended: false });
-export const DEFAULTS = { quality: 'auto', master: 0.8, music: 0.7, effects: 0.8, sensitivity: 1, invert: false, fov: 62, third: true, hints: true, danger: 'full' };
+export const DEFAULTS = { quality: 'auto', master: 0.8, music: 0.7, effects: 0.8, sensitivity: 1, invert: false, fov: 62, third: true, hints: true, danger: 'full', saver: 'off' };
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const obj = x => x && typeof x === 'object' && !Array.isArray(x), num = (x, d) => (Number.isFinite(x) ? x : d);
 // Accept only what makes sense, so an old or damaged save can never stop the game from starting.

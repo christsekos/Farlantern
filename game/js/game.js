@@ -1,6 +1,6 @@
 // The game itself: joins the world, the traveller, the ship, the animals, sound and screens.
 import { createGL } from './gl.js';
-import { Renderer, QUALITY } from './renderer.js';
+import { Renderer, QUALITY } from './renderer.js'; import * as Full from './full.js'; import { Pace, battery } from './pace.js';
 import { World, DAY } from './world.js';
 import { reach } from './universe.js';
 import { dirFace } from './terrain.js';
@@ -38,18 +38,18 @@ export async function start(canvas, FL, url) {
   const ui = new UI(document.getElementById('ui')); FL.ui = ui; ui.loading(0.02, 'Waking the instruments');
   const g = createGL(canvas); if (!g) { ui.loading(0, 'Farlantern needs WebGL2 with float textures. Try a current Chrome, Edge or Firefox.'); return; }
   const set = Save.loadSettings(), weak = /Intel|Radeon\(TM\) Graphics|Radeon Graphics|SwiftShader|Mali|Adreno|Apple GPU/i.test(g.gpu), auto = weak ? 'low' : 'high', pick = url.get('q') || (set.quality === 'auto' ? auto : set.quality), R = new Renderer(g, canvas, QUALITY[pick] ? pick : auto); FL.R = R; FL.gpu = g.gpu;
-  await R.init(p => ui.loading(0.05 + p * 0.55, 'Grinding the lenses')); Props.fineProps?.(R); /* glass, and fine surfaces on ship, suit and lanterns */ const G = (FL.G = new Game(R, ui, set, canvas)); await G.boot(FL, url); return G;
+  await R.init(p => ui.loading(0.05 + p * 0.55, 'Grinding the lenses')); Props.fineProps?.(R); /* glass, and fine surfaces on ship, suit and lanterns */ const G = (FL.G = new Game(R, ui, set, canvas)); G.top = auto; G.fixed = QUALITY[url.get('q')] ? url.get('q') : ''; await G.boot(FL, url); return G;
 }
 
 class Game {
   constructor(R, ui, set, canvas) { this.tips = new Tips(); this.fell = false;
-    Object.assign(this, { R, ui, set, canvas }); this.W = new World(R); this.input = new Input(canvas); this.sound = new Sound(); this.cam = { pos: [0, 0, 0], f: frame([0, 0, 1], [0, 1, 0]), fov: 1.05 }; this.s = Save.load() || Save.fresh(); this.mode = 'title'; this.hold = 0; this.marks = 0; this.anim = 0; this.pulse = null; this.warping = null; this.photo = null; this.clock = 0; this.ft = 16; this.slowT = 0; this.fastT = 0; this.back = 12; this.lift = {}; this.crys = []; this.sprays = []; this.near = null; R.gone = new Map(); R.fade = 1;
+    Object.assign(this, { R, ui, set, canvas }); this.W = new World(R); this.input = new Input(canvas); this.sound = new Sound(); this.cam = { pos: [0, 0, 0], f: frame([0, 0, 1], [0, 1, 0]), fov: 1.05 }; this.s = Save.load() || Save.fresh(); this.mode = 'title'; this.hold = 0; this.marks = 0; this.anim = 0; this.pulse = null; this.warping = null; this.photo = null; this.clock = 0; this.ft = 16; this.keep = new Pace(); this.cap = 0; this.drain = false; this.lift = {}; this.crys = []; this.sprays = []; this.near = null; R.gone = new Map(); R.fade = 1;
     this.eye = new Eye(this.W); this.trauma = this.stop = this.breath = this.shakeT = this.idleT = this.catchT = 0; this.show = null; this.calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   }
   async boot(FL, url) {
     const { R, ui, W } = this; this.M = Props.lanternModels(R.g);
     ui.loading(0.62, 'Tuning the instruments'); await tick(); Sound.prepare(); ui.loading(0.64, 'Charting the system'); await tick(); this.player = new Player(W, R); this.ship = new Ship(W, R); this.fauna = new Fauna(W, R); this.action = new Action(W, R); this.has = !!Save.load(); this.enter(this.s.seed); ui.loading(0.75, 'Growing the ground'); this.placeStart(); this.wire(); this.apply(this.set);
-    let last = performance.now(); const loop = now => { requestAnimationFrame(loop); const dt = this.even(clamp((now - last) / 1000, 0.0005, 0.1)); last = now; if (this.halt) return; try { this.frame(dt * (FL.rate ?? 1)); this.fails = 0; } catch (e) { FL.error = String(e.stack || e); console.error(FL.error); if (++this.fails > 60) this.halt = true; } }; this.fails = 0; R.loading = true; requestAnimationFrame(loop);
+    battery(on => { const was = this.drain; this.drain = on; this.told = true; if (this.set.saver === 'battery') { if (was !== on) this.tune(); } else this.keep.power(!on); }); let last = performance.now(); const loop = now => { requestAnimationFrame(loop); const cap = this.cap || (ui.open && !this.photo && this.mode !== 'title' && !R.loading ? 1000 / 30 : 0); if (cap && now - last < cap - 2.5) return; /* battery saver, and behind a menu */ const dt = this.even(clamp((now - last) / 1000, 0.0005, 0.1)); last = now; if (this.halt) return; try { this.frame(dt * (FL.rate ?? 1)); this.fails = 0; } catch (e) { FL.error = String(e.stack || e); console.error(FL.error); if (++this.fails > 60) this.halt = true; } }; this.fails = 0; R.loading = true; requestAnimationFrame(loop);
     const t0 = performance.now(), ready = Promise.all([rehearse(), this.action.rehearse()]); for (;;) { await new Promise(r => setTimeout(r, 60)); if (performance.now() - last > 250) { last = performance.now(); try { this.frame(0.016); } catch (e) { console.error(e.stack || e); } } /* a page in the background draws no frames: keep loading anyway */ const q = R.surf.stats.queue || 0, el = performance.now() - t0; ui.loading(1 - 0.25 * Math.exp(-el / 5000), 'Growing the ground'); if ((el > 900 && q === 0) || el > 40000) break; } await ready; R.loading = false; this.fadeTo = 0; FL.booted = true;
     if (url.get('play')) this.begin(url.get('play') !== 'new'); else this.title();
   }
@@ -67,7 +67,7 @@ class Game {
   save() { const { s, W } = this; if (this.mode === 'title' || this.warping) return; const b = this.player.body || this.body; let place = null; const inShip = this.mode === 'ship', p = inShip ? this.ship.pos : this.player.pos, act = W.nearest(p); if (!act.gas && len(sub(p, act.pos)) - act.R < 60000) { let d = W.dir(act, p); if (act.sea && W.height(act, d) < 1 && inShip) d = W.dir(act, p); place = { body: act.id, d, f: inShip ? flat(this.ship.fr.f, d) : [...this.player.f], ship: inShip ? norm(mad(d, anyPerp(d), 14 / act.R)) : W.dir(act, this.ship.pos) }; } if (place) s.place = place; s.pals = this.fauna.friendList(); s.t = W.t; Save.store(s); }
   // ---- screens
   wire() {
-    const I = this.input, ui = this.ui; I.onKey = e => { if (ui.open || this.mode === 'title') { const used = ui.key(e); if (!used && e.code === 'Escape' && this.mode !== 'title') this.resume(); return used; } return false; };
+    const I = this.input, ui = this.ui; I.onKey = e => { if (e.code === 'KeyO' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && Full.can()) { Full.toggle(); return true; } if (ui.open || this.mode === 'title') { const used = ui.key(e); if (!used && e.code === 'Escape' && this.mode !== 'title') this.resume(); return used; } return false; };
     I.onLock = on => { if (!on && !ui.open && !this.photo && !this.warping && this.mode !== 'title' && !this.quiet) this.pause(); this.quiet = false; };
     addEventListener('beforeunload', () => this.save()); document.addEventListener('visibilitychange', () => { this.sound.suspend(document.hidden); if (document.hidden) this.save(); }); try { globalThis.claude?.hot?.snapshot?.(() => ({ farlantern: { ...this.s, t: this.W.t } })); } catch { /* only inside Claude */ }
   }
@@ -75,8 +75,8 @@ class Game {
   begin() { this.sound.start(); this.sound.volume(this.set.master, this.set.music, this.set.effects); this.ui.close(); this.mode = 'foot'; this.R.reset = 1; this.input.enabled = true; this.input.lock(); this.sound.play('ui-select'); this.blend = { pos: [...this.cam.pos], f: this.cam.f, k: 0 }; this.has = true; if (!this.set.third) this.player.third = false; }
   resume() { this.ui.close(); this.photo = null; this.input.enabled = true; this.input.clear(); this.input.lock(); }
   pause() { this.save(); this.input.enabled = false; this.input.unlock(); this.sound.play('ui-open'); this.ui.pause({ onResume: () => this.resume(), onSettings: () => this.settings(() => this.pause()), onMap: () => this.map(), onJournal: () => this.journal(), onPhoto: () => this.openPhoto(), onTitle: () => { this.save(); this.title(); } }); }
-  settings(back) { this.ui.settings({ ...this.set }, (v, done) => { Object.assign(this.set, v); Save.storeSettings(this.set); this.apply(v); if (done) back(); }, back); }
-  apply(v) { const { set, input, sound, player, R } = this; input.sens = set.sensitivity; input.invert = set.invert; sound.volume(set.master, set.music, set.effects); if (v.third !== undefined) player.third = set.third; if (v.quality && v !== set && v.quality !== 'auto') { const { shadow, layers } = R.q; R.q = { ...QUALITY[v.quality], shadow, layers }; R.surf.K = R.q.K; R.surf.treeR = R.q.treeR; R.dyn = 1; R.reset = 2; } }
+  settings(back) { this.ui.settings({ ...this.set, told: !!this.told }, (v, done) => { Object.assign(this.set, v); Save.storeSettings(this.set); this.apply(v); if (done) back(); }, back); }
+  apply(v) { const { set, input, sound, player, R } = this; input.sens = set.sensitivity; input.invert = set.invert; sound.volume(set.master, set.music, set.effects); if (v.third !== undefined) player.third = set.third; if (v === set || v.quality || v.saver) this.tune(); }
   free() { this.quiet = true; this.input.enabled = false; this.input.unlock(); }
   map() { this.free(); this.sound.play('ui-open'); const { s, W } = this, here = W.sys; this.ui.map({ here: { seed: here.seed, name: here.name, star: here.star }, systems: reach(here.seed, s.visited), light: Math.floor(s.light), cost: WARP, onWarp: q => { if (s.light < WARP) { this.ui.toast('The jump needs ' + WARP + ' light. Relight a lantern or two.'); return; } this.ui.close(); this.warp(typeof q === 'object' ? q.seed : q); }, onClose: () => this.resume() }); }
   journal() { this.free(); this.sound.play('ui-open'); const { s } = this; this.ui.journal({ worlds: Object.entries(s.landed).map(([key, w]) => ({ key, ...w, lit: [0, 1, 2, 3, 4].filter(i => s.lit[key + '/' + i]).length })), species: Object.entries(s.seen).map(([key, q]) => ({ key, ...q, friend: !!s.friends[key] })), onClose: () => this.resume() }); }
@@ -136,6 +136,8 @@ class Game {
   }
   // The way the eye looks along the ground. In a fight it may stand to one side, and hands and feet follow the eye.
   facing() { const P = this.player; return this.mode === 'foot' && P.third && this.eye.yaw ? rotAxis(P.head, P.up, this.eye.yaw) : P.head; }
+  // A mount goes where its rider looks. A and D lead off to the side of that, and alone they set it walking that way.
+  rein(inp) { const P = this.player, [x, y] = inp.move, go = y > 0.05 ? y : y > -0.05 && Math.abs(x) > 0.05 ? Math.abs(x) : y; return { ...inp, move: [0, go], heading: rotAxis(P.head, P.up, -inp.look[0] - (go > 0 ? Math.atan2(x, Math.max(y, 0) + 0.35) * 0.85 : 0)) }; }
   steer(inp, dt) {
     const { player: P, action: A } = this; if (this.mode !== 'foot' || !P.third) return; const a = this.eye.yaw, [x, y] = inp.move; if (a) { const c = Math.cos(a), s = Math.sin(a); inp.move = [x * c - y * s, y * c + x * s]; }
     // hands off the mouse: the head turns by itself toward whoever is about to strike
@@ -191,7 +193,7 @@ class Game {
     const dt = this.tempo(real), { R, W, cam, player: P, ship: S, fauna: F, input: I, ui, s } = this, busy = !!ui.open && !this.photo; this.clock += dt; if (!busy && !this.photo) W.t += dt; s.played += real; this.pace(real); if (this.fadeTo !== undefined && !this.warping) R.fade = mix(R.fade, this.fadeTo, damp(2.4, dt)); this.dusk(real);
     const inp = busy || this.photo || this.warping || this.mode === 'title' || this.action.down || this.arrive ? NO_INPUT() : I.read(real), A = this.action; if (!busy && !this.photo && !this.warping && this.mode !== 'title') this.act(dt); const live = !(busy && this.mode !== 'title') && !this.photo;
     R.bodies.length = R.lights.length = R.beams.length = R.ribbons.length = 0; const idle = NO_INPUT();
-    if (live) { if (this.mode === 'ship') { S.update(dt, inp); P.pos = [...S.pos]; } else { S.update(dt, idle); if (this.mode === 'ride' && this.rideA) { if (A.boost > 0) { inp.run = true; inp.up = Math.max(inp.up, A.boost); } F.ride(this.rideA, inp, dt); } this.steer(inp, real); inp.move[0] *= A.slow ?? 1; inp.move[1] *= A.slow ?? 1; P.update(dt, inp, cam); } }
+    if (live) { if (this.mode === 'ship') { S.update(dt, inp); P.pos = [...S.pos]; } else { S.update(dt, idle); if (this.mode === 'ride' && this.rideA) { if (A.boost > 0) { inp.run = true; inp.up = Math.max(inp.up, A.boost); } F.ride(this.rideA, this.rein(inp), dt); } this.steer(inp, real); inp.move[0] *= A.slow ?? 1; inp.move[1] *= A.slow ?? 1; P.update(dt, inp, cam); } }
     const mode = this.mode === 'title' ? 'foot' : this.mode, pos = mode === 'ship' ? S.pos : P.pos, act = W.nearest(pos), up = W.dir(act, pos), alt = len(sub(pos, act.pos)) - act.R; if (act !== this.body) { this.body = act; F.setBody(act); A.setBody(act); this.crys = []; }
     const sun = W.sun(), night = ss(0.05, -0.18, dot(up, sun)); if (live && this.mode !== 'title' && !this.warping) this.brave(dt, pos, mode === 'ship' ? S.vel : P.vel, mode, night, act); if (live) F.update(dt, { pos, vel: mode === 'ship' ? S.vel : P.vel, mode, ship: { pos: S.pos, vel: S.vel, landed: S.landed }, night, pulse: this.pulse, awake: this.awake(act), focus: this.near, ...this.sense(act, pos), ...this.around(dt, act, mode) });
     // camera
@@ -226,15 +228,10 @@ class Game {
     const m = this.beat ?? raw, k = this.owe || 0; this.beat = m + (Math.min(raw, m * 2) - m) * (Math.abs(k) > Math.max(m * 0.5, 0.009) ? 0.35 : 0.1); if (raw > m * 2 && raw > m + 0.012) { this.owe = 0; return Math.max(0.0005, raw + k); }
     const dt = clamp(m + (k + raw - m) * 0.12, m * 0.7, m * 1.3); this.owe = k + raw - dt; return dt;
   }
-  // Lower the render size when frames run long, and creep back up when there is room. A step that wins almost nothing is taken back: a soft picture must buy speed.
-  pace(dt) {
-    const ms = Math.min(dt * 1000, 100), R = this.R; this.ft = mix(this.ft, ms, 0.05); if (this.clock < 6 || this.warping || document.hidden) return;
-    if (this.trial) { this.trial.t += dt; if (this.trial.t < 2.5) return; if (this.ft > this.trial.ft * 0.92) { R.dyn = this.trial.dyn; this.hold4 = 60; } this.trial = null; this.slowT = 0; return; }
-    this.hold4 = Math.max(0, (this.hold4 || 0) - dt);
-    if (this.ft > 23) { this.slowT += dt; this.fastT = 0; } else { this.slowT = Math.max(0, this.slowT - dt); this.fastT = this.ft < 17.4 ? this.fastT + dt : 0; }
-    const L = [1, 0.86, 0.74, 0.62].filter(v => v >= (R.q.floor || 0.62)), k = L.findIndex(v => R.dyn >= v - 0.01), i = k < 0 ? L.length - 1 : k;
-    if (this.slowT > 1.6 && i < L.length - 1 && !this.hold4) { this.trial = { t: 0, ft: this.ft, dyn: R.dyn }; R.dyn = L[i + 1]; this.slowT = 0; this.back = Math.min(90, this.back * 1.7); } else if (this.fastT > this.back && i > 0) { R.dyn = L[i - 1]; this.fastT = 0; }
-  }
+  // Follows the real speed: see pace.js.
+  pace(dt) { const q = this.keep, R = this.R; this.ft = q.ft; if (this.clock < 6 || this.warping || this.arrive || R.loading || document.hidden) return; if (q.step(dt, dt * 1000)) { R.level(q.level); R.dyn = q.dyn; } this.ft = q.ft; }
+  // What the settings ask for: a level by hand or by speed, and whether the battery saver holds the rate.
+  tune() { const { set, R } = this, save = set.saver === 'on' || set.saver === 'battery' && this.drain; this.cap = save ? 1000 / 30 : 0; const auto = !QUALITY[set.quality] && !this.fixed; this.keep.choose(auto ? this.top : this.fixed || set.quality, auto, this.cap); R.level(this.keep.level); R.dyn = this.keep.dyn; }
   drift(dt) { const { b, d, f } = this.view || this.startAt, c = this.cam, W = this.W, a = Math.sin(this.clock * 0.05) * 0.16, q = norm(mad(d, f, -5 / b.R)), h = Math.max(W.surface(b, q), W.surface(b, d)) + 2.6; c.pos = W.at(b, q, h); const g = rotAxis(f, d, a), r = norm(cross(g, d)); c.f = frame(rotAxis(g, r, 0.1 + 0.02 * Math.sin(this.clock * 0.09)), d); c.fov = 0.98; }
   flyPhoto(dt) { const q = this.photo, I = this.input, n = I.read(dt), W = this.W, act = W.nearest(q.pos), up = W.dir(act, q.pos), sp = (I.is('ShiftLeft') ? 22 : 5) * dt; let F = rotAxis(q.f.f, up, -n.look[0]); const r = norm(cross(F, up)); const g = rotAxis(F, r, n.look[1]); if (Math.abs(dot(g, up)) < 0.985) F = g; q.pos = mad(mad(mad(q.pos, F, n.move[1] * sp), r, n.move[0] * sp), up, (n.up - n.down) * sp); const o = this.mode === 'ship' ? this.ship.pos : this.player.pos, v = sub(q.pos, o); if (len(v) > 260) q.pos = mad(o, norm(v), 260); const h = len(sub(q.pos, act.pos)) - act.R, m = act.gas ? 0 : W.surface(act, W.dir(act, q.pos)) + 0.4; if (h < m) q.pos = W.at(act, W.dir(act, q.pos), m); q.f = frame(F, up); const c = this.cam; c.pos = [...q.pos]; c.fov = q.fov; c.f = q.tilt ? { f: q.f.f, r: rotAxis(q.f.r, q.f.f, q.tilt), u: rotAxis(q.f.u, q.f.f, q.tilt) } : q.f; if (I.pressed('Escape', 'KeyP')) this.resume(); }
   lanterns(dt, b, night) {

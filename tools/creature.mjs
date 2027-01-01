@@ -53,7 +53,7 @@ const SETS = {
   run: [0, 1, 2, 3, 4, 5].map(i => ({ act: 'run', az: 90, el: 3, t: 4 + i * 0.11 })),
   acts: ['rest', 'feed', 'call', 'show', 'alert', 'turn'].map(act => ({ act, az: 55, el: 8 })),
   ridden: [{ act: 'ridden', az: 90, el: 4, t: 0 }, { act: 'ridden', az: 90, el: 4 }, { act: 'ridden', az: 150, el: 18 }],
-  lods: [0, 1, 2].map(lod => ({ lod, az: 60, el: 6 })),
+  lods: [0, 1, 2, 3].map(lod => ({ lod, az: 60, el: 6 })),
   head: [{ at: 'head', az: 10 }, { at: 'head', az: 55, look: 'cam' }, { at: 'head', az: 90 }]
 };
 const cells = o.cells ? JSON.parse(o.cells) : SETS[o.set || 'main'], cols = +(o.cols || Math.min(3, cells.length)), rows = Math.ceil(cells.length / cols), b = await open({ size: [cols * 640, rows * 560], kind: 'studio' });

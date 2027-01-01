@@ -1,6 +1,7 @@
 // Everything the player reads: instruments, cards, menus, star chart, journal, photo controls.
 // One idea runs through all of it: engraved graduations that light up as a lantern is raised.
 // Amber always means light. Lengths are in units of --u, which resize() derives from the window.
+import * as Full from './full.js';
 import { rng, hash, clamp, sat, TAU } from './math.js';
 
 /* ---------- small helpers ---------- */
@@ -173,9 +174,9 @@ export const fmtSize = a => { const [w, t, l] = [0, 1, 2].map(i => Math.max(0, n
 
 /* ---------- controls shown in the help screen: keep in step with input.js and game.js ---------- */
 export const CONTROLS = [
-  { title: 'On foot', keys: [[['W', 'A', 'S', 'D'], 'Walk'], [['Mouse'], 'Look around'], [['Shift'], 'Run'], [['Space'], 'Jump. Hold to climb, add a direction to fly level'], [['E'], 'Hold to relight, share light, or ask a friend aboard'], [['Q'], 'Send out a scan'], [['F'], 'Board the ship, ride a friend'], [['Click'], 'Sweep light. Hold to gather it, let go to send a wave'], [['Right click'], 'Turn a blow back'], [['C'], 'Slip aside'], [['R'], 'Burst of light, leap']] },
+  { title: 'On foot', keys: [[['W', 'A', 'S', 'D'], 'Walk'], [['Mouse'], 'Look around'], [['Shift'], 'Run'], [['Space'], 'Jump. Hold to climb, add a direction to fly level'], [['E'], 'Hold to relight, share light, or ask a friend aboard'], [['Q'], 'Send out a scan'], [['F'], 'Board the ship, ride a friend. It goes where you look'], [['Click'], 'Sweep light. Hold to gather it, let go to send a wave'], [['Right click'], 'Turn a blow back'], [['C'], 'Slip aside'], [['R'], 'Burst of light, leap']] },
   { title: 'In the ship', keys: [[['Mouse'], 'Steer'], [['W', 'A', 'S', 'D'], 'Speed up, slow down, slide'], [['Space', 'C'], 'Rise, sink'], [['Q', 'E'], 'Roll'], [['Shift'], 'Boost'], [['R'], 'Hold for the pulse drive'], [['B'], 'Brake hard'], [['X'], 'Send out a scan'], [['Click'], 'Burst of light against wisps'], [['F'], 'Land, step outside']] },
-  { title: 'Anywhere', keys: [[['M'], 'Star chart'], [['J'], 'Journal'], [['P'], 'Photo mode'], [['V'], 'Change the view'], [['H'], 'Hide the display'], [['Esc'], 'Pause']] }
+  { title: 'Anywhere', keys: [[['M'], 'Star chart'], [['J'], 'Journal'], [['P'], 'Photo mode'], [['V'], 'Change the view'], [['H'], 'Hide the display'], [['O'], 'Full screen'], [['Esc'], 'Pause']] }
 ];
 const SETTINGS = { quality: 'auto', master: 0.8, music: 0.7, effects: 0.8, sensitivity: 1, invert: false, fov: 62, third: true, hints: true, danger: 'full' };
 const chip = k => h('kbd', { class: k.length > 1 ? 'wide' : '' }, k);
@@ -362,13 +363,14 @@ export class UI {
   title({ canContinue, onStart, onContinue, onSettings } = {}) {
     this.screen('title', { root: true, label: 'Farlantern' }, (el, p) => {
       put(el, [h('div', { class: 'shade' }), h('header', null, h('h1', { 'aria-label': 'Farlantern' }, h('span', { 'aria-hidden': 'true' }, 'Far', h('span', { class: 'ell' }, 'l', flame('dot')), 'antern')), h('p', null, 'Every world kept five lanterns. Go and light them again.'))]);
-      const it = []; if (canContinue) it.push({ id: 'continue', text: 'Continue', fn: () => this.act(p, onContinue) }); it.push({ id: 'start', text: canContinue ? 'New journey' : 'Begin', ask: canContinue && 'Leave the old journey behind?', fn: () => this.act(p, onStart) }, { id: 'settings', text: 'Settings', fn: () => call(onSettings) }, { id: 'controls', text: 'Controls', fn: () => this.controls() }); this.limb(el, p, it, { cy: 0.66 });
+      const it = []; if (canContinue) it.push({ id: 'continue', text: 'Continue', fn: () => this.act(p, onContinue) }); it.push({ id: 'start', text: canContinue ? 'New journey' : 'Begin', ask: canContinue && 'Leave the old journey behind?', fn: () => this.act(p, onStart) }, { id: 'settings', text: 'Settings', fn: () => call(onSettings) }, ...this.full(), { id: 'controls', text: 'Controls', fn: () => this.controls() }); this.limb(el, p, it, { cy: 0.66 });
     });
   }
+  full() { return Full.can() ? [{ id: 'full', text: Full.on() ? 'Leave full screen' : 'Full screen', fn: () => Full.toggle() }] : []; }
   pause({ onResume, onSettings, onMap, onJournal, onPhoto, onTitle } = {}) {
     this.screen('pause', { root: true, label: 'Paused' }, (el, p) => {
       const s = this.last, b = s && s.body, lit = s && Array.isArray(s.lanterns) ? s.lanterns.filter(l => l && l.lit).length : 0, of = s && Array.isArray(s.lanterns) ? s.lanterns.length : 0; put(el, [h('div', { class: 'shade' }), h('header', null, h('h2', null, b && b.name ? b.name : 'Paused'), h('p', null, b && b.name ? ['Paused', of ? `, ${lit === of ? 'every lantern lit' : `${word(lit)} of ${word(of)} lanterns lit`}` : ''] : 'Take your time'), of > 0 && h('div', { class: 'pips' }, s.lanterns.slice(0, 12).map(l => glyph('lantern', 'pip' + (l && l.lit ? ' lit' : '')))))]); p.back = () => this.act(p, onResume);
-      this.limb(el, p, [{ id: 'resume', text: 'Resume', fn: p.back }, onMap && { id: 'map', text: 'Star chart', fn: () => onMap() }, onJournal && { id: 'journal', text: 'Journal', fn: () => onJournal() }, onPhoto && { id: 'photo', text: 'Photo mode', fn: () => onPhoto() }, onSettings && { id: 'settings', text: 'Settings', fn: () => onSettings() }, { id: 'controls', text: 'Controls', fn: () => this.controls() }, onTitle && { id: 'title', text: 'Title screen', fn: () => this.act(p, onTitle) }].filter(Boolean), { cy: 0.59, gap: 50 });
+      this.limb(el, p, [{ id: 'resume', text: 'Resume', fn: p.back }, onMap && { id: 'map', text: 'Star chart', fn: () => onMap() }, onJournal && { id: 'journal', text: 'Journal', fn: () => onJournal() }, onPhoto && { id: 'photo', text: 'Photo mode', fn: () => onPhoto() }, onSettings && { id: 'settings', text: 'Settings', fn: () => onSettings() }, ...this.full(), { id: 'controls', text: 'Controls', fn: () => this.controls() }, onTitle && { id: 'title', text: 'Title screen', fn: () => this.act(p, onTitle) }].filter(Boolean), { cy: 0.59, gap: 50 });
     });
   }
 
@@ -384,12 +386,12 @@ export class UI {
 
   /* ----- settings: onChange gets only what changed ----- */
   settings(values, onChange, onClose) {
-    const v = { ...SETTINGS, ...(values || {}) }, row = (label, ctl, note) => h('div', { class: 'row' }, h('div', { class: 'rl' }, label, note && h('small', null, note)), ctl), put1 = k => x => { v[k] = x; call(onChange, { [k]: x }); }, pc = x => Math.round(x * 100) + '%';
+    const v = { ...SETTINGS, ...(values || {}) }, row = (label, ctl, note, k = '') => h('div', { class: 'row' + k }, h('div', { class: 'rl' }, label, note && h('small', null, note)), ctl), put1 = k => x => { v[k] = x; call(onChange, { [k]: x }); }, pc = x => Math.round(x * 100) + '%';
     const S = (id, label, min, max, step, fmt, note) => row(label, this.slider({ id, label, min, max, step, value: num(v[id], SETTINGS[id]), fmt, on: put1(id) }), note), T = (id, label, note) => row(label, this.toggle({ id, label, value: v[id], on: put1(id) }), note);
     this.screen('settings', { label: 'Settings' }, (el, p) => {
       p.back = () => this.leave(p, onClose || (() => call(onChange, {}, true)));
       put(el, [h('div', { class: 'veil' }), h('div', { class: 'plate form' }, h('header', null, h('h2', null, 'Settings'), this.button('done', 'text', p.back, 'Done', chip('Esc'))), h('div', { class: 'cols' },
-        h('div', null, h('h3', null, 'Picture'), row('Quality', this.choice({ id: 'quality', label: 'Quality', value: v.quality, options: [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], on: put1('quality') })), S('fov', 'Field of view', 45, 95, 1, x => Math.round(x) + '\u00b0'), T('third', 'Third person', 'See the traveller from behind'), T('hints', 'Hints', 'Short reminders at the foot of the screen'), v.danger != null && row('Danger', this.choice({ id: 'danger', label: 'Danger', value: String(v.danger).toLowerCase(), options: [['full', 'Full'], ['light', 'Light'], ['off', 'Off']], on: put1('danger') }), 'How hard the dark fights back')),
+        h('div', null, h('h3', null, 'Picture'), row('Quality', this.choice({ id: 'quality', label: 'Quality', value: v.quality, options: [['auto', 'Auto'], ['lowest', 'Very low'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], on: put1('quality') }), 'Auto follows how fast the game runs', ' wide'), v.saver != null && row('Battery saver', this.choice({ id: 'saver', label: 'Battery saver', value: v.saver, options: [['off', 'Off'], ...(v.told || v.saver === 'battery' ? [['battery', 'On battery']] : []), ['on', 'Always']], on: put1('saver') }), 'A steady 30 frames a second, cooler and quieter', ' wide'), S('fov', 'Field of view', 45, 95, 1, x => Math.round(x) + '\u00b0'), Full.can() && row('Full screen', (p.full = this.toggle({ id: 'full', label: 'Full screen', value: Full.on(), on: x => Full.toggle(x) })), 'O does the same at any time'), T('third', 'Third person', 'See the traveller from behind'), T('hints', 'Hints', 'Short reminders at the foot of the screen'), v.danger != null && row('Danger', this.choice({ id: 'danger', label: 'Danger', value: String(v.danger).toLowerCase(), options: [['full', 'Full'], ['light', 'Light'], ['off', 'Off']], on: put1('danger') }), 'How hard the dark fights back')),
         h('div', null, h('h3', null, 'Sound'), S('master', 'Everything', 0, 1, 0.05, pc), S('music', 'Music', 0, 1, 0.05, pc), S('effects', 'Effects', 0, 1, 0.05, pc), h('h3', null, 'Handling'), S('sensitivity', 'Look speed', 0.2, 3, 0.1, x => x.toFixed(1) + '\u00d7'), T('invert', 'Invert look', 'Pull back to look up'))))]); p.first = this.stops(p).find(e => e.getAttribute('data-id') === 'quality');
     });
   }

@@ -304,6 +304,7 @@
 .fl .row { display: flex; align-items: center; justify-content: space-between; gap: calc(18 * var(--u)); min-height: calc(62 * var(--u)); border-bottom: 1px solid var(--hair); }
 .fl .cols > div > .row + h3 { margin-top: calc(22 * var(--u)); }
 .fl .form .cols > div:nth-child(2) .row { min-height: calc(50 * var(--u)); } .fl .cols .row:last-child { border-bottom: 0; }
+.fl .row.wide { flex-wrap: wrap; gap: 0 calc(18 * var(--u)); padding: calc(8 * var(--u)) 0 calc(7 * var(--u)); } .fl .row.wide .rl { flex: 1 0 100%; margin-bottom: calc(10 * var(--u)); } .fl .row.wide .choice { margin-left: calc(-9 * var(--u)); } .fl .opt { white-space: nowrap; }
 .fl .rl { line-height: 1.25; } .fl .rl small { display: block; color: var(--soft); font-size: var(--s); font-weight: 400; }
 .fl .ctl { position: relative; display: flex; align-items: center; gap: calc(14 * var(--u)); cursor: pointer; }
 .fl .ctl::after { content: ''; position: absolute; inset: calc(-7 * var(--u)) calc(-10 * var(--u)); border: 1.5px solid var(--amber); border-radius: calc(20 * var(--u)); opacity: 0; transition: opacity .15s; pointer-events: none; }

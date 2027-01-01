@@ -143,7 +143,7 @@ export class Player {
     const b = this.body = this.body && w.sys.bodies.includes(this.body) ? this.body : w.nearest(this.pos); if (!b) return; if (!b.gas && !b.terrain) return;
     this.t += dt; this.up = w.dir(b, this.pos); this.head = level(this.head, this.up, this.f); this.f = level(this.f, this.up, this.head);
     this.head = level(rotAxis(this.head, this.up, -i.look[0]), this.up, this.f); this.pitch = clamp(this.pitch + i.look[1], -1.38, 1.38); this.hot = Math.max(0, this.hot - dt * 0.5);
-    if (this.riding) { const a = this.riding, sp = num(a.speed); if (Math.abs(i.look[0]) < 1e-5 && sp > 0.5 && finite(a.f)) { const g = level(a.f, this.up, this.head), y = Math.atan2(dot(cross(this.head, g), this.up), dot(this.head, g)); this.head = rotAxis(this.head, this.up, y * damp(0.9, dt)); } this.mode = 'ride'; this.sit(); this.speed = sp; this.vel = mul(this.f, sp); this.fuel = Math.min(1, this.fuel + dt / MOVE.refill); this.move = 0; this.animate(dt); return; }
+    if (this.riding) { const a = this.riding, sp = num(a.speed); if (Math.abs(i.look[0]) < 1e-5 && Math.abs(i.move[0]) > 0.05 && sp > 0.5 && finite(a.f)) /* the mount follows the view; only with A or D held does the view follow the mount, so it can run in a circle */ { const g = level(a.f, this.up, this.head), y = Math.atan2(dot(cross(this.head, g), this.up), dot(this.head, g)); this.head = rotAxis(this.head, this.up, y * damp(0.9, dt)); } this.mode = 'ride'; this.sit(); this.speed = sp; this.vel = mul(this.f, sp); this.fuel = Math.min(1, this.fuel + dt / MOVE.refill); this.move = 0; this.animate(dt); return; }
     if (this.mode === 'ride') this.mode = 'air'; if (i.jump) this.want = 0.14; this.trunks(b, dt);
     const n = Math.max(1, Math.ceil(dt / SLICE - 1e-6)), h = dt / n; if (dt > 0) for (let k = 0; k < n; k++) this.slice(h, i, b);
     this.aim(); this.animate(dt);
@@ -390,7 +390,7 @@ export class Player {
 
   // ---------- the camera ----------
   camera(cam, dt) {
-    if (!cam || !this.body) return; dt = frameTime(dt); const w = this.world, b = this.body, c = this.c, a = this.a; if (this.riding) this.sit(); const up = this.up, size = this.riding ? bulk(this.riding) : 0, big = c.big = Math.abs(c.big - size) < 0.01 ? size : mix(c.big, size, damp(2.6, dt)); this.aim();
+    if (!cam || !this.body) return; dt = frameTime(dt); const w = this.world, b = this.body, c = this.c, a = this.a; if (this.riding) { this.sit(); this.trunks(b, dt); /* in the saddle too, or the camera would still mind the trees where you got on */ } const up = this.up, size = this.riding ? bulk(this.riding) : 0, big = c.big = Math.abs(c.big - size) < 0.01 ? size : mix(c.big, size, damp(2.6, dt)); this.aim();
     c.k = mix(c.k, this.third ? 1 : 0, damp(9, dt)); if (Math.abs(c.k - (this.third ? 1 : 0)) < 0.004) c.k = this.third ? 1 : 0;
     // The pivot trails a little behind the body, as if on a spring.
     const e = Math.exp(-13 * dt), rel = this.vel; c.lag = c.lag.map((v, i) => v * e + rel[i] * (1 - e) / 13); const cap = len(c.lag); if (cap > 1.1) c.lag = mul(c.lag, 1.1 / cap); c.dip = mix(c.dip, a.dip * 0.55, damp(20, dt)); c.yo = a.yo + c.dip; // the bumps are taken out in the same frame they come in
