@@ -120,6 +120,8 @@ function makeGiant(seed, r, F, ringed, o = {}) {
 const STARS = [
   { cls: 'amber', col: [1, 0.86, 0.68] }, { cls: 'white', col: [1, 0.97, 0.92] }, { cls: 'gold', col: [1, 0.92, 0.79] }, { cls: 'blue-white', col: [0.84, 0.91, 1] }, { cls: 'rose', col: [1, 0.78, 0.66] }];
 
+// What each kind of world is called on screen.
+export const LABELS = Object.fromEntries(Object.entries(BIOMES).map(([k, b]) => [k, b.label]));
 export function makeSystem(seed) {
   const r = rng(hash(seed, 1234)), home = seed === 1, star = home ? STARS[2] : r.pick(STARS), bodies = [];
   const sys = { seed, name: home ? 'Halcyra' : makeName(r), star, bodies, neb: [r.dir(), r.dir()], nebCol: (c => home ? ['#3f86ff', '#ff5c94'] : c)(r.pick([['#3a6cff', '#ff5a8a'], ['#20c0b0', '#7a50ff'], ['#ff8a40', '#c03a90'], ['#50a0ff', '#40e0a0'], ['#ff6a50', '#4060ff']])).map(hex) };

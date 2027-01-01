@@ -2,7 +2,7 @@
 import { createGL } from './gl.js';
 import { Renderer, QUALITY } from './renderer.js'; import * as Full from './full.js'; import { Pace, battery } from './pace.js';
 import { World, DAY } from './world.js';
-import { reach } from './universe.js';
+import { reach, LABELS } from './universe.js';
 import { dirFace } from './terrain.js';
 import { Input, NO_INPUT } from './input.js';
 import { Player } from './player.js';
@@ -79,7 +79,9 @@ class Game {
   settings(back) { this.ui.settings({ ...this.set, told: !!this.told }, (v, done) => { Object.assign(this.set, v); Save.storeSettings(this.set); this.apply(v); if (done) back(); }, back); }
   apply(v) { const { set, input, sound, player, R } = this; input.sens = set.sensitivity; input.invert = set.invert; sound.volume(set.master, set.music, set.effects); if (v.third !== undefined) player.third = set.third; if (v === set || v.quality || v.saver) this.tune(); }
   free() { this.quiet = true; this.input.enabled = false; this.input.unlock(); }
-  map() { this.free(); this.sound.play('ui-open'); const { s, W } = this, here = W.sys; this.ui.map({ here: { seed: here.seed, name: here.name, star: here.star }, systems: reach(here.seed, s.visited), light: Math.floor(s.light), cost: WARP, onWarp: q => { if (s.light < WARP) { this.ui.toast('The jump needs ' + WARP + ' light. Relight a lantern or two.'); return; } this.ui.close(); this.warp(typeof q === 'object' ? q.seed : q); }, onClose: () => this.resume() }); }
+  // Kinds of world whose guardian has fallen, by the name on screen: the name of its flame, or '' where all lanterns burn but no flame was left.
+  beaten() { const { s } = this, W = {}; for (const [k, w] of Object.entries(s.landed)) if (w && w.label && [0, 1, 2, 3, 4].every(i => s.lit[k + '/' + i])) W[w.label] = ''; for (const k of s.flames) if (LABELS[k] && FLAMES[k]) W[LABELS[k]] = FLAMES[k].name; return W; }
+  map() { this.free(); this.sound.play('ui-open'); const { s, W } = this, here = W.sys; this.ui.map({ here: { seed: here.seed, name: here.name, star: here.star }, systems: reach(here.seed, s.visited), won: this.beaten(), light: Math.floor(s.light), cost: WARP, onWarp: q => { if (s.light < WARP) { this.ui.toast('The jump needs ' + WARP + ' light. Relight a lantern or two.'); return; } this.ui.close(); this.warp(typeof q === 'object' ? q.seed : q); }, onClose: () => this.resume() }); }
   // Choose a place to be led to. The choice is kept with the saved game until you are there.
   whereTo(back) {
     const { W, s, ship: S, player: P, body: b } = this, ship = this.mode === 'ship', L = b ? places(b, ship ? S.pos : P.pos, ship ? null : S.pos) : []; if (!L.length) { this.ui.toast(b && b.gas && this.port(b) ? `There are no lanterns here. Fly to ${this.port(b)} first.` : 'There are no lanterns here.'); return; }
