@@ -38,6 +38,8 @@ import { dune } from './dune.js';
 import { archipelago } from './archipelago.js';
 import { lumen } from './lumen.js';
 import { barren } from './barren.js';
+import { last } from './last.js';
 
 export const WARDENS = { verdant, ember, glacial, dune, archipelago, lumen, barren };
-export const wardenOf = kind => (Object.hasOwn(WARDENS, kind) ? WARDENS[kind] : COMMON);
+const ALL = { ...WARDENS, dark: last }; // the one at the dark star guards no kind of world
+export const wardenOf = kind => (Object.hasOwn(ALL, kind) ? ALL[kind] : COMMON);

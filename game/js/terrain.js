@@ -190,6 +190,12 @@ export function makeTerrain(T) {
       if (minW < 24 && h > 12) { const k = ss(0.02, 0.22, n0(x / 2300, y / 2300 + 17, z / 2300)); if (k > 0) { const p = (x * 0.62 + y * 0.35 + z * 0.7) / 58 + 3.2 * n0(x / 640, y / 640, z / 640) + 0.35 * n0(x / 75, y / 75, z / 75), id = Math.floor(p), f = Math.abs(p - id - 0.5), ln = ss(-0.12, 0.2, n0(x / 210 + id * 3.7, y / 210, z / 210)); h -= Math.min(24, (h - 12) * 0.8) * k * ln * (1 - ss(0.02, 0.05 + 0.1 * ln + minW / 90, f)); } } // sets of parallel cracks, bent the way the ice flows
     }
     if (T.flats && h > -30 && h < 15) { const k = ss(-30, -9, h) * (1 - ss(5, 15, h)); h += k * (h * 0.05 + 1.1 * n0(x / 230 + 3, y / 230, z / 230) + (minW < 30 ? 0.55 * n0(x / 58, y / 58, z / 58) : 0) - 0.12 - h); } // tidal flats: sand bars a hand's breadth above the water
+    if (T.spires) { // black glass: crystals with flat sides, each leaning its own way, in three sizes
+      const k = ss(0.004, 0.06, c); if (k > 0) for (let i = 0, w = T.spires, a = w * 0.62; i < 3 && w > minW * 0.7; i++, w *= 0.34, a *= 0.36) {
+        cell(x / w + i * 9.1, y / w, z / w, 0.9); const s = cI * 6.2832, t = cJ * 6.2832, ex = Math.sin(s), ey = Math.cos(s) * 0.8, ez = Math.cos(t); let m = 0; const A = [ex, ey, ez, ez, -ex, ey, ey, ez, -ex]; for (let j = 0; j < 9; j += 3) m = Math.max(m, Math.abs(cX * A[j] + cY * A[j + 1] + cZ * A[j + 2]));
+        h += k * a * (0.35 + 0.9 * cI) * Math.max(0, 1 - m * 2.3) * (i ? 1 : ss(0.1, 0.5, cJ));
+      }
+    }
     out.h = h; out.mtn = mm;
     if (wantMasks) {
       const mo = sat(0.5 + T.moist + 0.75 * n0(x / 34000, y / 34000 + 30, z / 34000) + 0.3 * n0(x / 5200, y / 5200, z / 5200) - ss(200, 2600, h) * 0.25 - 0.3 * rl);

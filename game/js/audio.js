@@ -20,6 +20,9 @@ export const SCENES = {
   giant: { root: 46, scale: 'lydian', bpm: 42, beats: 8, moves: [1, 4, -2, 1], colours: [[0, 4, 8, 9], [0, 2, 4, 8]], pad: 'warm', cut: 1150, choir: 'ah', lead: 'bowed', alt: 'glass', night: 'glass', reg: [53, 72], padReg: [46, 66], rest: 0.5, arp: 'glass', lv: 0.84 },
   space: { root: 48, scale: 'lydian', bpm: 40, beats: 8, moves: [4, 1, -2, 1, 2], colours: [[0, 4, 8, 9], [0, 2, 4, 8], [0, 4, 6, 8]], pad: 'warm', cut: 1250, choir: 'oo', lead: 'felt', alt: 'glass', night: 'felt', reg: [60, 79], padReg: [48, 69], rest: 0.55, arp: 'glass', stars: 0.55, lv: 0.96 }
 };
+// The dark star: almost nothing, low and slow. And the piece for the first sunrise there.
+SCENES.dark = { root: 41, scale: 'aeolian', bpm: 34, beats: 9, moves: [-2, 3, -1, 2], colours: [[0, 4, 8], [0, 4, 7, 8]], pad: 'bowed', cut: 520, lead: 'glass', alt: 'felt', night: 'glass', reg: [62, 79], padReg: [41, 60], rest: 0.75, lv: 0.95 };
+SCENES.dawn = { root: 48, scale: 'ionian', bpm: 54, beats: 8, moves: [3, 1, -2, 4, 1], colours: [[0, 4, 8, 9], [0, 2, 4, 8], [0, 4, 7, 9]], pad: 'warm', cut: 1900, choir: 'ah', lead: 'felt', alt: 'breath', night: 'felt', reg: [60, 84], padReg: [48, 72], rest: 0.16, arp: 'glass', stars: 0.6, roll: 1, lv: 1.2 };
 // Two more pieces for every place: another key, pace and choice of instruments. They take turns, with a breath of quiet in between.
 const more = (k, a, b) => { SCENES[k + '2'] = { ...SCENES[k], roll: 0, choir: '', ...a }; SCENES[k + '3'] = { ...SCENES[k], roll: 0, choir: '', ...b }; };
 more('verdant', { root: 45, scale: 'dorian', bpm: 66, moves: [3, -1, 2, -3], pad: 'bowed', cut: 1300, lead: 'wood', alt: 'breath', night: 'felt', roll: 1, lv: 1.0 }, { root: 55, scale: 'ionian', bpm: 46, moves: [3, 1, -2, 4], choir: 'oo', lead: 'breath', alt: 'felt', night: 'felt', reg: [59, 78], rest: 0.4, arp: 'glass' });
@@ -41,11 +44,12 @@ SCENES.warden3 = { ...WAR, root: 41, scale: 'hijaz', bpm: 108, moves: [1, -1, 3,
 const AIR = {
   verdant: { wind: 1, leaf: 1, bugs: 1, chime: 0, tone: 480 }, archipelago: { wind: 1, leaf: 0.8, bugs: 0.6, chime: 0, tone: 560 }, dune: { wind: 1.1, leaf: 0.1, bugs: 0.3, chime: 0, tone: 700 },
   glacial: { wind: 1.15, leaf: 0, bugs: 0, chime: 0.45, tone: 820 }, ember: { wind: 0.8, leaf: 0, bugs: 0, chime: 0, tone: 300, lava: 1 }, lumen: { wind: 0.7, leaf: 0.55, bugs: 0.35, chime: 1, tone: 520 },
-  barren: { wind: 0, leaf: 0, bugs: 0, chime: 0, tone: 300 }, giant: { wind: 1.3, leaf: 0, bugs: 0, chime: 0, tone: 260, least: 0.9 }
+  barren: { wind: 0, leaf: 0, bugs: 0, chime: 0, tone: 300 }, giant: { wind: 1.3, leaf: 0, bugs: 0, chime: 0, tone: 260, least: 0.9 },
+  dark: { wind: 0, leaf: 0, bugs: 0, chime: 0, tone: 240 }, dawn: { wind: 0, leaf: 0, bugs: 0, chime: 0, tone: 240 }
 };
 const LABEL = { tidal: 'archipelago', arid: 'dune', volcanic: 'ember', luminous: 'lumen', gas: 'giant', 'gas giant': 'giant', ice: 'glacial', moon: 'barren' };
 const ALIAS = { 'pulse-on': 'pulseOn', 'pulse-off': 'pulseOff', uiMove: 'ui-move', uiOpen: 'ui-open', uiSelect: 'ui-select', 'land-ship': 'touchdown' };
-export const EFFECTS = ['step', 'jump', 'land', 'jet', 'splash', 'scan', 'discover', 'crystal', 'lantern', 'awaken', 'takeoff', 'touchdown', 'boost', 'pulseOn', 'pulseOff', 'warp', 'ui-move', 'ui-open', 'ui-select', 'mount', 'share', 'scrape', 'scorch', 'sweep', 'gather', 'wave', 'turn', 'burst', 'dodge', 'parry', 'burn', 'hurt', 'foes', 'warden', 'slam', 'fall', 'wake', 'root', 'toll', 'answer'];
+export const EFFECTS = ['step', 'jump', 'land', 'jet', 'splash', 'scan', 'discover', 'crystal', 'lantern', 'awaken', 'takeoff', 'touchdown', 'boost', 'pulseOn', 'pulseOff', 'warp', 'ui-move', 'ui-open', 'ui-select', 'mount', 'share', 'scrape', 'scorch', 'sweep', 'gather', 'wave', 'turn', 'burst', 'dodge', 'parry', 'burn', 'hurt', 'foes', 'warden', 'slam', 'fall', 'wake', 'root', 'toll', 'answer', 'heart'];
 export const VOICES = ['flute', 'bell', 'horn', 'chirp', 'choir', 'click'];
 export const SURFACES = ['grass', 'soil', 'sand', 'rock', 'snow', 'ice', 'water', 'ash', 'crystal', 'metal'];
 export const LIMITS = { music: 54, fx: 18, voice: 7, amb: 12, ui: 4 };
@@ -483,6 +487,8 @@ const FX = {
   hurt: { gap: 0.12, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.2, pri: 3 }); n.osc(t, { f: 118, to: 44, glide: 0.16, a: 0.005, h: 0.02, r: 0.1, g: 0.34 }); n.noise(t, { n: 'brown', lp: 900, lpTo: 240, sweep: 0.25, a: 0.006, h: 0.04, r: 0.12, g: 0.36 }); n.osc(t + 0.02, { f: 233, to: 220, glide: 0.4, wave: 'warm', a: 0.03, h: 0.1, r: 0.18, g: 0.06, lp: 900 }); n.done(); } },
   foes: { gap: 1, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.7, pri: 2 }); n.noise(t, { n: 'brown', bp: 180, bpTo: 420, sweep: 1.4, q: 1.2, a: 0.8, h: 0.3, r: 0.4, g: 0.4 }); [98, 104].forEach(q => n.osc(t + 0.2, { f: q, to: q * 0.94, glide: 1.6, wave: 'warm', a: 0.6, h: 0.5, r: 0.5, g: 0.1, lp: 700 })); n.done(); } },
   warden: { gap: 1, f(S, t, o, g, pan) { const n = N_(S, t, { gain: g, pan, wet: 0.8, pri: 5 }); [55, 58.3, 82].forEach((q, i) => n.osc(t + i * 0.18, { f: q * 1.12, to: q, glide: 1.2, wave: 'warm', a: 0.35, h: 1.1, r: 0.6, g: 0.14, lp: 600 })); n.noise(t, { n: 'brown', lp: 200, lpTo: 700, sweep: 1.1, a: 0.6, h: 0.4, r: 0.5, g: 0.36 }); for (let i = 0; i < 5; i++) n.tine(t + 0.3 + i * 0.16, 'wood', 40 + S.r.int(0, 7), 0.12); n.done(); } },
+  // One heartbeat, alone in the dark: everything else falls silent for it.
+  heart: { gap: 2, f(S, t, o, g) { S.score?.dip(0.03, t, 3.2); const n = N_(S, t, { gain: g, wet: 0.5, pri: 9 }); [[0, 1], [0.34, 0.7]].forEach(([d, k]) => { n.osc(t + d, { f: 74, to: 38, glide: 0.14, a: 0.006, h: 0.03, r: 0.22, g: 0.7 * k }); n.noise(t + d, { n: 'brown', lp: 240, lpTo: 90, sweep: 0.3, a: 0.006, h: 0.03, r: 0.2, g: 0.4 * k }); }); n.done(); } },
   // Rootlight: wood that stretches, and small dry knocks running outward.
   root: { gap: 0.6, f(S, t, o, g, pan) { const P = S.chordTones(48, 76), n = N_(S, t, { gain: g, pan, wet: 0.45, pri: 3 }); n.osc(t, { f: 62, to: 104, glide: 0.5, wave: 'warm', a: 0.05, h: 0.25, r: 0.4, g: 0.16, lp: 500 }); n.noise(t, { n: 'brown', bp: 180, bpTo: 900, sweep: 0.55, q: 2.2, a: 0.04, h: 0.25, r: 0.3, g: 0.34 }); for (let i = 0; i < 7; i++) n.tine(t + 0.03 + i * 0.06 + 0.02 * S.r(), 'wood', P[Math.min(P.length - 1, i)], 0.15 - 0.012 * i); n.done(); } },
   // Toll: one deep bell struck three times, each softer. The times are those of flames/ember.js.

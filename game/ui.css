@@ -395,3 +395,11 @@
   .fl .gain.go { animation: hold 2.4s step-end !important; } .fl .hitarc.go { animation: hold .8s step-end !important; } }
 @keyframes hold { from { opacity: var(--k, 1); } to { opacity: 0; } }
 @media (max-width: 1240px) { .fl.fighting .cards { top: calc(112 * var(--u)); } .fl .fight .line { width: calc(340 * var(--u)); } .fl .fight::before { left: calc(-62 * var(--u)); right: calc(-62 * var(--u)); } }
+/* the end: names of the lanterns passing in the sky, then the title */
+.fl .farewell { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.fl .lampname { position: absolute; top: 44%; transform: translateX(-50%); font-family: var(--face); font-size: calc(30 * var(--u)); color: var(--c, #fff); text-shadow: 0 0 calc(16 * var(--u)) rgba(6, 6, 20, .8), 0 1px 3px rgba(6, 6, 20, .7); text-align: center; white-space: nowrap; opacity: 0; animation: pass 8.5s linear both; }
+.fl .lampname small { display: block; font-size: calc(14 * var(--u)); letter-spacing: .12em; color: #fff; opacity: .75; margin-top: calc(3 * var(--u)); }
+@keyframes pass { 0% { opacity: 0; transform: translate(-50%, 0); } 18% { opacity: 1; } 68% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, calc(-250 * var(--u))); } }
+.fl .farewell h1 { position: absolute; top: 32%; left: 0; right: 0; text-align: center; font-size: calc(112 * var(--u)); line-height: 1; color: #fff; text-shadow: 0 0 calc(40 * var(--u)) rgba(20, 10, 30, .6); animation: farewell 10s ease both; }
+@keyframes farewell { 0% { opacity: 0; } 25%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fl .lampname { animation-name: passstill; } @keyframes passstill { 0%, 100% { opacity: 0; } 18%, 68% { opacity: 1; } } }

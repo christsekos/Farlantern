@@ -2,7 +2,7 @@
 // Same vertex format as meshes.js: pos 3f, normal 3f, colour 4ub (a = glow), ext 4ub (bone and surface kind, translucency, roughness, metal).
 // ext.x = (bone + (kind + 0.5) / 8) / 16, so the bone is int(x * 16) as before and the left-over fraction names the surface (KIND).
 import { MB } from './meshes.js';
-import { rng, hex, norm, cross, add, sub, mul, mad, dot, len, dist, mix, mix3, clamp, ss, rotAxis, anyPerp, TAU } from './math.js';
+import { rng, hash, hex, norm, cross, add, sub, mul, mad, dot, len, dist, mix, mix3, clamp, ss, rotAxis, anyPerp, TAU } from './math.js';
 
 const PI = Math.PI, HALF = PI / 2, X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 export const KIND = { plain: 0, paint: 1, metal: 2, cloth: 3, stone: 4, glass: 5, rubber: 6, crystal: 7 };
@@ -382,6 +382,30 @@ export function drawLantern(R, M, L, k, t, cam, o = {}) {
 }
 // The whole lantern as one light mesh, asleep (0) or open (1), for the distance.
 export function lanternFar(k = 0) { const I = { r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1] }; return farMesh(joinMeshes([{ mesh: lanternMesh() }, ...lanternParts().map(p => { const q = poseLantern(p, k, 0, I, [0, 0, 0], {}); return { mesh: p.mesh, f: q.f, p: q.p }; })]), 0.42); }
+
+/* ---------- the seven empty lanterns of the dark star: one shaped for each kind of world, about as tall as two people ---------- */
+export const RINGLAMP = { heart: 2.35, top: 4.4 };
+const NIGHTSTONE = mat('#23252c', 0.42, 0, 'stone'), NIGHTSLAB = mat('#15171c', 0.3, 0, 'stone'), SEAM = mat([1, 0.9, 0.75], 0.3, 0, 'crystal', { gl: 0.5 });
+const SHAPE = {
+  // a bud of six ribbed leaves
+  verdant(b, r) { const LEAF = mat('#3d5a44', 0.55, 0.3, 'metal'); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, w = 0.34; b.sheet((u, v) => { const s = (v - 0.5) * 2, R = 0.5 + 0.72 * Math.sin(PI * Math.min(1, u * 0.93 + 0.05)) - 0.1 * s * s * u, k = a + 0.5 * u + s * w * Math.sin(PI * Math.min(1, u * 0.8 + 0.2)) * (1 - 0.3 * u) / Math.max(R, 0.3) * 0.75; return polar(k, R, 1.15 + 2.9 * u); }, spread(0, 1, 14), spread(0, 1, 5), LEAF, { out: hub }); b.pipe(Array.from({ length: 11 }, (_, k) => { const u = k / 10; return polar(a + 0.5 * u, 0.53 + 0.74 * Math.sin(PI * Math.min(1, u * 0.93 + 0.05)), 1.1 + 3.05 * u); }), t => 0.06 * (1 - 0.75 * t), PATINA, 6); } },
+  // upright splinters of ice, leaning out round the middle
+  glacial(b, r) { const ICE = mat('#9fb9cc', 0.12, 0, 'crystal', { tr: 0.6 }); for (let i = 0; i < 13; i++) { const big = i < 6, a = i / (big ? 6 : 7) * TAU + (big ? 0 : 0.4), q = big ? 0.98 : 1.18, l = big ? r.range(1.3, 1.75) : r.range(0.5, 0.95), z = norm([Math.cos(a) * (big ? 0.2 : 0.55), 1, Math.sin(a) * (big ? 0.2 : 0.55)]), x = norm(cross(polar(a, 1, 0), z)); b.box(mad(polar(a, q, 1.0), z, l * 0.9), [big ? 0.17 : 0.12, big ? 0.13 : 0.09, l], ICE, { R: [x, cross(z, x), z], bev: 0.03, tx: 0.12, ty: 0.12, wear: 0 }); } },
+  // a shell that winds round the light and opens like a breaking wave
+  archipelago(b, r) { const SHELL = mat('#d9cdb4', 0.3, 0, 'stone'); b.sheet((u, v) => { const a = u * TAU * 1.35 - 0.6, R = mix(1.25, 0.72, u) + 0.2 * Math.sin(PI * v), y = mix(1.05, 1.7, u * u) + v * mix(1.7, 2.6, u) + 0.16 * Math.sin(a * 2); return polar(a, R + 0.28 * v * v, y); }, spread(0, 1, 46), spread(0, 1, 8), SHELL, { out: hub }); b.sheet((u, v) => { const a = u * TAU * 1.35 - 0.6, R = mix(1.25, 0.72, u) + 0.2 * Math.sin(PI * v), y = mix(1.05, 1.7, u * u) + v * mix(1.7, 2.6, u) + 0.16 * Math.sin(a * 2); return polar(a, R + 0.28 * v * v - 0.05, y); }, spread(0, 1, 46), spread(0, 1, 8), IVORY, { out: p => [-p[0], 0, -p[2]] }); b.pipe(Array.from({ length: 30 }, (_, k) => { const u = k / 29, a = u * TAU * 1.35 - 0.6; return polar(a, mix(1.25, 0.72, u) + 0.255, mix(1.05, 1.7, u * u) + mix(1.7, 2.6, u) + 0.16 * Math.sin(a * 2)); }), 0.05, GOLD, 6); },
+  // wind-worn pillars under a cap, with the light between them
+  dune(b, r) { const SAND = mat('#8d6746', 0.85, 0, 'stone'), CAP = mat('#6f4d35', 0.8, 0, 'stone'); for (let i = 0; i < 5; i++) { const a = (i + 0.5) / 5 * TAU, p = polar(a, 0.95, 1.0); b.lathe(p, Y, [[0.28, 0], [0.24, 0.35], [0.15, 0.9], [0.13, 1.35], [0.2, 1.85], [0.3, 2.25]], SAND, 12); } b.lathe([0, 3.2, 0], Y, [[0.5, 0], [1.3, 0.02], [1.42, 0.14], [1.38, 0.3], [1.15, 0.38], [1.1, 0.5], [0.95, 0.62], [0.55, 0.72], [0.5, 0.95], [0.3, 1.1], [0.001, 1.14]], CAP, 24); },
+  // a hanging bell on a bent stem, its drops around the light
+  lumen(b, r) { const FLESH = mat('#6a5f92', 0.4, 0, 'plain', { tr: 0.5 }), STEM = mat('#4b4568', 0.55, 0, 'plain'); b.pipe(curve([[-1.0, 1.0, 0], [-1.3, 2.0, 0], [-1.15, 3.2, 0], [-0.5, 4.0, 0], [0, 3.95, 0]], 16), t => 0.16 * (1 - 0.4 * t), STEM, 9); b.lathe([0, 3.0, 0], Y, [[1.18, -0.05], [1.3, 0.08], [1.22, 0.35], [0.95, 0.7], [0.5, 0.98], [0.001, 1.06]], FLESH, 28); b.lathe([0, 3.0, 0], Y, [[0.001, 0.84], [0.45, 0.78], [0.85, 0.55], [1.1, 0.25], [1.18, -0.05]], FLESH, 28); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, l = r.range(0.35, 0.95), p = polar(a, 1.16, 2.98); b.pipe([p, mad(p, Y, -l * 0.5), mad(p, Y, -l)], 0.018, STEM, 5); b.orb(mad(p, Y, -l - 0.07), [0.06, 0.1, 0.06], SEAM, 8); } },
+  // broken stones that stand in a circle and do not touch
+  barren(b, r) { const ROCK = mat('#5e5852', 0.9, 0, 'stone'); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, y = [1.45, 2.3, 1.6, 2.9, 1.5, 2.5, 3.3][i], l = [0.55, 0.8, 0.5, 0.75, 0.6, 0.85, 0.6][i], z = norm([Math.cos(a) * r.range(-0.35, 0.1), 1, Math.sin(a) * r.range(-0.35, 0.1)]), x = norm(cross(polar(a, 1, 0), z)); b.box(polar(a, 1.12, y), [0.36, 0.2, l], ROCK, { R: [x, cross(z, x), z], bev: 0.07, tx: r.range(0.45, 0.9), ty: r.range(0.5, 1) }); } },
+  // a kiln: eight bent staves with the fire seen through the gaps, and three horns
+  ember(b, r) { const CLAY = mat('#3a2a26', 0.75, 0, 'stone'), IRON = mat('#2c2b2e', 0.45, 0.8, 'metal'); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; b.pipe(curve([polar(a, 0.95, 1.0), polar(a, 1.3, 1.7), polar(a, 1.22, 2.6), polar(a, 0.75, 3.3)], 10), t => 0.2 - 0.05 * t, CLAY, 7, { wx: 1.25, wy: 0.7 }); } for (const [y, q] of [[1.35, 1.34], [2.75, 1.3]]) b.lathe([0, y, 0], Y, [[q, -0.06], [q + 0.05, 0], [q, 0.06]], IRON, 32); b.lathe([0, 3.2, 0], Y, [[0.85, 0], [0.9, 0.12], [0.6, 0.3], [0.5, 0.28], [0.45, 0]], CLAY, 24); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.3; b.pipe(curve([polar(a, 0.7, 3.4), polar(a, 1.05, 3.75), polar(a, 1.0, 4.35)], 8), t => 0.13 * (1 - 0.85 * t), IRON, 7); } }
+};
+export function ringLampMesh(kind) {
+  const b = new Kit(), r = rng(hash(kind.length * 31 + kind.charCodeAt(0), 77)); b.wear = 0.5; b.lathe([0, 0, 0], Y, [[1.75, -0.5], [1.75, 0.16], [1.7, 0.2], [1.5, 0.2], [1.5, 0.42, NIGHTSLAB], [1.46, 0.46], [1.3, 0.46], [1.22, 0.62, NIGHTSTONE], [1.12, 0.96], [1.2, 1.04], [1.16, 1.1], [0.75, 1.1], [0.5, 1.0, NIGHTSLAB], [0.001, 0.96]], NIGHTSTONE, 36);
+  SHAPE[kind](b, r); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; b.strip((u, v) => polar(mix(a - 0.12, a + 0.12, v), u, 0.2), t => [mix(1.52, 1.7, t), 0.5], 0.05, 0.01, 2, SEAM, { out: Y }); } return b.occlude({ cell: 0.12, reach: 1.3, low: 0.3, tone: [1, 0.98, 0.95] }).done();
+}
 
 /* ---------- crystal: a cluster about a metre tall, origin on the ground ---------- */
 export function crystalMesh(col = [0.32, 0.78, 1], seed = 7, lod = 0) {

@@ -1,18 +1,20 @@
 // The simulated world: which system we are in, the sun, planetshine, and where things stand.
 import { swell } from './sea.js';
 import { makeSystem, lampNames, FLAMES } from './universe.js';
+import { placeRing } from './darkstar.js';
 import { rng, hash, norm, sub, add, mul, mad, dot, cross, len, flat, rotAxis, anyPerp, clamp, ss, mix, TAU } from './math.js';
 
 export const DAY = 2400; // seconds for one full day
 export class World {
   constructor(renderer) { this.R = renderer; this.t = 0; this.seaT = 0; this.sys = null; }
-  load(seed) {
-    this.sys = makeSystem(seed); this.R.setSystem(this.sys); this.star = this.sys.star; this.sunCol = mul(this.star.col, 20);
+  load(seed, ended) {
+    this.sys = makeSystem(seed, ended); this.held = null; this.R.setSystem(this.sys); this.star = this.sys.star; this.sunCol = mul(this.star.col, 20);
     this.axis = norm([0.25, 1, 0.12]); this.s0 = norm(cross(this.axis, [0, 0, 1])); this.t = DAY * 0.1; for (const b of this.sys.bodies) this.placeLanterns(b); return this.sys;
   }
   // Rotate the sky so the sun stands in direction d right now.
   setSun(d, axis) { this.axis = axis || flat(this.axis, d); this.s0 = d; this.t = 0; }
-  sun() { return rotAxis(this.s0, this.axis, (this.t / DAY) * TAU); }
+  // held: the sun stands still in this direction, or there is none at all.
+  sun() { return this.held || rotAxis(this.s0, this.axis, (this.t / DAY) * TAU); }
   sunRot() { const a = (this.t / DAY) * TAU, c = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => rotAxis(v, this.axis, a)), m = c.flat(); return { m, inv: [c[0][0], c[1][0], c[2][0], c[0][1], c[1][1], c[2][1], c[0][2], c[1][2], c[2][2]] }; }
   nearest(p) { let b = null, m = Infinity; for (const x of this.sys.bodies) { const d = len(sub(p, x.pos)) - x.R; if (d < m) { m = d; b = x; } } return b; }
   dir(b, p) { return norm(sub(p, b.pos)); }
@@ -24,7 +26,7 @@ export class World {
   at(b, d, h) { return mad(b.pos, d, b.R + h); }
   normal(b, d, e = 1.2) { const t = anyPerp(d), s = cross(d, t), k = e / b.R, h = b.terrain.height(d), a = b.terrain.height(norm(mad(d, t, k))), c = b.terrain.height(norm(mad(d, s, k))); return norm(mad(mad(d, t, -(a - h) / e), s, -(c - h) / e)); }
   placeLanterns(b) {
-    b.lanterns = []; if (b.gas) return; const r = rng(hash(b.seed, 404));
+    b.lanterns = []; if (b.dark) placeRing(this, b); if (b.gas || b.dark) return; const r = rng(hash(b.seed, 404));
     for (let i = 0; i < 5; i++) for (let k = 0; k < 90; k++) {
       const d = r.dir(); if (Math.abs(d[1]) > 0.86) continue; const h = b.terrain.height(d); if (h < 6 || h > 1700) continue;
       const n = this.normal(b, d, 14); if (dot(n, d) < 0.97) continue; const f = flat(r.dir(), d); b.lanterns.push({ id: b.key + '/' + i, d, h, p: this.at(b, d, h), f: { f, u: d, r: norm(cross(f, d)) }, lit: false }); break;

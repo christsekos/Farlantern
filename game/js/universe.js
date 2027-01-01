@@ -70,6 +70,22 @@ const BIOMES = {
   }
 };
 
+// The world at the hole in the stars. It is none of the seven kinds, so it stands outside the table and no system is ever drawn from it.
+const GLASS = {
+  label: 'Black glass', T: { bias: -0.06, contW: 15000, ocean: 90, plain: 260, hill: 26, hillW: 1400, spires: 900, mtn: 620, mtnW: 5200, mLo: -0.1, mHi: 0.35, moist: -0.5, forest: -1, temp: 0.2, roll: 0 }, sea: 3, wind: 0,
+  pals: [{ g: ['#0b0c10', '#101218', '#0a0b0f'], rock: ['#08090c', '#15171e'], sand: '#0c0d11', soil: '#090a0d', snow: '#1a1d26', leaf: ['#ffffff', '#ffffff', '#ffffff'], bark: '#0a0b0e', sea: ['#020306', '#0a1020'], sky: [1, 1, 1] }],
+  trees: [], plants: [], grass: 0, atm: null, cloud: null, fauna: 0
+};
+export const DARK = 7770777; // beyond every seed a star can have
+export const HOLE = norm([-0.446, -0.841, -0.305]); // where it is among the stars, in every sky: well up all through the first night
+// ended: its star burns.
+function makeDark(ended) {
+  const r = rng(hash(DARK, 1)), w = makeWorld(DARK, 'dark', r, 65536, { pal: 0 }); Object.assign(w, { name: 'The dark star', dark: true, pos: [0, 0, 0], id: 0, lanterns: [], key: DARK + ':0' });
+  return { seed: DARK, name: ended ? 'Farlantern' : '', dark: !ended, heart: true, star: ended ? { cls: 'golden', col: [1, 0.9, 0.74] } : { cls: 'dark', col: [0, 0, 0] }, bodies: [w], neb: [norm([0.3, 0.9, 0.25]), norm([1, 0.1, -0.4])], nebCol: ['#3a6cff', '#ff7a5a'].map(hex) };
+}
+// What the star chart knows of it.
+export const darkOnChart = (flames, ended, seen) => ({ seed: DARK, hole: true, open: ended || flames.length >= 7, lit: ended, name: ended ? 'Farlantern' : '', star: ended ? { cls: 'golden', col: [1, 0.9, 0.74] } : { cls: 'dark', col: [0, 0, 0] }, worlds: [], ly: 14, x: -0.62, y: -0.72, back: true, visited: !!seen, flames });
+
 const GAS = [
   ['#e8d5b0', '#c98f5a', '#f5ead2', '#9a5a3a'], ['#a8c8d8', '#5a88b0', '#e0eef2', '#38588c'],
   ['#e0b8a8', '#b0687a', '#f8e0d0', '#70405c'], ['#c8d8b8', '#6fa08c', '#eef4dc', '#3c6c64']];
@@ -87,7 +103,7 @@ function leafKinds(w, r) {
   return K;
 }
 function makeWorld(seed, kind, r, F, o = {}) {
-  const B = BIOMES[kind], R = F * 2 / Math.PI, k = R / 417000, pal = o.pal != null ? B.pals[o.pal] : r.pick(B.pals), P = {};
+  const B = BIOMES[kind] || GLASS, R = F * 2 / Math.PI, k = R / 417000, pal = o.pal != null ? B.pals[o.pal] : r.pick(B.pals), P = {};
   for (const q in pal) P[q] = q === 'sky' ? pal[q] : Array.isArray(pal[q]) ? pal[q].map(hex) : hex(pal[q]);
   const pi = B.pals.indexOf(pal), w = {
     kind, label: B.label, seed, F, R, pal: P, biome: B, name: makeName(r), sea: B.sea, dry: !B.sea,
@@ -120,7 +136,8 @@ function makeGiant(seed, r, F, ringed, o = {}) {
 const STARS = [
   { cls: 'amber', col: [1, 0.86, 0.68] }, { cls: 'white', col: [1, 0.97, 0.92] }, { cls: 'gold', col: [1, 0.92, 0.79] }, { cls: 'blue-white', col: [0.84, 0.91, 1] }, { cls: 'rose', col: [1, 0.78, 0.66] }];
 
-export function makeSystem(seed) {
+export function makeSystem(seed, ended = false) {
+  if (seed === DARK) return makeDark(ended);
   const r = rng(hash(seed, 1234)), home = seed === 1, star = home ? STARS[2] : r.pick(STARS), bodies = [];
   const sys = { seed, name: home ? 'Halcyra' : makeName(r), star, bodies, neb: [r.dir(), r.dir()], nebCol: (c => home ? ['#3f86ff', '#ff5c94'] : c)(r.pick([['#3a6cff', '#ff5a8a'], ['#20c0b0', '#7a50ff'], ['#ff8a40', '#c03a90'], ['#50a0ff', '#40e0a0'], ['#ff6a50', '#4060ff']])).map(hex) };
   // A ringed giant with close moons, then scattered worlds further out.
@@ -154,7 +171,7 @@ export const neighbours = seed => around(seed).map(q => ({ ...makeSystemLite(q.s
 // Every star that can be travelled to from here: the nine round it, the one it was first reached from, and always the first star of all.
 // visited: {seed: the seed it was first reached from}. Older saves hold 1 everywhere, which is the first star, so they get the way home too.
 export function reach(seed, visited = {}) {
-  const out = neighbours(seed).map(q => ({ ...q, visited: !!visited[q.seed] })), from = s => { const p = Math.floor(Number(visited[s])); return p >= 1 && p !== s ? p : 1; };
+  const out = (seed === DARK ? [] : neighbours(seed)).map(q => ({ ...q, visited: !!visited[q.seed] })), from = s => { const p = Math.floor(Number(visited[s])); return p >= 1 && p !== s ? p : 1; };
   const back = to => { // the way there, hop by hop, gives its true direction and distance
     let x = 0, y = 0, s = seed; for (let n = 0; s !== to && n < 400; n++) { const p = from(s), q = around(p).find(q => q.seed === s), l = q ? Math.hypot(q.x, q.y) : 1, a = hash(s, 91) % 628 / 100; x -= q ? q.x / l * q.ly : Math.cos(a) * 18; y -= q ? q.y / l * q.ly : Math.sin(a) * 18; s = p; }
     const ly = Math.max(3, Math.hypot(x, y)); if (!out.some(q => q.seed === to)) out.push({ ...makeSystemLite(to), x: x || 1e-3, y, ly, visited: true, back: true }); };
@@ -164,6 +181,7 @@ function makeSystemLite(seed) { const s = makeSystem(seed); return { seed, name:
 
 // Which things grow where. Slots 0-2 trees, 3-5 plants, 6 boulders, 7 stones, 8 crystals.
 export function scatterRules(w) {
+  if (w.kind === 'dark') return { big: [{ slot: 6, dens: 0.05, mo0: -1, mo1: 2, forest: 0, h0: 2, h1: 1e5, slope: 1.6, s0: 0.8, s1: 12, sink: 0.15, zone: 320, zo: 5, z0: -0.12, zmin: 0.06 }], small: [{ slot: 7, dens: 0.05, mo0: -1, mo1: 2, forest: 0, h0: 1, h1: 1e5, slope: 1.8, s0: 0.12, s1: 0.9, sink: 0.22, zone: 38, zo: 61, zmin: 0.25 }] };
   const big = [], small = [], B = w.kind, tree = w.flora.filter(f => f.type === 'tree'), plant = w.flora.filter(f => f.type === 'plant');
   const lush = { verdant: 1, archipelago: 0.9, lumen: 0.8, dune: 0.05, glacial: 0.7, ember: 0.12 }[B] || 0;
   const S = { bloom: [5, 17], umbrella: [6, 18], spire: [5, 24], frond: [5, 13], coil: [5, 19], sail: [4, 13], vessel: [5, 15], coral: [3, 8], fan: [3, 9], column: [3, 8], bubble: [4, 10], shard: B === 'glacial' ? [3, 16] : [4, 17] };
