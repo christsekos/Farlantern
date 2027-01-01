@@ -8,13 +8,13 @@
 //   gift    it lies there, small. The traveller gives the light itself.
 //   over    the star takes light: ending.js.
 //   quiet   after the end. Holding E in the middle begins it again.
-import { TAU, clamp, sat, ss, mix, damp, add, sub, mul, mad, dot, cross, len, dist, norm, anyPerp } from './math.js';
+import { TAU, clamp, sat, ss, mix, damp, add, sub, mul, mad, dot, cross, len, dist, norm, anyPerp, frame } from './math.js';
 import { FLAMES, KINDS } from './flames/index.js';
 import { RING } from './darkstar.js';
 import { flare, halo, strand } from './flames/common.js';
 import { level, tang } from './wardens/common.js';
 
-export const DARKFIGHT = { near: 24, far: 130, guard: 11, last: 30, armor: 0.14, force: 1.25, sunk: 6, hold: 0.9, heal: 10, wake: 60, out: 6.5, cool: 7, help: 8.5, knot: 25 };
+export const DARKFIGHT = { near: 24, far: 130, guard: 11, last: 30, armor: 0.14, force: 1.25, sunk: 6, hold: 0.9, heal: 10, wake: 60, out: 6.5, cool: 12, pause: 7, help: 8.5, knot: 25 };
 const C = DARKFIGHT;
 
 export class Course {
@@ -23,7 +23,7 @@ export class Course {
   // The flames the traveller still has here.
   left(own) { return this.mode === 'quiet' || this.mode === 'over' ? own : own.filter(k => !this.given.has(k)); }
   get fighting() { return this.mode === 'one' || this.mode === 'two'; }
-  get size() { return this.mode === 'two' || this.mode === 'gift' || this.mode === 'over' ? 2.3 : mix(16.5, 4.2, this.given.size / 7); }
+  get size() { return this.mode === 'gift' || this.mode === 'over' ? 3.1 : this.mode === 'two' ? 2.3 : mix(16.5, 4.2, this.given.size / 7); }
   // ---- the turns of it
   rise(off) {
     const A = this.A, H = this.H; A.list.length = A.queue.length = A.zones.length = 0; const e = (this.e = A.spawn('warden', H.d, { siege: true })); if (!e) return; this.mode = off ? (this.given.size < 7 ? 'one' : 'gift') : this.given.size < 7 ? 'one' : 'two'; this.t = 0; this.arm(e);
@@ -57,8 +57,8 @@ export class Course {
   }
   // A burning lantern acts when the warden comes too near. Each in the way of its own world; all of them leave it open for a moment.
   help(e, h) {
-    const A = this.A; if (e.state === 'stun' || e.state === 'shed' || e.state === 'rise' || e.state === 'rest') return; for (const L of this.b.seven) {
-      if (!L.lit || L.out > 0 || L.cool > 0 || dist(L.p, e.pos) > C.help) continue; L.cool = C.cool; const v = level(sub(e.pos, L.p), e.up, e.f), k = L.kind; A.zones.length = 0; e.state = 'stun'; e.t = 0; e.wind = e.strike = 0; e.stunT = { verdant: 2.6, barren: 2.1 }[k] || 1.6; A.taught.lamps = 1;
+    const A = this.A; if ((this.helpT = (this.helpT || 0) - h) > 0 || e.state === 'stun' || e.state === 'shed' || e.state === 'rise' || e.state === 'rest') return; for (const L of this.b.seven) {
+      if (!L.lit || L.out > 0 || L.cool > 0 || dist(L.p, e.pos) > C.help) continue; L.cool = C.cool; this.helpT = C.pause; const v = level(sub(e.pos, L.p), e.up, e.f), k = L.kind; A.zones.length = 0; e.state = 'stun'; e.t = 0; e.wind = e.strike = 0; e.stunT = { verdant: 2.6, barren: 2.1 }[k] || 1.6; A.taught.lamps = 1;
       if (k === 'ember' || k === 'archipelago') e.vel = add(e.vel, mul(v, 9)); if (k === 'barren') e.vel = add(e.vel, mul(v, -7)); if (k === 'glacial') { e.slowT = 7; e.slowK = 0.5; } if (k === 'lumen') for (let i = 0; i < 3; i++) { const a = i / 3 * TAU, x = anyPerp(e.up), y = cross(e.up, x); A.drop({ p: mad(mad(mad(L.p, v, 4), x, Math.cos(a) * 2), y, Math.sin(a) * 2), T: 9, light: 3, col: L.col }); } if (k === 'dune') A.hurt(e, 1.2, L.p, 0);
       this.shows.push({ L, t: 0 }); A.say('sound', { name: 'foes', gain: 0.8 }); A.say('helped', { kind: k, pos: [...e.pos] }); return;
     }
@@ -79,11 +79,18 @@ export class Course {
   }
   again() { this.given.clear(); for (const L of this.b.seven) { L.lit = false; L.out = L.cool = 0; } this.mode = 'wait'; }
   get fight() { const e = this.e; if (!e || !this.fighting || this.A.off) return null; const g = this.given.size; return { kind: 'warden', name: 'The last warden', step: this.mode === 'two' ? 3 : g > 3 ? 2 : 1, steps: 3, value: this.mode === 'two' ? sat(0.7 + 0.3 * e.hurt) : sat((g + (e.state === 'sunk' ? 1 : e.hurt)) / 7 * 0.7) }; }
+  // What the eye should turn to: whoever lies there, once the traveller is close.
+  get show() { const e = this.e; return e && this.mode === 'gift' && dist(e.pos, this.A.me.foot) < 9 ? { p: mad(e.pos, e.up, 0.7), d: 8, top: 1.4 } : null; }
+  // While the light is given the view goes round to the side and sees both.
+  shot(cam, dt) {
+    const e = this.e, m = this.A.me, k = (this.turnK = mix(this.turnK || 0, this.mode === 'gift' && this.keep > 0 && e ? 1 : 0, damp(1.5, dt))); if (k < 0.004 || !e) { this.sideV = null; return; }
+    const a = mad(m.foot, m.up, 1), to = tang(sub(e.pos, m.foot), m.up), l = len(to) || 1, v = mul(to, 1 / l), s = (this.sideV ||= (x => mul(x, dot(x, cam.f.r) >= 0 ? 1 : -1))(norm(cross(v, m.up)))), mid = mad(mad(a, v, l * 0.55), m.up, -0.15), p = this.A.ground(mad(mad(mid, s, 4.3), v, -1.2)), q = mad(p, m.up, 1.35), d = norm(sub(mid, q)), w = k * k * (3 - 2 * k); cam.pos = mix3v(cam.pos, q, w); cam.f = frame(norm(mix3v(cam.f.f, d, w)), m.up);
+  }
   get hint() { const A = this.A, e = this.e; if (!e || A.off) return null; if (e.state === 'sunk' && (A.taught.give || 0) < 1) return 'It is open: hold E at one of the empty lanterns'; if (this.mode === 'two' && !A.taught.lamps && this.t > 2) return 'Lead it to the lanterns that burn'; return null; }
 
   // ---- what the warden does when it does not fight. True when this was all of it.
   drive(e, h, to, l) {
-    const A = this.A; e.size = mix(e.size ?? this.size, this.size, damp(1.6, h)); if (e.state !== 'sunk' && e.state !== 'still') return false; const home = tang(sub(this.H.p, e.pos), e.up), d = len(home); let want = [0, 0, 0]; if (e.state === 'still' && this.mode !== 'one' && d > 0.4 && e.t < 6) want = mul(home, Math.min(3, d) / d); if (e.state === 'still' && this.mode === 'one' && d > 0.4) want = mul(home, Math.min(2, d) / d);
+    const A = this.A; e.size = mix(e.size ?? this.size, this.size, damp(1.6, h)); if (e.state !== 'sunk' && e.state !== 'still') return false; const home = tang(sub(this.H.p, e.pos), e.up), d = len(home); let want = [0, 0, 0]; if (e.state === 'still' && this.mode !== 'one' && d > 0.4 && e.t < 14) want = mul(home, Math.min(3, d) / d); if (e.state === 'still' && this.mode === 'one' && d > 0.4) want = mul(home, Math.min(2, d) / d);
     e.dissolve = Math.max(0, e.dissolve - h); e.vel = mix3v(e.vel, want, damp(4, h)); A.shift(e, h); return true;
   }
 
