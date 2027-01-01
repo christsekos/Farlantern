@@ -16,7 +16,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Flame: dune, Undersand | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/dune.js` and `tools/test-flame-dune.mjs` | done, `3de1e59` | 2026-12-31 23:16 | |
 | Flame: barren, Hollow step | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/barren.js` and `tools/test-flame-barren.mjs` | done, `3de1e59` | 2026-12-31 23:16 | |
 | Flame: ember, Toll | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-root-toll`, files `game/js/flames/ember.js` and `tools/test-flame-ember.mjs` | done, merged as `5058d9b` | 2027-01-01 11:58 | |
-| The dark star, the last warden, the ending (steps 3 to 6 of `docs/FLAMES.md`) | Claude Code (claude-opus-5-6), a separate copy, branch `feature/dark-star`, files `game/js/darkstar.js`, `game/js/wardens/last.js`, `game/js/ending.js` and small changes in the shared files | in progress | 2027-01-01 20:25 | |
+| The dark star, the last warden, the ending (steps 3 to 6 of `docs/FLAMES.md`) | Claude Code (claude-opus-5-6), a separate copy, branch `feature/dark-star`, files `game/js/darkstar.js`, `game/js/wardens/last.js`, `game/js/ending.js` and small changes in the shared files | done, merged into `build/farlantern` | 2027-01-01 21:27 | |
 | Review of the plan `docs/FLAMES.md` | Gemini Neon High in Antigravity, a separate copy, local branch `review/flames`, writes only `docs/FLAMES_REVIEW.md` | done: the plan is in its second version, `49c26d9` | 2026-12-31 21:58 | |
 | Tips for new players | Claude Code (claude-opus-5-6), a separate copy, branch `feature/tips`, files `game/js/tips.js`, `game.js`, `action.js` | done: on `build/farlantern` at `91d8ace`, and on the owner's page | 2026-12-31 21:30 | |
 | Creatures with character: temperaments, thief, drama queen, copycat, pebbles | Claude Code (claude-opus-5-6), a separate copy, branch `feature/creature-character`, mainly `fauna.js` and `game.js` | done: merged into `build/farlantern` at `9b10fa5`, and on the owner's page | 2026-12-31 22:28 | `85ea485` |
@@ -30,7 +30,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | reviewed, ready to join, PR #2 | 2026-12-31 14:12 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | waiting for review, PR #5 | 2026-12-31 14:56 | 2026-12-31-1214-opencode-five-wardens.md |
 
-**Waiting for the owner:** what they think of the warden's music by ear, and whether full screen works on the page.
+**Waiting for the owner:** what they think of the warden's music by ear, and whether full screen works on the page, whether the page may get the dark star, and what they think of the last fight once played.
 
 ## 3. Decisions (newest first)
 - 2027-01-01 00:51 · **Decided** · The build is paused till tomorrow; everything is to be stored. · (owner, in Claude Code)
@@ -88,6 +88,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2027-01-01 21:27 · Claude Code (claude-opus-5-6) · The dark star, the last warden and the ending are finished and merged: `docs/FLAMES.md` is fully built. All 31 test files pass; the fight was played with real keys, the trip there and back through the star chart works, speed measured on both chips. The page does not have it yet. New files for the page: `js/darkstar.js`, `js/course.js`, `js/wardens/last.js`, `js/ending.js` · `e19e691`
 - 2027-01-01 20:28 · Claude Code (claude-opus-5-6) · At the owner's word: merged `feature/chart-worlds` (what each kind of world is and how its guardian stands, on the star chart) into `build/farlantern` and updated the playable page with its four files. All 29 test files pass on the merged version · `a3b7fa4`
 - 2027-01-01 20:25 · Claude Code (claude-opus-5-6) · The owner said to go on with the next parts of `docs/FLAMES.md`. Started step 3, the dark star: the hole in the sky and on the chart, the ground, the ring and the course of the last fight; steps 4 to 6 follow in the same copy · `5058d9b`
 - 2027-01-01 20:25 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `5058d9b` (Rootlight and Toll), seven files, all compared by fingerprint. `planet.js` and `flesh.js` on the page still differ from git in line endings only · `5058d9b`
