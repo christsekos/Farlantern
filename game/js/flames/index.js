@@ -24,7 +24,8 @@
 //   A.foes(fn)      fn(centre, radius, half height, hit(damage, from, push), foe) for everything light can strike
 //   A.stun(e, s)    stops a shade or a wisp for s seconds. Wardens are not impressed
 //   A.drag(e, k, s) walks at k of its speed for s seconds. The one thing that works on a warden
-//   A.ring({pos, up, R, power, k, wait})   one more wave, k times as strong, after wait seconds
+//   A.ring({pos, up, R, power, k, wait, look})   one more wave, k times as strong, after wait seconds. look: how strong it seems, power if left out
+//   A.say('sound', {name, gain, dir, n})   plays one of the effects of audio.js, from the direction dir
 //   A.slide = {dir, v, t}                  carries the traveller along the ground for t seconds, out of reach of every blow
 //   A.drop({p, light, T, r, col})          a light that floats at p for T seconds and is taken by walking through it
 //   A.gain(n)       gives or takes light
