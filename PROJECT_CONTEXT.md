@@ -29,7 +29,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Warden: lumen | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-lumen` | reviewed, ready to join, PR #2 | 2026-12-31 14:12 | 2026-12-31-1214-opencode-five-wardens.md |
 | Warden: barren | Claude Code in T3 Code (claude-opus-5-6), one subagent with its own worktree, branch `feature/warden-barren` | waiting for review, PR #5 | 2026-12-31 14:56 | 2026-12-31-1214-opencode-five-wardens.md |
 
-**Waiting for the owner:** the build is paused at their word until they say to go on (they said: till tomorrow, said on 2027-01-01). Also what they think of the warden's music by ear, and whether full screen works on the page.
+**Waiting for the owner:** what they think of the warden's music by ear, and whether full screen works on the page.
 
 ## 3. Decisions (newest first)
 - 2027-01-01 00:51 · **Decided** · The build is paused till tomorrow; everything is to be stored. · (owner, in Claude Code)
@@ -87,7 +87,8 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
-- 2027-01-01 00:51 · Claude Code (claude-opus-5-6) · Guidance to a chosen lantern is built on `feature/lantern-guide`, all 25 test files pass, seen in the real game on Ilveth. Not merged, not on the page. Next, in order: play one whole trip by hand from choice to lit lantern, pictures on other kinds of worlds, merge, ask about the page (which also lacks the gas giant tip), then Stillness and Clearwater (`feature/flames-still-water`, `dfc02b0`). Helper scripts are on `tools/helper-scripts`. The trailer videos in `trailer/` are not in git; they belong to the trailer session · `d12cb23`
+- 2027-01-01 10:08 · Claude Code (claude-opus-5-6) · The owner said to go on. Back on `feature/lantern-guide`: a whole trip, other worlds, then the merge.
+- 2027-01-01 00:51 · Claude Code (claude-opus-5-6) · Guidance to a chosen lantern is built on `feature/lantern-guide`, all 25 test files pass, seen in the real game on Ilveth. Not merged, not on the page. Next, in order: play one whole trip by hand from choice to lit lantern, pictures on other kinds of worlds, merge, ask about the page, then Stillness and Clearwater (`feature/flames-still-water`, `dfc02b0`). Helper scripts are on `tools/helper-scripts`. The trailer videos in `trailer/` are not in git; they belong to the trailer session · `d12cb23`
 - 2027-01-01 00:40 · Claude Code (claude-opus-5-6) · Started on guidance to a chosen lantern, branch `feature/lantern-guide`. Touches `game.js` and `ui.js`, adds `guide.js`.
 - 2027-01-01 00:37 · Claude Code (claude-opus-5-6) · With the owner's yes, merged `feature/gas-giant-tip` into `build/farlantern` and updated the page they share to `5511915`, two files (`game.js`, `tips.js`). All 24 test files pass · `5511915`
 - 2027-01-01 00:36 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `9a06a45` (smoother on less power, riding, full screen, music), twelve files. `planet.js` and `flesh.js` on the page still differ from git in line endings only · `9a06a45`
