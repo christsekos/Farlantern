@@ -10,12 +10,12 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 | Task | Agent and place | State | Updated (UTC) | Session file |
 | --- | --- | --- | --- | --- |
 | The base for the seven flames, and Driftlight (lumen) | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-base` | done: on `build/farlantern` at `6b3b657`, and on the owner's page | 2026-12-31 22:53 | |
-| Flame: verdant, Rootlight | free. Own worktree, branch `feature/flame-verdant` from `build/farlantern`, files `game/js/flames/verdant.js` and `tools/test-flame-verdant.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
+| Flame: verdant, Rootlight | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-root-toll`, files `game/js/flames/verdant.js` and `tools/test-flame-verdant.mjs` | in progress | 2027-01-01 11:38 | |
 | Flame: glacial, Stillness | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-still-water`, files `game/js/flames/glacial.js` and `tools/test-flame-glacial.mjs` | done: on `build/farlantern` at `1a02bb0`, and on the owner's page | 2027-01-01 11:31 | |
 | Flame: archipelago, Clearwater | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-still-water`, files `game/js/flames/archipelago.js` and `tools/test-flame-archipelago.mjs` | done: on `build/farlantern` at `1a02bb0`, and on the owner's page | 2027-01-01 11:31 | |
 | Flame: dune, Undersand | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/dune.js` and `tools/test-flame-dune.mjs` | done, `3de1e59` | 2026-12-31 23:16 | |
 | Flame: barren, Hollow step | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-step-slip`, files `game/js/flames/barren.js` and `tools/test-flame-barren.mjs` | done, `3de1e59` | 2026-12-31 23:16 | |
-| Flame: ember, Toll | free. Own worktree, branch `feature/flame-ember` from `build/farlantern`, files `game/js/flames/ember.js` and `tools/test-flame-ember.mjs` only | not started. T3 is not available for now | 2026-12-31 22:53 | |
+| Flame: ember, Toll | Claude Code (claude-opus-5-6), a separate copy, branch `feature/flames-root-toll`, files `game/js/flames/ember.js` and `tools/test-flame-ember.mjs` | in progress | 2027-01-01 11:38 | |
 | Review of the plan `docs/FLAMES.md` | Gemini Neon High in Antigravity, a separate copy, local branch `review/flames`, writes only `docs/FLAMES_REVIEW.md` | done: the plan is in its second version, `49c26d9` | 2026-12-31 21:58 | |
 | Tips for new players | Claude Code (claude-opus-5-6), a separate copy, branch `feature/tips`, files `game/js/tips.js`, `game.js`, `action.js` | done: on `build/farlantern` at `91d8ace`, and on the owner's page | 2026-12-31 21:30 | |
 | Creatures with character: temperaments, thief, drama queen, copycat, pebbles | Claude Code (claude-opus-5-6), a separate copy, branch `feature/creature-character`, mainly `fauna.js` and `game.js` | done: merged into `build/farlantern` at `9b10fa5`, and on the owner's page | 2026-12-31 22:28 | `85ea485` |
@@ -87,6 +87,7 @@ An original space-exploration game that runs in the browser. You fly from orbit 
 - An untracked `trailer/` folder in the owner's own working copy belongs to another chat. Leave it alone.
 
 ## 6. Actions (newest first)
+- 2027-01-01 11:38 · Claude Code (claude-opus-5-6) · The owner said to start Rootlight and Toll, the last two flames. Started both · `1a02bb0`
 - 2027-01-01 11:32 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `1a02bb0` (Stillness and Clearwater), eight files. `planet.js` and `flesh.js` on the page still differ from git in line endings only · `1a02bb0`
 - 2027-01-01 11:31 · Claude Code (claude-opus-5-6) · Stillness and Clearwater are merged into `build/farlantern`. New file `game/js/sea.js`: the drawn waves now have a height for the rules too (`World.swell`). Every test file passes, both last fights won in the real game. Next: Rootlight and Toll, the last two flames · `1a02bb0`
 - 2027-01-01 11:13 · Claude Code (claude-opus-5-6) · With the owner's yes, updated the page they share to `20ec039` (guidance to a chosen lantern), six files. `planet.js` and `flesh.js` on the page still differ from git in line endings only · `20ec039`
